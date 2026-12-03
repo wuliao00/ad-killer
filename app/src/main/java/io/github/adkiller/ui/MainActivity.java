@@ -278,7 +278,7 @@ public final class MainActivity extends Activity {
 
     private void consentDialog(Runnable next) {
         new AlertDialog.Builder(this).setTitle("请先了解界面自动操作权限")
-                .setMessage("用途：通过无障碍服务或你自愿授权的 Shizuku UI Automation，在你选择的应用进入前台后的 10 秒内，读取当前界面控件的文字、ID 与位置，并尝试点击明确的跳过按钮。\n\n能力：无障碍与 Shizuku 特权模式可以读取屏幕并操作界面，属于敏感授权。特权模式不需开启普通无障碍，但可能与其他 UI 自动化工具冲突，采用通知前台服务常驻。请只安装可信构建。\n\n保护：本应用不联网、不截屏、不保存界面文字；不读取密码或输入框。默认不记录历史；开启后仅保存最多 100 条包名、时间与点击结果。\n\n你可以关闭总开关、使用通知/快捷设置暂停，或在系统撤销权限。白名单优先。默认只在开屏 10 秒内工作；可另行确认开启视频持续规则或实验性 B 站暂停场景，持续接收内容事件；也可明确启用用户触发的一次返回。退出可能放弃奖励，不保证回原位置。无障碍并不保证支持所有应用。")
+                .setMessage("用途：通过无障碍服务或你自愿授权的 Shizuku UI Automation，在你选择的应用进入前台后的 10 秒内，读取当前界面控件的文字、ID 与位置，并尝试点击明确的跳过按钮。\n\n能力：无障碍与 Shizuku 特权模式可以读取屏幕并操作界面，属于敏感授权。特权模式不需开启普通无障碍，但可能与其他 UI 自动化工具冲突，采用通知前台服务常驻。请只安装可信构建。\n\n保护：本应用不联网；自动匹配不截屏、不保存页面文字。另行单次确认的 Android 14+ 定格学习会采集窗口图片，在内存最多保留 60 秒；仅你明确保存的跳过规则会持久化，不保存图片。可编辑/密码窗口拒绝学习，但自绘敏感内容未必可识别，请不要采集隐私页面。默认不记录历史；开启后仅保存最多 100 条包名、时间与点击结果。\n\n你可以关闭总开关、使用通知/快捷设置暂停，或在系统撤销权限。白名单优先。默认只在开屏 10 秒内工作；可另行确认开启视频持续规则或实验性 B 站暂停场景，持续接收内容事件；也可明确启用用户触发的一次返回。退出可能放弃奖励，不保证回原位置。无障碍并不保证支持所有应用。")
                 .setNegativeButton("不同意", (d, w) -> { store.setMaster(false); render(); })
                 .setPositiveButton("了解并同意", (d, w) -> { store.consent(); next.run(); }).show();
     }
@@ -613,7 +613,7 @@ public final class MainActivity extends Activity {
 
     private void privacyDialog() {
         new AlertDialog.Builder(this).setTitle("隐私与能力边界")
-                .setMessage("• 未声明 INTERNET 或 VPN 权限，没有分析、广告 SDK，无账户。\n• 当前界面文字与控件 ID 仅在内存中用于匹配，不写日志或文件。密码与输入控件不参与遍历。\n• 配置和计数保存在应用私有目录，禁用系统备份与设备迁移。\n• 可选操作历史只存包名、时间与请求结果，最多 100 条；默认不记录。可选窗口日志仅存包名、事件类型与时间。显式单次结构快照仅存窗口尺寸、节点数与包名，不含文字或图片。\n• 导出 JSON 包含你的应用选择和规则，不含历史；目标位置由你选择。第三方文件提供器可能上传到云盘，请自行选择可信位置。\n• 规则导入：净启备份或 GKD/李跳跳 JSON 保守子集，最多 4 MiB（净启备份受本地容量限制） / 500 条，不执行代码。备份导入替换并关闭所有授权场景；外部规则只追加禁用项并暂停，不扩大应用范围。\n• 无障碍不能去除所有广告，不能解锁会员、修改应用、拦截网络请求或移除视频/信息流内嵌广告。\n• Shizuku 特权模式在授权进程通过 UI Automation 操作真实控件；不执行 shell、坐标点击或系统设置修改。前台服务会显示常驻通知，不持有唤醒锁。\n• 可通过系统设置撤销无障碍权限；卸载将删除应用私有数据，不会删除你自己导出的文件。")
+                .setMessage("• 未声明 INTERNET 或 VPN 权限，没有分析、广告 SDK，无账户。\n• 自动匹配的界面文字与 ID 仅在内存处理，不写日志或文件。密码与输入控件不参与自动匹配。单独确认的 Android 14+ 定格学习会将应用窗口图片和安全候选在内存保留最多 60 秒；图片可能含个人信息，不写文件、不上传。保存禁用草稿时仅持久化你选中的跳过文字/ID/包名，不保存图片或坐标轨迹。\n• 配置和计数保存在应用私有目录，禁用系统备份与设备迁移。\n• 可选操作历史只存包名、时间与请求结果，最多 100 条；默认不记录。可选窗口日志仅存包名、事件类型与时间。显式单次结构快照仅存窗口尺寸、节点数与包名，不含文字或图片。\n• 导出 JSON 包含你的应用选择和规则，不含历史；目标位置由你选择。第三方文件提供器可能上传到云盘，请自行选择可信位置。\n• 规则导入：净启备份或 GKD/李跳跳 JSON 保守子集，最多 4 MiB（净启备份受本地容量限制） / 500 条，不执行代码。备份导入替换并关闭所有授权场景；外部规则只追加禁用项并暂停，不扩大应用范围。\n• 无障碍不能去除所有广告，不能解锁会员、修改应用、拦截网络请求或移除视频/信息流内嵌广告。\n• Shizuku 特权模式在授权进程通过 UI Automation 操作真实控件；不执行 shell、坐标点击或系统设置修改。前台服务会显示常驻通知，不持有唤醒锁。\n• 可通过系统设置撤销无障碍权限；卸载将删除应用私有数据，不会删除你自己导出的文件。")
                 .setPositiveButton("了解", null).show();
     }
 
@@ -850,8 +850,24 @@ public final class MainActivity extends Activity {
                 }).show();
     }
 
+    private void learningDialog() {
+        new AlertDialog.Builder(this).setTitle("单次定格截图学习 · Android 14+")
+                .setMessage("这会真实截取你所选应用的当前窗口，图片可能包含个人信息；系统安全窗口会拒绝。仅支持 Android 14+ 普通无障碍引擎，不会降级为整屏采集或借用 Shizuku 截屏。\n\n确认后立即暂停自动操作，请在 15 秒内切到已选且非白名单应用；只尝试一次。发现可编辑/密码控件、结构过大或窗口变化时拒绝采集，但不能保证识别所有自绘敏感内容，请只在无隐私页面使用。\n\n图片、候选与预览内触摸轨迹只在内存保留最多 60 秒，不写文件、不上传。返回工具页打开预览；切后台、失焦、锁屏、配置改变或超时会清除。点选只操作图片，保存的是默认禁用的精确文字/ID 规则；坐标仅供观察，不执行坐标点击。\n\n当前状态："+AdAccessibilityService.learningStatus())
+                .setNegativeButton("取消",null)
+                .setNeutralButton("打开已有预览",(d,w)->openLearningPreview())
+                .setPositiveButton("同意单次采集并暂停",(d,w)->{toast(AdAccessibilityService.armLearningCapture());render();}).show();
+    }
+    private void openLearningPreview() {
+        if(!io.github.adkiller.learning.LearningBuffer.available()){toast("没有有效定格，请重新单次采集");return;}
+        startActivity(new Intent(this,LearningActivity.class));
+    }
+
     private void toolsDialog() {
         LinearLayout body=column();
+        action(body,"≡","定格截图与点选学习","Android 14+ · 单次确认、自动暂停、内存预览与禁用规则草稿","打开",this::learningDialog);
+        divider(body);
+        action(body,"≡","打开定格预览","返回本页后手动打开；60 秒有效，不自动弹窗","预览",this::openLearningPreview);
+        divider(body);
         action(body,"≡","GKD 选择器语法检查","GPL-3.0 参考编译器；仅诊断，不代表完整订阅可执行","检查",this::selectorDiagnosticDialog);
         divider(body);
         action(body,"i","外部调用接口","仅暂停 / 打开管理页；不接受规则、坐标、返回或启用命令","说明",()->message("外部调用 · 安全边界", "支持显式 Activity Intent，组件 io.github.adkiller/.ui.ControlActivity\n\n暂停：io.github.adkiller.action.PAUSE\n打开管理页：io.github.adkiller.action.OPEN\n\n不读取附加参数，不接受 URI，不返回配置或历史。暂停接口可被其他应用调用，因此其他应用可能使净启暂停；只有你在本应用中手动操作才能重新开启。不提供远程点击、奖励退出或规则导入接口。"));
@@ -873,7 +889,7 @@ public final class MainActivity extends Activity {
         toggleRow(body,"窗口切换日志","仅普通引擎、已选应用，总开关开启时记录包名/事件类型/时间，最多 100 条",local().getBoolean("windowLogging",false),v->local().edit().putBoolean("windowLogging",v).apply());
         action(body,"≡","查看窗口日志","没有页面文字或所有内容事件流","查看",()->message("窗口事件日志",local().getString("windowEvents","[]")));
         divider(body);
-        action(body,"×","清除工具数据","删除结构快照与窗口日志，不清除规则","清除",()->{local().edit().remove("structureSnapshot").remove("windowEvents").remove("lastImportReport").apply();toast("已清除");});
+        action(body,"×","清除工具数据","删除结构快照与窗口日志，不清除规则","清除",()->{AdAccessibilityService.clearLearningCapture();local().edit().remove("structureSnapshot").remove("windowEvents").remove("lastImportReport").apply();toast("已清除");});
         marginAdd(body,text("网络调试服务、Cookie 上传、界面/事件信息悬浮窗、触摸轨迹与完整多语言尚未实现。外部调用仅支持安全暂停/打开管理页，不允许静默启用或执行动作。本版不增加联网权限或收集 GitHub Cookie，不用占位开关冒充能力。",13,MUTED,false),20);
         new AlertDialog.Builder(this).setTitle("工具").setView(dialogBody(body)).setPositiveButton("完成",null).show();
     }

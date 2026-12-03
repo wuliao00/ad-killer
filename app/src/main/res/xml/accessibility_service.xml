@@ -4,6 +4,7 @@
     android:accessibilityFlags="flagReportViewIds"
     android:canRetrieveWindowContent="true"
     android:canPerformGestures="false"
+    android:canTakeScreenshot="true"
     android:description="@string/accessibility_description"
     android:notificationTimeout="180"
     android:settingsActivity="io.github.adkiller.ui.MainActivity" />

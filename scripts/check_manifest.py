@@ -44,10 +44,13 @@ assert actions == {"io.github.adkiller.action.PAUSE", "io.github.adkiller.action
 assert not control.findall("intent-filter/data"), "No public control URI parser"
 exit_activity = next(a for name, a in activities.items() if name.endswith("ExitAdActivity"))
 assert exit_activity.get(ANDROID + "exported") == "false", "Reward BACK must remain private"
+learning_activity = next(a for name, a in activities.items() if name.endswith("LearningActivity"))
+assert learning_activity.get(ANDROID + "exported") == "false", "Screenshot preview must remain private"
 receivers = app.findall("receiver")
 assert all(r.get(ANDROID + "exported") == "false" for r in receivers), "No public control receiver"
 xml = ET.parse("app/src/main/res/xml/accessibility_service.xml").getroot()
 assert xml.get(ANDROID + "canPerformGestures") == "false", "Coordinate gestures must remain disabled"
+assert xml.get(ANDROID + "canTakeScreenshot") == "true", "Explicit opt-in window learning capability"
 assert "flagRequestTouchExplorationMode" not in xml.get(ANDROID + "accessibilityFlags", "")
 for resource in Path("app/src/main/res").rglob("*.xml"):
     ET.parse(resource)

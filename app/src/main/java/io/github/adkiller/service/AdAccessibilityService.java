@@ -21,6 +21,28 @@ import io.github.adkiller.ui.MainActivity;
 public final class AdAccessibilityService extends AccessibilityService {
     private static volatile AdAccessibilityService instance;
     private ExitOverlay overlay;
+    private io.github.adkiller.learning.LearningCapture learning;
+    private boolean screenReceiverRegistered;
+    private final android.content.BroadcastReceiver screenOff = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(android.content.Context context, Intent intent) {
+            if (learning != null) learning.cancel("屏幕已关闭，截图学习已清除");
+        }
+    };
+    public static String armLearningCapture() {
+        AdAccessibilityService s=instance;
+        if(s==null || !s.alive || s.learning==null)return "请先开启普通无障碍服务";
+        if(s.overlay!=null)s.overlay.hide();
+        return s.learning.arm();
+    }
+    public static String learningStatus() {
+        AdAccessibilityService s=instance;
+        return s==null || s.learning==null ? "普通无障碍服务未运行" : s.learning.status();
+    }
+    public static void clearLearningCapture() {
+        AdAccessibilityService s=instance;
+        if(s!=null && s.learning!=null)s.learning.cancel("截图学习已清除");
+        else io.github.adkiller.learning.LearningBuffer.clear();
+    }
     private volatile long snapshotDeadline;
     private String lastWindowPackage;
     public static boolean armSnapshot() {
@@ -88,6 +110,7 @@ public final class AdAccessibilityService extends AccessibilityService {
     private final SharedPreferences.OnSharedPreferenceChangeListener listener = (prefs, key) -> {
         if (key == null || "config".equals(key)) {
             config = store.load();
+            if (learning != null) learning.onConfigChanged();
             handler.post(engine::reset); updateNotification();
         }
         else if ("notificationRefresh".equals(key)) updateNotification();
@@ -128,11 +151,17 @@ public final class AdAccessibilityService extends AccessibilityService {
             public void contentEvents(boolean enabled) {
                 android.accessibilityservice.AccessibilityServiceInfo info = getServiceInfo();
                 if (info == null) return;
-                info.eventTypes = config.master && !config.privileged ? AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
-                        | (enabled ? AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED : 0) : 0;
+                info.eventTypes = (config.master && !config.privileged ? AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                        | (enabled ? AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED : 0) : 0)
+                        | (learning != null && learning.listening() ? AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED : 0);
                 setServiceInfo(info);
             }
         });
+        learning = new io.github.adkiller.learning.LearningCapture(this, () -> handler.post(engine::reset));
+        android.content.IntentFilter screenFilter = new android.content.IntentFilter(Intent.ACTION_SCREEN_OFF);
+        if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(screenOff, screenFilter, RECEIVER_NOT_EXPORTED);
+        else registerReceiver(screenOff, screenFilter);
+        screenReceiverRegistered = true;
         preferences = getSharedPreferences("local", MODE_PRIVATE);
         preferences.registerOnSharedPreferenceChangeListener(listener);
         getSystemService(NotificationManager.class).createNotificationChannel(
@@ -167,13 +196,18 @@ public final class AdAccessibilityService extends AccessibilityService {
                         && io.github.adkiller.core.Policy.allowedPackage(pkg, getPackageName(), config.enabledApps, config.whitelist);
                 if (show) overlay.show(this, AdAccessibilityService::requestBack, () -> store.setMaster(false)); else overlay.hide();
             }
-            handler.post(() -> { if (alive) { toolsEvent(type, pkg); engine.event(type, pkg, activity); } });
+            handler.post(() -> { if (alive) { toolsEvent(type, pkg); if (learning != null) learning.onWindowEvent(type, pkg); engine.event(type, pkg, activity); } });
         }
     }
-    @Override public void onInterrupt() { if (store != null) store.setMaster(false); }
+    @Override public void onInterrupt() {
+        if (learning != null) learning.cancel("服务已中断，截图学习已清除");
+        if (store != null) store.setMaster(false);
+    }
     @Override public void onDestroy() {
         alive = false;
         instance = null;
+        if (learning != null) learning.destroy();
+        if (screenReceiverRegistered) { unregisterReceiver(screenOff); screenReceiverRegistered=false; }
         if (overlay != null) overlay.hide();
         if (handler != null && engine != null) handler.post(engine::reset);
         thread.quitSafely();
