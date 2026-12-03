@@ -25,6 +25,8 @@ class SnapshotSelectorsTest {
         assertContentEquals(intArrayOf(2), SnapshotSelectors.find("[text~='.*广告' && parent.getChild(0).text='fixture-marker']", tree(), 10000, 50000000))
     }
     @Test fun rejectsUnknownSemanticsAndIncompleteSnapshots() {
+        assertFailsWith<IllegalArgumentException> { SnapshotSelectors.validate("[") }
+        assertFailsWith<IllegalArgumentException> { SnapshotSelectors.validate("* < ".repeat(130) + "*") }
         for (s in listOf("[unknown=null]", "[text.unknown()=null]", "[enabled=true]")) assertFails { SnapshotSelectors.validate(s) }
         assertFails { SnapshotSelectors.find("*", listOf(SnapshotSelectors.Node(0, attrs("x"))), 1000, 50000000) }
         assertFails { SnapshotSelectors.find("*", listOf(SnapshotSelectors.Node(-1, mapOf("name" to "x"))), 1000, 50000000) }

@@ -466,7 +466,7 @@ public final class MainActivity extends Activity {
         for (int ruleIndex=from;ruleIndex<until;ruleIndex++) {
             Rule rule=c.rules.get(ruleIndex);
             LinearLayout item = card();
-            toggleRow(item, rule.label, rule.packageName + (rule.gkd != null ? " · GKD 条件（需明确跳过文字）" : rule.textOnly ? " · 仅文字 text" : " · 文字/空文字时描述"), rule.enabled, checked -> {
+            toggleRow(item, rule.label, rule.packageName + (rule.gkd != null ? (rule.gkd.reference ? " · GKD 关系（完整树/安全跳过）" : " · GKD 单节点（安全跳过）") : rule.textOnly ? " · 仅文字 text" : " · 文字/空文字时描述"), rule.enabled, checked -> {
                 Config latest = store.load();
                 for (int i = 0; i < latest.rules.size(); i++) if (latest.rules.get(i).id.equals(rule.id)) {
                     latest.rules.set(i, new Rule(rule.id, rule.packageName, rule.label, rule.viewId, checked, rule.textOnly, rule.gkd)); break;
@@ -792,7 +792,7 @@ public final class MainActivity extends Activity {
                 .setNegativeButton("取消",null).setPositiveButton("确认并暂停",(d,w)->{
                     Config latest=store.load(); latest.videoApps.clear();
                     for(int i=0;i<labels.length;i++) if(selected[i]) latest.videoApps.add(labels[i]);
-                    latest.master=false;store.save(latest);render();toast("已保存并暂停；持续监听可能增加耗电，请手动开启总开关");
+                    latest.master=false;store.save(latest);render();toast("已保存并暂停；仅窗口变化后有限检查，请手动开启总开关");
                 }).show();
     }
     private void confirmExternalImport(RuleImport.Report report) {
@@ -800,7 +800,7 @@ public final class MainActivity extends Activity {
         try { summary=report.summary().toString(2); local().edit().putString("lastImportReport",summary).apply(); }
         catch (org.json.JSONException invalid) { toast("无法生成兼容性报告，未导入"); return; }
         String detail=summary+"\n\n"+String.join("\n",report.issues)
-                +"\n\n仅追加禁用规则并暂停，不改应用选择/白名单。不完整支持 GKD DSL；全局/关系/函数/正则/动作链等未实现条件整条跳过。已支持单节点条件、精确活动/版本上下文和较短开屏时间；运行时额外要求明确跳过文字、右上小控件。解析成功不等于全规则可执行。";
+                +"\n\n仅追加禁用规则并暂停，不改应用选择/白名单。不完整支持 GKD DSL；支持通过类型核验的有界关系/函数与 RE2/J 正则；未知属性、全局组、多 matches、动作链等未实现条件仍整条跳过。保留精确活动/版本上下文和较短开屏时间；运行时额外要求明确跳过文字、右上小控件。解析成功不等于全规则可执行。";
         LinearLayout body=column();body.addView(text(detail,14,INK,false));
         new AlertDialog.Builder(this).setTitle("规则兼容性报告").setView(dialogBody(body)).setNegativeButton("取消",null)
                 .setPositiveButton("追加并暂停",(d,w)->{
@@ -835,7 +835,7 @@ public final class MainActivity extends Activity {
         input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(4096)});
         input.setPadding(dp(24), dp(16), dp(24), dp(16));
         new AlertDialog.Builder(this).setTitle("GKD 参考语法检查 · 不执行")
-                .setMessage("固定 GKD v1.13.2 的选择器编译器，支持关系与函数语法；正则限 RE2/J。仅诊断，不采集页面、不保存输入、不启用规则。语法通过不代表当前导入器或引擎支持。")
+                .setMessage("固定 GKD v1.13.2 的选择器编译器，支持关系与函数语法；正则限 RE2/J。仅诊断，不采集页面、不保存输入、不启用规则。此输入框不启用规则。导入器可接纳通过类型核验的有界关系选择器，但不代表完整订阅条件与动作可执行。")
                 .setView(input).setNegativeButton("取消", null).setPositiveButton("检查", (d,w) -> {
                     String source = input.getText().toString();
                     toast("正在检查语法，不执行规则…");

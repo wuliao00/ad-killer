@@ -16,6 +16,7 @@ object SelectorSyntax {
                 '\'', '"', '`' -> quoted = c
                 '[', '(' -> { depth++; units++; require(depth <= 24 && units <= 128) { "Selector complexity limit" } }
                 ']', ')' -> { depth--; require(depth >= 0) { "Unbalanced selector" } }
+                '<', '>', '+', '-', '!', '&', '|', '@', '~' -> { units++; require(units <= 128) { "Selector complexity limit" } }
             }
         }
         require(depth == 0 && quoted == null) { "Unbalanced selector" }

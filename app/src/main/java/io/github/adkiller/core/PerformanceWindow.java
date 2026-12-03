@@ -23,7 +23,7 @@ public final class PerformanceWindow {
     public synchronized void clear(){size=next=0;totalNodes=totalQueries=totalEvents=totalRejected=memoHits=0;}
     public synchronized JSONObject json() throws JSONException {
         JSONObject o=new JSONObject().put("capacity",CAPACITY).put("samples",size).put("eventCountAtLastPass",totalEvents)
-                .put("rejectedAtLastPass",totalRejected).put("nodesObserved",totalNodes).put("queries",totalQueries).put("memoHits",memoHits).put("timingScope","whole-pass-grouped-by-last-tier").put("counterScope","main-cascade-excludes-scene-helpers-and-revalidation");
+                .put("rejectedAtLastPass",totalRejected).put("nodesObserved",totalNodes).put("queries",totalQueries).put("memoHits",memoHits).put("timingScope","whole-pass-grouped-by-last-tier").put("counterScope","main-cascade-excludes-reference-trees-scene-helpers-and-revalidation");
         JSONArray stages=new JSONArray();
         for(int stage=1;stage<=6;stage++){
             long[] c=new long[size],w=new long[size];int count=0;
