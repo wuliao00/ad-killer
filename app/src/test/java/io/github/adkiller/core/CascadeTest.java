@@ -23,6 +23,20 @@ public final class CascadeTest {
         assertEquals("first",i.local("com.test.app","跳过",null,first.viewId,false));
         assertNull(i.local("com.test.app",null,"跳过",first.viewId,false));assertNull(i.local("com.test.app","跳过广告",null,null,false));
     }
+    @Test public void indexedMatchingPreservesNativeSemanticsAndSeparatesSubscription() throws Exception {
+        List<Rule> rules=new ArrayList<>();
+        for(int n=0;n<150;n++)rules.add(new Rule("r"+n,"com.test.app","Skip "+n,"",true,n%2==0));
+        rules.add(new Rule("exact-id","com.test.app","跳过","com.test.app:id/skip",true));
+        RuleImport.Report report=RuleImport.parse("{apps:[{id:'com.test.app',groups:[{key:1,rules:[\"[text='跳过广告'][clickable=true]\"]}]}]}",Collections.emptyList());
+        assertEquals(1,report.rules.size());rules.addAll(report.rules);
+        RuleIndex index=new RuleIndex("com.test.app",rules);assertEquals(151,index.nativeRules.size());assertEquals(1,index.subscriptionRules.size());
+        for(String text:new String[]{null,"","  ","跳过"," 跳过 ","Skip 0","Skip 1","Skip 149","不存在"})
+            for(String desc:new String[]{null,"跳过","Skip 0","Skip 1"})
+                for(String id:new String[]{null,"com.test.app:id/skip","com.test.app:id/other"})
+                    for(boolean builtin:new boolean[]{false,true})
+                        assertEquals(Policy.matchingNodeRule("com.test.app",text,desc,id,builtin,index.nativeRules),index.local("com.test.app",text,desc,id,builtin));
+        assertNull(index.local("com.test.app","跳过广告",null,null,false));
+    }
     private RuleMemo memo() {return new RuleMemo("com.test.app","com.test.app.Splash",1,"com.test.app:id/skip","跳过",1000,2000,8000,500,9500,800);}
     @Test public void memoIsVersionActivityAndGeometryBound() throws Exception {
         RuleMemo m=RuleMemo.parse(memo().json().toString());assertTrue(m.sameKey(memo()));

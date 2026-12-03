@@ -1,6 +1,6 @@
 package io.github.adkiller.core;
 
-/** No polling: only content events may request a scan. A persistent match must disappear before rearming. */
+/** No polling: bounded window-event passes request scans. A persistent match must disappear before rearming. */
 public final class PauseGate {
     public static final long INTERVAL_MS = 750;
     private long lastScan = -INTERVAL_MS, lastClick = -3000, absentSince = -1, windowStart = -1;

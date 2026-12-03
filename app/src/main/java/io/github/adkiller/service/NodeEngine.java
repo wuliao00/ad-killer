@@ -139,7 +139,7 @@ public final class NodeEngine {
             finally{active.recycle();}
             cancelVerification();handler.removeCallbacks(scanTask);handler.removeCallbacks(expireTask);
             foreground=pkg;currentActivity=null;startupOpen=allowed;foregroundSince=now;
-            appVersion=allowed?environment.versionCode(pkg):-1;
+            appVersion=-1;
             gate.foreground(pkg,now);budget.reset();pauseGate.leave();videoGate.leave();
             if(allowed)handler.postDelayed(expireTask,SessionGate.WINDOW_MS);
         }
@@ -147,6 +147,8 @@ public final class NodeEngine {
         windowGate.foreground(pkg,config.localRevision);
         if(!allowed || (!(startupOpen && gate.canAttempt(pkg,now)) && !contextual(config) && !video(config))
                 || !windowGate.admit(windowId,currentActivity)){rejectedEvents++;return;}
+        // Re-read installed version once per admitted context, including same-package window replacements.
+        appVersion=environment.versionCode(pkg);
         // A new window invalidates pending reads/verification; duplicate events do not reset its timers.
         cancelVerification();handler.removeCallbacks(scanTask);
         pendingPackage=pkg;activeWindow=windowId;windowStarted=now;passIndex=0;
