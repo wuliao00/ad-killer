@@ -117,9 +117,10 @@ public final class LearningCapture implements LearningController {
         try {
             if(token!=generation || !listening() || !valid(store.load(),pkg))return;
             AccessibilityNodeInfo current=service.getRootInActiveWindow();
-            if(current==null)return;
+            if(current==null){outcome="当前窗口已不可读取，截图未保留";return;}
             try {
-                if(current.getWindowId()!=windowId || !sameFrame(frame,readFrame(current,pkg,revision,()->token==generation && listening())))return;
+                if(current.getWindowId()!=windowId){outcome="活动窗口已替换，截图未保留";return;}
+                if(!sameFrame(frame,readFrame(current,pkg,revision,()->token==generation && listening()))){outcome="窗口几何或安全候选已变化，截图未保留";return;}
             }finally {current.recycle();}
             if(buffer.getWidth()!=frame.width || buffer.getHeight()!=frame.height
                     || (long)buffer.getWidth()*buffer.getHeight()>8000000L) {

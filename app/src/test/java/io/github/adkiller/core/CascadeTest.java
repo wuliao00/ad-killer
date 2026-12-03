@@ -28,7 +28,9 @@ public final class CascadeTest {
         for(int n=0;n<150;n++)rules.add(new Rule("r"+n,"com.test.app","Skip "+n,"",true,n%2==0));
         rules.add(new Rule("exact-id","com.test.app","跳过","com.test.app:id/skip",true));
         RuleImport.Report report=RuleImport.parse("{apps:[{id:'com.test.app',groups:[{key:1,rules:[\"[text='跳过广告'][clickable=true]\"]}]}]}",Collections.emptyList());
-        assertEquals(1,report.rules.size());rules.addAll(report.rules);
+        assertEquals(1,report.rules.size());Rule imported=report.rules.get(0);
+        assertFalse(imported.enabled);
+        rules.add(new Rule(imported.id,imported.packageName,imported.label,imported.viewId,true,imported.textOnly,imported.gkd));
         RuleIndex index=new RuleIndex("com.test.app",rules);assertEquals(151,index.nativeRules.size());assertEquals(1,index.subscriptionRules.size());
         for(String text:new String[]{null,"","  ","跳过"," 跳过 ","Skip 0","Skip 1","Skip 149","不存在"})
             for(String desc:new String[]{null,"跳过","Skip 0","Skip 1"})

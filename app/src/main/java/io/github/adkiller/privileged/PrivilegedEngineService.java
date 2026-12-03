@@ -143,10 +143,11 @@ public final class PrivilegedEngineService extends IPrivilegedEngine.Stub {
         if (automation == null) return;
         AccessibilityServiceInfo info = automation.getServiceInfo();
         if (info == null) return;
-        info.eventTypes = active ? AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+        int events = active ? AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
                 | AccessibilityEvent.TYPE_WINDOWS_CHANGED : 0;
-        info.flags = AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS | AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
-        info.notificationTimeout = 150;
+        int flags=AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS | AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+        if(info.eventTypes==events && info.flags==flags && info.notificationTimeout==150)return;
+        info.eventTypes=events;info.flags=flags;info.notificationTimeout=150;
         automation.setServiceInfo(info);
     }
 

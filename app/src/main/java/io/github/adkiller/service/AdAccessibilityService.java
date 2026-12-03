@@ -164,12 +164,14 @@ public final class AdAccessibilityService extends AccessibilityService {
             public void windowEvents() {
                 android.accessibilityservice.AccessibilityServiceInfo info = getServiceInfo();
                 if (info == null) return;
-                info.eventTypes = (config.master && !config.privileged ? AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED | AccessibilityEvent.TYPE_WINDOWS_CHANGED : 0)
+                int events = (config.master && !config.privileged ? AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED | AccessibilityEvent.TYPE_WINDOWS_CHANGED : 0)
                         | (learning != null && learning.listening() ? AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED : 0);
-                info.notificationTimeout=150;
-                // Interactive window metadata only; never opt into unimportant views or touch exploration.
-                info.flags=android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+                int flags=android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
                         | android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+                if(info.eventTypes==events && info.notificationTimeout==150 && info.flags==flags)return;
+                info.eventTypes=events;info.notificationTimeout=150;
+                // Interactive window metadata only; never opt into unimportant views or touch exploration.
+                info.flags=flags;
                 setServiceInfo(info);
             }
         });

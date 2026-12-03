@@ -63,7 +63,7 @@ final class CascadeProbe {
             on(handler,()->{config.rules.add(new Rule("fixture",PKG,"跳过广告",PKG+":id/skip",true,true));
                 config.localRevision++;engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0);});
             SystemClock.sleep(2400);on(handler,()->{});
-            check(stats.json().getInt("samples")==1,"Hit did not short-circuit remaining passes");
+            check(stats.json().getInt("samples")==1,"Hit did not short-circuit remaining passes: "+stats.json()+"; attempts="+attempts.get()+"; "+fixtureState(automation));
             check(stats.json().getLong("queries")>=1,"Indexed node query did not execute");
             check(attempts.get()==1,"Action outcome was not reported exactly once");assertClicks(automation,1);
             on(handler,()->{for(int i=0;i<100;i++)engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0);});
@@ -73,6 +73,20 @@ final class CascadeProbe {
         }finally{
             on(handler,engine::reset);thread.quitSafely();thread.join(3000);
         }
+    }
+    private static String fixtureState(UiAutomation automation){
+        AccessibilityNodeInfo root=automation.getRootInActiveWindow();if(root==null)return "no-root";
+        try{
+            android.graphics.Rect window=new android.graphics.Rect();root.getBoundsInScreen(window);
+            List<AccessibilityNodeInfo> nodes=root.findAccessibilityNodeInfosByViewId(PKG+":id/skip");
+            String state="window="+root.getWindowId()+" "+window+"; skipNodes="+nodes.size();
+            try{for(AccessibilityNodeInfo node:nodes){android.graphics.Rect r=new android.graphics.Rect();node.getBoundsInScreen(r);
+                state+=" bounds="+r+" visible="+node.isVisibleToUser()+" enabled="+node.isEnabled()+" clickable="+node.isClickable()
+                    +" action="+node.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
+                    +" textMatches="+"跳过广告".contentEquals(node.getText()==null?"":node.getText());}}
+            finally{for(AccessibilityNodeInfo node:nodes)node.recycle();}
+            return state;
+        }finally{root.recycle();}
     }
     private static void assertClicks(UiAutomation automation,int count){
         AccessibilityNodeInfo root=automation.getRootInActiveWindow();check(root!=null,"Fixture root missing");
