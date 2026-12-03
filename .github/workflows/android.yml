@@ -2,11 +2,7 @@ name: Android checks & APK
 on:
   push:
   workflow_dispatch:
-    inputs:
-      publish_beta:
-        description: 'Upload the tested debug APK to the existing v0.5.0-beta.1 prerelease'
-        type: boolean
-        default: false
+  workflow_call:
 permissions:
   contents: read
   checks: write
@@ -25,7 +21,7 @@ jobs:
         run: |
           set -o pipefail
           echo "Android SDK: $ANDROID_HOME"
-          ./gradlew testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest --stacktrace 2>&1 | tee build.log
+          ./gradlew :selector:test testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest --stacktrace 2>&1 | tee build.log
       - name: SDK-free core safety assertions
         env:
           GH_TOKEN: ${{ github.token }}
@@ -69,6 +65,7 @@ jobs:
           name: check-reports
           path: |
             app/build/reports/tests/
+            selector/build/reports/tests/
             app/build/reports/lint-results-debug.html
             gkd-compatibility-report.json
       - uses: actions/upload-artifact@v4
@@ -158,34 +155,3 @@ jobs:
           PY
           gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" --input /tmp/ui-check.json
           python3 -c "import json; assert json.load(open('/tmp/ui-check.json'))['conclusion'] == 'success'"
-  publish-beta:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_beta
-    needs: [build, ui-smoke]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: jingqi-debug-apk
-          path: apk
-      - uses: actions/download-artifact@v4
-        with:
-          name: ui-screenshots-api35
-          path: ui-screenshots
-      - uses: actions/download-artifact@v4
-        with:
-          name: gkd-compatibility-evidence
-          path: compatibility
-      - name: Upload verified test APK to the prerelease
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          tag=v0.5.0-beta.1
-          target=$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)
-          test "$target" = "$GITHUB_SHA"
-          mv apk/app-debug.apk jingqi-0.5.0-beta.1-test.apk
-          sha256sum jingqi-0.5.0-beta.1-test.apk > SHA256SUMS.txt
-          zip -qr ui-screenshots-api35.zip ui-screenshots
-          gh release upload "$tag" jingqi-0.5.0-beta.1-test.apk SHA256SUMS.txt ui-screenshots-api35.zip compatibility/gkd-compatibility-report.json --clobber

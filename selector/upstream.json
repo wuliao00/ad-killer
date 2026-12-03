@@ -1,0 +1,235 @@
+{
+  "repository": "https://github.com/gkd-kit/gkd",
+  "commit": "301e7e0a2aeb6ede954dcb93dbf53e56ae45a57d",
+  "license": "GPL-3.0",
+  "files": [
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/DefaultSelectorTypeModel.kt",
+      "sha256": "691fd838a3a3fcd5a52bef70b21eea93fcba46ff3547a5a6085d5a5d3feefd5c",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/DefaultSelectorTypeModel.kt",
+      "localSha256": "834e817ed6e4851158f52479c500ca037423ab8f4a99c91a56773afa7bb5cf60"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/FastQuery.kt",
+      "sha256": "cda3e01205f5f512fc2c04d39859309727a8f1d3820a91a231bb8e897a49552f",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/FastQuery.kt",
+      "localSha256": "b3e43662fe9a977b3141647d8d6e312530d8c4e4a20734b09cc037775ed9697a"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/LogicalOperator.kt",
+      "sha256": "454f3192ff47c8dfaabdb22b66336291ae517f73a43bcc05a07b83a2101b0154",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/LogicalOperator.kt",
+      "localSha256": "64df9cbf8def389f9d663c846f6ae07d6a1003db5a3846f4f834822ca76e1c0a"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/MatchContext.kt",
+      "sha256": "853897cd5ca47baea25f1ad39b2959f1cf7a258fef3a58216896edb517eac025",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/MatchContext.kt",
+      "localSha256": "1f288196d61d6e52a33920e9cd66d073e8dc3dfe6817ef87d6af5e42c678f0dd"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/MatchOptions.kt",
+      "sha256": "5dc66d4fd6b8810c9ec5c05373f4119f5efc78ce458696e14d3c2744302c6a56",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/MatchOptions.kt",
+      "localSha256": "4f1c51032e5de1ac2a11583d29af714d371cee032b2567f6e574c69fd89a84ef"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/NodeAdapter.kt",
+      "sha256": "929e417bcb4ec89fc259153854e5e2f73500b021b58d57f80469101b1765da80",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/NodeAdapter.kt",
+      "localSha256": "1497072a05308ac7297b1dd9e0e6d2d8c8ac490438987825c68c9f1db467a2c0"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/Selector.kt",
+      "sha256": "d2b02a67d2abed66b2f75169e78143dfa8b97a728131838ec881256b1a49578d",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/Selector.kt",
+      "localSha256": "b34a3d4a381d2391013e6d34b1aaed04ee9fe0d263e2e6ff2341053ed10fcc07"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/SelectorException.kt",
+      "sha256": "db61394e418e8a67c31a727b858e0662dd6f6cb24a75391a302be8371f3ccd97",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/SelectorException.kt",
+      "localSha256": "40e3e2e50be965f17cba11da6eaf188d79a9d0cc54cc2879d1aed8e8092e7fbf"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/SelectorMatch.kt",
+      "sha256": "6f44d3d4c5f94f248ea92ec89a578a988dbd42adf6427097c558d2ed9ae9754b",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/SelectorMatch.kt",
+      "localSha256": "39d8705145629359f18744a2ee70697ce073d33a319076abf8919c7249b1ac7c"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/SelectorObserver.kt",
+      "sha256": "22846fe6e815487a493065dd9665d3f9f05d5b477e749f48015e95748032d89e",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/SelectorObserver.kt",
+      "localSha256": "986f843db5e4bba8fe6f4e9a22533c1bd037203dc60b5434ae087a0054ed142f"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/SelectorPosition.kt",
+      "sha256": "52c493bca7401cf2fd055754f851a0297feb591731387197a0645875471e09d3",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/SelectorPosition.kt",
+      "localSha256": "4574d14099370021ecd6ec63c2fa20f4bdb44441c2a7aa417debe584a88cd9c9"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/SelectorResults.kt",
+      "sha256": "fe8f4972242ed44ce6a9c37e607d6fb879dd629135a0bc4ff3c75b8251cfe566",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/SelectorResults.kt",
+      "localSha256": "f9db6371bc04434af74331072cb1638d5521a88086a73b9e497d36543fd09759"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/SelectorToken.kt",
+      "sha256": "995a74d73bddf5ee82f8c1a5d6cd28ce6faf824f5c7eb3ab8de71aaba1dffe13",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/SelectorToken.kt",
+      "localSha256": "2a2d03c921912f066d6576bf54deff4a7c77825d206584d27aef61b086a8bbb3"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/SelectorTypeModel.kt",
+      "sha256": "18c18b07705a4c2f50e05b5fbca485c785ed3527ca6595495b53f2ada54ff137",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/SelectorTypeModel.kt",
+      "localSha256": "c55ae0a948c6f164e594ce91f8ec126e92d66dd2e787415e6b9e47499eb3226d"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/engine/CompiledUnitSelector.kt",
+      "sha256": "a68415b66d2e3489ab973a7c706e0333747333bea13ed5efd9bb86e1772b1a5a",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/engine/CompiledUnitSelector.kt",
+      "localSha256": "75796e4b64c1bbe358d20cf0cb275c3b6231b8f31ce37625656224ec2cdd4966"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/engine/SelectorExpression.kt",
+      "sha256": "94f1f62631c49882c53b0293829fc004cf2efddeabec92a3f1d5df52f00c8d76",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/engine/SelectorExpression.kt",
+      "localSha256": "dd6689e864a7d44559b4f59b2ae59a1353205e0e2075cae6d2b25e7149104280"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/engine/SelectorProgram.kt",
+      "sha256": "e3c2ee26281479a3e021733c75f1809d4068268d9070ff4649c6b8a396c19ff5",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/engine/SelectorProgram.kt",
+      "localSha256": "7f982ed86a31168e473bb63f78b229fee1cb97628a936cddf16afdaa85b6bca4"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/property/BuiltinMembers.kt",
+      "sha256": "5df42c46e1ca6d279323ee98d48368b6bf2de8573cb9cb29588ff4fb6558e18e",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/property/BuiltinMembers.kt",
+      "localSha256": "8725697128cfed12f5adb700e00cb4a80d1b56d63d0ee4f6cbb1414dce4b45f5"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/property/CompareOperator.kt",
+      "sha256": "91c785e6aba900ae270484936911ece46394dde0043409194b96aaf30014cc58",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/property/CompareOperator.kt",
+      "localSha256": "d32287e1d23f25f75c575863dcf405dc7194a9b7edf813318821f05dd4d099aa"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/property/ExpressionEvaluator.kt",
+      "sha256": "b9238f771518e5639229ccdcdea0d3357b6edbd8b603645053bf7a455ad935bc",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/property/ExpressionEvaluator.kt",
+      "localSha256": "ea30b09dd05f269bdbf4d1173a14240bfb88d83e78fa9fc9abf495149061c668"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/property/ExpressionTypeChecker.kt",
+      "sha256": "28b834efe5fbf782851e983b5f7c6ec73c1ee1dbcd625586430f9445ea23cad9",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/property/ExpressionTypeChecker.kt",
+      "localSha256": "5adc9aef44b8016371512514facaab7fa1247e08828c5521985f912fd5822d6c"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/property/PropertyExpression.kt",
+      "sha256": "0fe27cdef56429546bdc1332df16fc04eb1a835622bb62144bb6133fed9ecc6d",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/property/PropertyExpression.kt",
+      "localSha256": "b8c59095d3e3573caad54b9cc4c9e56760bc8668f6a6e1215c562a146c2e1591"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/property/PropertySelector.kt",
+      "sha256": "7c52a966f19032a009cb0c73ae4f8651dff770f61ebea2a47cd7b395aed45036",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/property/PropertySelector.kt",
+      "localSha256": "e467ac3c79b9258b12b0953b50c9072de54fdf2eb562abb7a8ca3a1d7eccafb5"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/property/RegexCompiler.kt",
+      "sha256": "e4ad6256563b44d3efccfa533e3c674fd369b1dff07c55aeaa0bbdd0b822284b",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/property/RegexCompiler.kt",
+      "localSha256": "89e4c57017119184fe8f35dc951711d65f6ad684dec88e87cef1e5defc0b8361"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/property/ValueEvaluator.kt",
+      "sha256": "fced4aafc3f77e3597fc867dce55c32468b118a953d93261d275064d9e3c847e",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/property/ValueEvaluator.kt",
+      "localSha256": "423aab865caca79d5cf05186b94567ca58bc6c39343d7dfebefbc2ce7f0484eb"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/property/ValueExpression.kt",
+      "sha256": "994e305abe4581fc1dd3fcd799adf948410c026bf55ee17e83fa879fa7adcb06",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/property/ValueExpression.kt",
+      "localSha256": "651392b8bcb493198ed254582775e7eaa4615ef808ca9a0132aa79513233bc85"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/relation/RelationExpression.kt",
+      "sha256": "f5034971b19e829074d3901c9210a4b058e066d67c19c3f4cac6f339cf774979",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/relation/RelationExpression.kt",
+      "localSha256": "e5ebcce1639cb06775876a95b1c24dddd4088d4397d6d0f0baceb8be6e0edd1c"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/relation/RelationOperator.kt",
+      "sha256": "c9cfc683d3a3cd99d4c9a864cf0ad8a3b3432088de50eec9b585fca22d7ca463",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/relation/RelationOperator.kt",
+      "localSha256": "a04b843e4dcf43cf7a9f14eacbc0487742a42e551d8a86f4dfbaf528e5853fe9"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/relation/RelationSelector.kt",
+      "sha256": "cad0489db46c809cd8122c05e8ec4ea5be30f9ad51ea65ac37a7325732b2a665",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/relation/RelationSelector.kt",
+      "localSha256": "0cf0e6badf2511f86ffddf4cd45b2896d9d921871ae30cbf7000f49f3e329e2c"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/syntax/ParserContext.kt",
+      "sha256": "3e3a54c8f7872703bdda526a2fb3b94fd4f671404f3461c4333a4316449679ff",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/syntax/ParserContext.kt",
+      "localSha256": "7d249db6c75466ecaac807cb78a7c97db2a82bd8d849bba99c1e318483723550"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/syntax/ParserCursor.kt",
+      "sha256": "1dfdf814d35be435675f5b8d467c2867dea152537bed4b46c346384632339b5e",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/syntax/ParserCursor.kt",
+      "localSha256": "b5677a991f5fe6ec8a725eeb428238ee152694073c0282ab432d38384ad90bc3"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/syntax/PositionRecorder.kt",
+      "sha256": "f9a8372c669cfe72bf54433a267fd12b4f8f9246408e998ced777fd2a5838d61",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/syntax/PositionRecorder.kt",
+      "localSha256": "41e039ef04ad5caa486fae52e56bb809201ca2c0070e251465a0af94b8ee6b7c"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/syntax/PropertySyntaxParser.kt",
+      "sha256": "3e0308785c8613bcd58e6f3ea6ed8aece18ea0609eacb9930f3b58087d868d2a",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/syntax/PropertySyntaxParser.kt",
+      "localSha256": "0d950a3b51110eff962a4b5ba5757a477e2caf814f7a1d27fbd96cc1e7f4065f"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/syntax/RelationSyntaxParser.kt",
+      "sha256": "69db61939acc85d390855f7fd4d3d8e481dd53f1faef2f59ceea8372c9396fbb",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/syntax/RelationSyntaxParser.kt",
+      "localSha256": "0757e49de9c77e1226ef8d9fccb50b6cfad55de8659310d402e5cee84061ba44"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/syntax/SelectorParser.kt",
+      "sha256": "06b773e53ba993b9240aff9132c0ee83bec7fdbfd9de01a4b48bf760b0c286bf",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/syntax/SelectorParser.kt",
+      "localSha256": "637e6f14842649bdb9ca9ad201fb6e38d04b7c1e9e615a5294900ada6fa0f113"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/syntax/SelectorPrinter.kt",
+      "sha256": "db325d6816c00eef69f6b6b71f6510730abaed2073f3ffe4e29ec09572494c86",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/syntax/SelectorPrinter.kt",
+      "localSha256": "4ae8ef291aec6a9d2653cb9b7c4851228fd86ed25c673fb6a48796bf4f610f62"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/syntax/SelectorTokenizer.kt",
+      "sha256": "53747dfc3969ffe97077dc8b39bac9b21f3c5366179f52f164f281b2c33366c5",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/syntax/SelectorTokenizer.kt",
+      "localSha256": "3815bdca414451d1f24da430ed64903205ad476e47d4b5cc4bf11cf4891d2831"
+    },
+    {
+      "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/syntax/StringScanner.kt",
+      "sha256": "60a62ed82d73fbfd7a1f7a944b8b614f6d35ebe2260e99d2a00bbcc755f09c26",
+      "localPath": "selector/src/main/kotlin/li/gkd/selector/syntax/StringScanner.kt",
+      "localSha256": "9ba1319a68084c6c6975da07003d29034fc7427af4266b43d12de1b335cba5cd"
+    }
+  ]
+}

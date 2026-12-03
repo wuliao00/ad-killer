@@ -1,0 +1,18 @@
+# GKD selector reference compiler — GPL-3.0
+
+Source: https://github.com/gkd-kit/gkd/tree/301e7e0a2aeb6ede954dcb93dbf53e56ae45a57d/gkd-selector
+
+Copyright belongs to the GKD contributors. The upstream root `LICENSE` is reproduced at
+`../licenses/GKD-GPL-3.0.txt` and as this project's `../LICENSE`. The project owner explicitly
+approved GPL-3.0 distribution for this integration. Original file hashes and adapted file hashes
+are recorded in `upstream.json`.
+
+Changes by this project: JVM-only Gradle build, removal of JS export annotations, mapping JS static
+exports to JVM static exports, replacement of the platform regex hook with RE2/J and explicit limits,
+and a bounded diagnostics facade. The scanner/matcher compiler sources otherwise retain upstream
+logic. RE2/J does not accept Java backreferences/lookaround; such patterns fail rather than silently
+change semantics. The reference compiler is currently a **diagnostic**, not a claim that the app's
+subscription scheduler supports every GKD rule or action.
+
+RE2/J: https://github.com/google/re2j — BSD-3-Clause; see `../licenses/RE2J-LICENSE.txt`.
+Kotlin runtime: Apache-2.0; see `../licenses/Kotlin-Apache-2.0.txt`.

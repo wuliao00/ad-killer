@@ -644,8 +644,9 @@ public final class MainActivity extends Activity {
 
     private void transferDialog() {
         new AlertDialog.Builder(this).setTitle("本地规则备份")
-                .setItems(new String[]{"一键选择规则文件 · 净启 / GKD JSON5 / 李跳跳", "导出净启 JSON · 包含应用选择和白名单"}, (d, which) -> {
+                .setItems(new String[]{"一键选择规则文件 · 净启 / GKD JSON5 / 李跳跳", "导出净启 JSON · 包含应用选择和白名单", "667 预设订阅 · 浏览器下载后导入"}, (d, which) -> {
                     try {
+                        if (which == 2) { subscriptionDialog(); return; }
                         if (which == 0 && !appsLoaded) { toast("应用列表仍在加载，请稍后再导入"); return; }
                         if (which == 0) startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
                                 .addCategory(Intent.CATEGORY_OPENABLE), IMPORT);
@@ -811,8 +812,48 @@ public final class MainActivity extends Activity {
                     catch(IllegalArgumentException tooLarge) { toast("追加后配置超过本地容量预算或无效，原配置未改变"); }
                 }).show();
     }
+    private void subscriptionDialog() {
+        new AlertDialog.Builder(this).setTitle("667 预设订阅地址")
+                .setMessage("https://gkd-subscription-667.pages.dev/gkd.json5\n\n该地址由第三方维护，不代表安全背书。未获得规则再分发许可，因此安装包不内置原始规则。本应用不联网、不自动更新订阅；浏览器下载后，通过规则导入选择文件，核对兼容性报告。导入后默认禁用，不扩大应用授权。")
+                .setNegativeButton("取消", null)
+                .setNeutralButton("选择已下载文件", (d,w) -> {
+                    if (!appsLoaded) { toast("应用列表仍在加载"); return; }
+                    try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
+                            .addCategory(Intent.CATEGORY_OPENABLE), IMPORT); }
+                    catch (RuntimeException unavailable) { toast("设备没有可用的文件选择器"); }
+                })
+                .setPositiveButton("浏览器下载", (d,w) -> openSetting(new Intent(Intent.ACTION_VIEW,
+                        Uri.parse("https://gkd-subscription-667.pages.dev/gkd.json5")))).show();
+    }
+
+    private void selectorDiagnosticDialog() {
+        EditText input = new EditText(this);
+        input.setHint("@TextView[text='跳过'] < FrameLayout");
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(4096)});
+        input.setPadding(dp(24), dp(16), dp(24), dp(16));
+        new AlertDialog.Builder(this).setTitle("GKD 参考语法检查 · 不执行")
+                .setMessage("固定 GKD v1.13.2 的选择器编译器，支持关系与函数语法；正则限 RE2/J。仅诊断，不采集页面、不保存输入、不启用规则。语法通过不代表当前导入器或引擎支持。")
+                .setView(input).setNegativeButton("取消", null).setPositiveButton("检查", (d,w) -> {
+                    String source = input.getText().toString();
+                    toast("正在检查语法，不执行规则…");
+                    worker.execute(() -> {
+                        try {
+                            String result = io.github.adkiller.selector.SelectorSyntax.validate(source);
+                            postUi(() -> message("语法通过 · 未执行", "规范化表达式：\n" + result
+                                    + "\n\n仅参考编译器通过；导入器仍有独立的条件/动作限制。本工具不会触发点击或保存输入。"));
+                        } catch (RuntimeException invalid) {
+                            postUi(() -> message("语法未通过", "表达式语法错误、超出长度/复杂度限制，或正则使用了 RE2/J 不支持的功能。未保存或执行。"));
+                        }
+                    });
+                }).show();
+    }
+
     private void toolsDialog() {
         LinearLayout body=column();
+        action(body,"≡","GKD 选择器语法检查","GPL-3.0 参考编译器；仅诊断，不代表完整订阅可执行","检查",this::selectorDiagnosticDialog);
+        divider(body);
         action(body,"≡","最近导入兼容性报告","只保存来源元数据、数量和跳过原因，不保存整份订阅","查看",()->message("导入报告",local().getString("lastImportReport","尚无报告")));
         divider(body);
         action(body,"i","诊断","只显示本机权限与计数，不上传","查看",()->{

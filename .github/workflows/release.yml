@@ -1,0 +1,107 @@
+name: Formal signed release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Stable version matching app/build.gradle.kts, e.g. 1.0.0 (no v prefix)'
+        required: true
+        type: string
+permissions:
+  contents: read
+  checks: write
+concurrency:
+  group: formal-release
+  cancel-in-progress: false
+jobs:
+  eligibility:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Stable release prerequisites
+        env:
+          VERSION: ${{ inputs.version }}
+          REF: ${{ github.ref }}
+        run: |
+          python3 - <<'PY'
+          import os, re, pathlib
+          v = os.environ['VERSION']
+          assert re.fullmatch(r'[1-9][0-9]*\.[0-9]+\.[0-9]+|0\.[0-9]+\.[0-9]+', v), 'Stable semantic version required'
+          assert os.environ['REF'].startswith('refs/heads/'), 'Dispatch from a branch, not an old tag'
+          source = pathlib.Path('app/build.gradle.kts').read_text()
+          assert f'versionName = "{v}"' in source, 'App version must match; beta cannot be published as stable'
+          notes = pathlib.Path(f'docs/releases/{v}.md')
+          assert notes.is_file() and len(notes.read_text().strip()) >= 200, 'Reviewed release notes required'
+          gate = pathlib.Path('docs/releases/STABLE_ACCEPTANCE.md')
+          assert gate.is_file() and '- [ ]' not in gate.read_text(), 'Stable acceptance checklist is incomplete'
+          PY
+  checks:
+    needs: eligibility
+    uses: ./.github/workflows/android.yml
+  publish:
+    needs: [eligibility, checks]
+    runs-on: ubuntu-latest
+    # Configure required reviewers on this environment before first stable publication.
+    environment: formal-release
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ inputs.version }}
+      ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/formal-release.jks
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Validate signing configuration and decode key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          CERT_SHA256: ${{ secrets.ANDROID_SIGNING_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_B64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD CERT_SHA256; do
+            test -n "${!name}" || { echo "Missing required signing secret: $name"; exit 1; }
+          done
+          umask 077
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+          test -s "$ANDROID_KEYSTORE_PATH"
+          printf '%s' "$CERT_SHA256" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]' > "$RUNNER_TEMP/expected-cert"
+          grep -Eq '^[0-9a-f]{64}$' "$RUNNER_TEMP/expected-cert"
+      - name: Build formally signed APK (never Debug fallback)
+        run: ./gradlew assembleRelease --stacktrace
+      - name: Verify signature, version, and artifact checksums
+        run: |
+          set -euo pipefail
+          sdk_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          apk=app/build/outputs/apk/release/app-release.apk
+          "$sdk_tools/apksigner" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/signature.txt"
+          actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/signature.txt" | tr '[:upper:]' '[:lower:]')
+          test "$actual" = "$(cat "$RUNNER_TEMP/expected-cert")" || { echo 'Unexpected signing certificate'; exit 1; }
+          ! grep -q 'CN=Android Debug' "$RUNNER_TEMP/signature.txt" || { echo 'Debug signer forbidden'; exit 1; }
+          "$sdk_tools/aapt" dump badging "$apk" | head -1 > "$RUNNER_TEMP/badging"
+          grep -F "versionName='$VERSION'" "$RUNNER_TEMP/badging"
+          mkdir -p release-output
+          cp "$apk" "release-output/jingqi-$VERSION.apk"
+          cp "$RUNNER_TEMP/signature.txt" release-output/signature.txt
+          # Corresponding source is pinned to exactly the tested commit, including adapted GPL sources.
+          git archive --format=tar.gz --prefix="ad-killer-$VERSION/" HEAD > "release-output/ad-killer-$VERSION-source.tar.gz"
+          cp LICENSE THIRD_PARTY_NOTICES.md release-output/
+          (cd release-output && sha256sum *.apk *.tar.gz signature.txt LICENSE THIRD_PARTY_NOTICES.md > SHA256SUMS.txt)
+      - uses: actions/download-artifact@v4
+        with:
+          name: gkd-compatibility-evidence
+          path: release-output
+      - name: Publish stable release at tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "v$VERSION" release-output/* --target "$GITHUB_SHA" \
+            --title "净启 v$VERSION" --notes-file "docs/releases/$VERSION.md" --fail-on-no-commits
+      - name: Destroy runner signing material
+        if: always()
+        run: rm -f "$ANDROID_KEYSTORE_PATH" "$RUNNER_TEMP/expected-cert"

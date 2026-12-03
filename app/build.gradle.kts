@@ -12,8 +12,22 @@ android {
         versionName = "0.5.0-beta.1"
     }
     buildFeatures { aidl = true }
+    signingConfigs {
+        create("formal") {
+            val path = System.getenv("ANDROID_KEYSTORE_PATH")
+            if (!path.isNullOrBlank()) {
+                storeFile = file(path)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (!System.getenv("ANDROID_KEYSTORE_PATH").isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("formal")
+            }
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
@@ -26,8 +40,21 @@ android {
 }
 
 dependencies {
+    implementation(project(":selector"))
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
+}
+
+// A release task must never silently produce an unsigned or Debug-signed artifact.
+gradle.taskGraph.whenReady {
+    if (allTasks.any { it.project == project &&
+            (it.name.startsWith("assembleRelease") || it.name.startsWith("bundleRelease") ||
+             it.name.startsWith("packageRelease") || it.name.startsWith("signRelease")) }) {
+        listOf("ANDROID_KEYSTORE_PATH", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_ALIAS", "ANDROID_KEY_PASSWORD").forEach {
+            check(!System.getenv(it).isNullOrBlank()) { "Formal release signing input missing: $it" }
+        }
+        check(file(System.getenv("ANDROID_KEYSTORE_PATH")).isFile) { "Formal release keystore is not a file" }
+    }
 }
