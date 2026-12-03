@@ -253,6 +253,7 @@ public final class SafetyChecks {
         if(fixture!=null) {
             String source=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(fixture)), java.nio.charset.StandardCharsets.UTF_8);
             RuleImport.Report report=RuleImport.parse(source,Collections.emptyList());
+            System.out.println("GKD_INVENTORY: "+report.summary().toString());
             check(report.apps==1019 && report.considered==4038 && report.sourceVersion==652,"pinned 667 v652 full-size metadata");
             check(report.rules.size()>0 && report.skipped>0,"real subscription has both supported conditions and explicit rejections");
             java.nio.file.Files.write(java.nio.file.Paths.get("gkd-compatibility-report.json"),report.summary().toString(2).getBytes(java.nio.charset.StandardCharsets.UTF_8));

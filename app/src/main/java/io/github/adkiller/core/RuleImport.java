@@ -80,9 +80,15 @@ public final class RuleImport {
         if(global!=null)for(int i=0;i<global.length();i++)r.skip("全局组不转换为全应用点击");
         for(int i=0;i<apps.length();i++){
             JSONObject app=apps.getJSONObject(i);String pkg=app.getString("id");
-            if(!Rule.validPackage(pkg)){r.skip("无效包名");continue;}
             JSONArray groups=app.optJSONArray("groups");if(groups==null)continue; // Exclusion-only app entries are valid GKD data.
             r.totalGroups+=groups.length();
+            if(!Rule.validPackage(pkg)){
+                // Count rejected source rules as well: source inventory must not silently omit protected android entries.
+                for(int j=0;j<groups.length();j++) for(int k=0;k<array(groups.getJSONObject(j).opt("rules")).length();k++){
+                    r.considered++;r.skip("无效或非普通应用包名");
+                }
+                continue;
+            }
             for(int j=0;j<groups.length();j++){
                 JSONObject group=groups.getJSONObject(j);JSONArray rules=array(group.opt("rules"));
                 for(int k=0;k<rules.length();k++){
