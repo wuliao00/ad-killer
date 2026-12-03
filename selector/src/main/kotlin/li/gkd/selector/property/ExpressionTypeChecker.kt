@@ -12,8 +12,8 @@ internal class TypeCheckCollector(
     val globalType: SelectorType,
     private val limit: Int,
 ) {
-    val failures: List<TypeCheckFailure>
-        field = mutableListOf<TypeCheckFailure>()
+    private val mutableFailures = mutableListOf<TypeCheckFailure>()
+    val failures: List<TypeCheckFailure> get() = mutableFailures
 
     val isFull: Boolean
         get() = failures.size >= limit
@@ -22,7 +22,7 @@ internal class TypeCheckCollector(
         get() = limit > 1
 
     fun report(failure: TypeCheckFailure) {
-        if (!isFull) failures.add(failure)
+        if (!isFull) mutableFailures.add(failure)
     }
 }
 
@@ -109,7 +109,8 @@ private fun ValueExpression.Variable.inferVariableType(
                     continue
                 }
                 frame.receiver = TypeResolution.Known(collector.globalType)
-                nextVariableArgument(frame)?.let { argument ->
+                val argument = nextVariableArgument(frame)
+                if (argument != null) {
                     current = argument
                     continue
                 }
@@ -156,7 +157,8 @@ private fun ValueExpression.Variable.inferVariableType(
                                 TypeResolution.Invalid -> TypeInferenceResult.Invalid
                             }
                     }
-                    nextVariableArgument(frame)?.let { argument ->
+                    val argument = nextVariableArgument(frame)
+                    if (argument != null) {
                         current = argument
                         break
                     }

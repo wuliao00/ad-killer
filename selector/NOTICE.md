@@ -21,3 +21,8 @@ The pinned `commonTest` suite is also retained. Its `TestNode` drops test-only k
 serialization annotations/adapters; `SelectorTestFixture` expresses the same JSON5 tree as Kotlin
 constructors. Other upstream test bodies are unchanged. No upstream passing result is presumed:
 this project's RE2/J platform hook must pass the retained suite in hosted CI.
+
+Kotlin 2.1 compatibility adaptations (upstream uses Kotlin 2.4): `BuiltinMembers.evaluate`
+and `ValueEvaluator.finishCall` use equivalent block bodies; `TypeCheckCollector` uses an explicit
+private mutable list/read-only getter; inline-lambda break/continue sites use equivalent null-checked
+local variables. These avoid upgrading the Android build toolchain merely for compiler syntax.
