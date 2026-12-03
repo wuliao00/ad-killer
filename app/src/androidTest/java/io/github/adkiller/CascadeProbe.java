@@ -25,17 +25,14 @@ final class CascadeProbe {
         info.flags=android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
                 |android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
         automation.setServiceInfo(info);
+        // The preceding screenshot probe leaves another fixture Activity active. Starting CLEAR_TASK is
+        // asynchronous: package equality alone could immediately select its old (soon removed) window ID.
+        test.getTargetContext().startActivity(new Intent(test.getTargetContext(),io.github.adkiller.ui.MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        waitWindow(automation,test.getTargetContext().getPackageName());
         test.getTargetContext().startActivity(new Intent().setComponent(new ComponentName(PKG,ACTIVITY))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
-        int window=-1;
-        for(int tries=0;tries<50;tries++){
-            AccessibilityNodeInfo root=automation.getRootInActiveWindow();
-            try{if(root!=null && PKG.contentEquals(root.getPackageName())){window=root.getWindowId();break;}}
-            finally{if(root!=null)root.recycle();}
-            SystemClock.sleep(100);
-        }
-        check(window>=0,"Fixture did not become active");
-        final int id=window;
+        final int id=waitWindow(automation,PKG);
         Config config=new Config();config.master=true;config.builtin=false;config.enabledApps.add(PKG);
         PerformanceWindow stats=new PerformanceWindow();AtomicInteger attempts=new AtomicInteger();
         HandlerThread thread=new HandlerThread("cascade-test");thread.start();Handler handler=new Handler(thread.getLooper());
@@ -56,7 +53,7 @@ final class CascadeProbe {
             on(handler,()->{engine.reset();engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0);
                 for(int i=0;i<100;i++){engine.event(2048,PKG,ACTIVITY,id,0);engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0);}});
             SystemClock.sleep(2400);on(handler,()->{});
-            check(stats.json().getInt("samples")==3,"No-hit schedule was not exactly three passes: "+stats.json());
+            check(stats.json().getInt("samples")==3,"No-hit schedule was not exactly three passes: "+stats.json()+"; expectedWindow="+id+"; "+fixtureState(automation));
             on(handler,()->engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0));SystemClock.sleep(650);
             check(stats.json().getInt("samples")==3,"Duplicate event restarted exhausted window");
             check(attempts.get()==0,"Disabled rules caused an action");assertClicks(automation,0);
@@ -73,6 +70,15 @@ final class CascadeProbe {
         }finally{
             on(handler,engine::reset);thread.quitSafely();thread.join(3000);
         }
+    }
+    private static int waitWindow(UiAutomation automation,String pkg){
+        for(int tries=0;tries<80;tries++){
+            AccessibilityNodeInfo root=automation.getRootInActiveWindow();
+            try{if(root!=null && pkg.contentEquals(root.getPackageName()))return root.getWindowId();}
+            finally{if(root!=null)root.recycle();}
+            SystemClock.sleep(100);
+        }
+        throw new AssertionError("Expected active test window: "+pkg);
     }
     private static String fixtureState(UiAutomation automation){
         AccessibilityNodeInfo root=automation.getRootInActiveWindow();if(root==null)return "no-root";

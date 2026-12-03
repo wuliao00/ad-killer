@@ -12,6 +12,7 @@ for relative in ['service/AdAccessibilityService.java', 'privileged/PrivilegedEn
     assert 'TYPE_WINDOW_CONTENT_CHANGED' not in source, relative
     assert 'TYPE_WINDOWS_CHANGED' in source and 'FLAG_RETRIEVE_INTERACTIVE_WINDOWS' in source, relative
     assert 'FLAG_INCLUDE_NOT_IMPORTANT_VIEWS' not in source, relative
+    assert 'SDK_INT>=28 ? event.getWindowChanges()' in source, relative
     assert 'getWindowId()' in source and 'getWindowChanges()' in source, relative
 engine = (base / 'service/NodeEngine.java').read_text()
 for forbidden in ['dispatchGesture(', 'takeScreenshot(', 'FileOutputStream', 'HttpURLConnection']:
