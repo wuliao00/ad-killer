@@ -101,17 +101,34 @@ jobs:
         with:
           name: ui-screenshots-api35
           path: .test-screenshots/
+      - name: Prepare lightweight screenshot previews
+        if: always()
+        continue-on-error: true
+        run: python3 -m pip install --break-system-packages pillow==11.3.0
       - name: Report UI test results
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 - <<'PY'
-          import json, os, pathlib
+          import json, os, pathlib, io, base64
           logs = list(pathlib.Path('.test-screenshots').glob('*.txt'))
           text = '\n'.join(p.name + '\n' + p.read_text(errors='replace') for p in logs)
           ok = len(logs) == 5 and all('PASS: launcher/icon' in p.read_text() and 'FAIL:' not in p.read_text() for p in logs)
           payload = {'name':'Emulator UI diagnostics', 'head_sha':os.environ['GITHUB_SHA'], 'status':'completed', 'conclusion':'success' if ok else 'failure', 'output':{'title':'Android 15 UI smoke results', 'summary':text[-45000:] or 'Emulator did not reach instrumentation; inspect setup step.'}}
+          previews = {}
+          try:
+              from PIL import Image
+              for name in ['default-page-0.png', 'compact-large-page-0.png']:
+                  files = list(pathlib.Path('.test-screenshots').rglob(name))
+                  if files:
+                      image = Image.open(files[0]).convert('RGB')
+                      image.thumbnail((320, 720))
+                      data = io.BytesIO(); image.save(data, 'JPEG', quality=52, optimize=True)
+                      previews[name] = base64.b64encode(data.getvalue()).decode()
+              text_data = json.dumps(previews)
+              if len(text_data) < 60000: payload['output']['text'] = text_data
+          except (ImportError, OSError): pass
           pathlib.Path('/tmp/ui-check.json').write_text(json.dumps(payload))
           PY
           gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" --input /tmp/ui-check.json
