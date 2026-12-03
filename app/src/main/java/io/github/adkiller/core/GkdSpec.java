@@ -9,11 +9,19 @@ public final class GkdSpec {
     private final NodeSelector selector;
     private final JSONArray contexts;
     public final long windowMs;
+    public final boolean reference;
+    private final String expression;
     public GkdSpec(JSONObject input) throws JSONException {
-        if(!keys(input,"selector","contexts","windowMs"))throw new IllegalArgumentException("未知规则条件");
+        if(!keys(input,"selector","contexts","windowMs","engine"))throw new IllegalArgumentException("未知规则条件");
         data=new JSONObject(input.toString());
         Object expr=data.get("selector");if(!(expr instanceof String))throw new IllegalArgumentException("选择器类型错误");
-        selector=new NodeSelector((String)expr); contexts=data.getJSONArray("contexts");
+        expression=(String)expr;
+        reference=data.has("engine");
+        if(reference && !"gkd-reference-v1".equals(data.get("engine")))throw new IllegalArgumentException("未知选择器引擎");
+        if(expression.isEmpty() || expression.length()>4096)throw new IllegalArgumentException("选择器长度超限");
+        // The explicit reference schema is compiled/type-checked by the bounded runtime, never
+        // interpreted by this legacy single-node evaluator. Import validation is injected by UI.
+        selector=reference?null:new NodeSelector(expression); contexts=data.getJSONArray("contexts");
         if(contexts.length()>3)throw new IllegalArgumentException("上下文过多");
         Object time=data.get("windowMs");if(!(time instanceof Number))throw new IllegalArgumentException("时间类型错误");
         windowMs=((Number)time).longValue();if(windowMs<1||windowMs>10000||((Number)time).doubleValue()!=windowMs)throw new IllegalArgumentException("开屏时间无效");
@@ -32,8 +40,11 @@ public final class GkdSpec {
         }
     }
     public JSONObject json() throws JSONException {return new JSONObject(data.toString());}
-    public String expression(){return selector.expression();}
+    public String expression(){return expression;}
     public boolean matches(NodeSelector.Node node,String pkg,String activity,long version,long elapsed){
+        return !reference && contextMatches(pkg,activity,version,elapsed) && selector.matches(node);
+    }
+    public boolean contextMatches(String pkg,String activity,long version,long elapsed){
         if(elapsed<0||elapsed>windowMs)return false;
         for(int i=0;i<contexts.length();i++){
             JSONObject c=contexts.optJSONObject(i);
@@ -49,7 +60,7 @@ public final class GkdSpec {
                 if(key.startsWith("exclude")?found:!found)return false;
             }
         }
-        return selector.matches(node);
+        return true;
     }
     static boolean keys(JSONObject object,String...allowed){
         Set<String> names=new HashSet<>(Arrays.asList(allowed));Iterator<String> it=object.keys();while(it.hasNext())if(!names.contains(it.next()))return false;return true;

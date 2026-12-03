@@ -220,6 +220,7 @@ public final class NodeEngine {
             if(startup && !index(config,pkg).subscriptionRules.isEmpty()){
                 passTier=2;
                 for(AccessibilityNodeInfo node:tree)if(tryNode(node,pkg,window,config,false,2))return;
+                if(tryReferences(pkg,config))return;
             }
         }catch(RuntimeException stale){ /* Closed or replaced windows never produce coordinate fallback. */ }
         finally {
@@ -228,6 +229,54 @@ public final class NodeEngine {
                     passTier,passNodes,passQueries,eventCount,rejectedEvents,passMemoHit);}catch(RuntimeException ignored){}
         }
     }
+    private boolean tryReferences(String pkg,Config config){
+        List<Rule> references=new ArrayList<>();
+        for(Rule rule:index(config,pkg).subscriptionRules)if(rule.gkd.reference)references.add(rule);
+        if(references.isEmpty())return false;
+        long started=SystemClock.elapsedRealtime();int evaluated=0,candidates=0;
+        AccessibilityNodeInfo root=environment.root();if(root==null)return false;
+        try{
+            if(root.getWindowId()!=activeWindow || root.getPackageName()==null || !pkg.contentEquals(root.getPackageName()))return false;
+            Rect window=new Rect();root.getBoundsInScreen(window);
+            try(GkdTree snapshot=GkdTree.capture(root,pkg)){
+                for(Rule rule:references){
+                    if(++evaluated>32 || SystemClock.elapsedRealtime()-started>250)return false;
+                    if(!rule.gkd.contextMatches(pkg,currentActivity,appVersion,SystemClock.elapsedRealtime()-foregroundSince))continue;
+                    int[] matches=io.github.adkiller.selector.SnapshotSelectors.find(rule.gkd.expression(),snapshot.data,10000,10000000L);
+                    for(int target:matches){
+                        AccessibilityNodeInfo node=snapshot.nodes.get(target);
+                        String label=node.getText()==null || node.getText().toString().trim().isEmpty()
+                                ? (node.getContentDescription()==null?null:node.getContentDescription().toString()):node.getText().toString();
+                        Rect r=new Rect();node.getBoundsInScreen(r);
+                        if(!Policy.builtInMatches(label) || !safe(r,window))continue;
+                        if(++candidates>8 || SystemClock.elapsedRealtime()-started>250)return false;
+                        boolean[] initial={true};
+                        NodeCheck check=(n,c)->{
+                            if(c.localRevision!=config.localRevision || !c.rules.contains(rule) || !rule.enabled
+                                    || !rule.gkd.contextMatches(pkg,currentActivity,appVersion,SystemClock.elapsedRealtime()-foregroundSince))return false;
+                            if(initial[0]){initial[0]=false;return n.equals(node);}
+                            return referenceStillMatches(rule,n,pkg);
+                        };
+                        if(tryNode(node,pkg,window,config,false,2,check))return true;
+                    }
+                }
+            }
+        }finally{root.recycle();}
+        return false;
+    }
+    private boolean referenceStillMatches(Rule rule,AccessibilityNodeInfo target,String pkg){
+        AccessibilityNodeInfo root=environment.root();if(root==null)return false;
+        try{
+            if(root.getWindowId()!=target.getWindowId())return false;
+            try(GkdTree fresh=GkdTree.capture(root,pkg)){
+                for(int index:io.github.adkiller.selector.SnapshotSelectors.find(rule.gkd.expression(),fresh.data,10000,10000000L))
+                    if(target.equals(fresh.nodes.get(index)))return true;
+            }
+            return false;
+        }finally{root.recycle();}
+    }
+    private interface NodeCheck {boolean matches(AccessibilityNodeInfo node,Config config);}
+
     private boolean tryFast(AccessibilityNodeInfo root,Rect window,String pkg,Config c){
         int[] candidates={0};
         for(RuleMemo memo:memos.hints(pkg,currentActivity,appVersion,window.width(),window.height())){
@@ -301,13 +350,16 @@ public final class NodeEngine {
     }
 
     private boolean tryNode(AccessibilityNodeInfo node, String pkg, Rect window, Config config, boolean videoMode,int tier) {
+        return tryNode(node,pkg,window,config,videoMode,tier,null);
+    }
+    private boolean tryNode(AccessibilityNodeInfo node, String pkg, Rect window, Config config, boolean videoMode,int tier,NodeCheck reference) {
         if (!node.isVisibleToUser() || !node.isEnabled() || node.isPassword() || node.isEditable()
                 || node.isCheckable() || node.isScrollable() || node.getPackageName() == null
                 || !pkg.contentEquals(node.getPackageName())) return false;
         String text = node.getText() == null ? "" : node.getText().toString().trim();
         if (text.isEmpty() && node.getContentDescription() != null) text = node.getContentDescription().toString().trim();
         if (videoMode ? !VideoPolicy.label(text) || !videoGate.mayAttempt("video", lastScan)
-                : nodeRule(node, pkg, config,tier) == null) return false;
+                : reference==null ? nodeRule(node, pkg, config,tier)==null : !Policy.builtInMatches(text) || !reference.matches(node,config)) return false;
         Rect bounds = new Rect();
         node.getBoundsInScreen(bounds);
         if (!safeNode(node,pkg,bounds,window,videoMode)) return false;
@@ -329,12 +381,14 @@ public final class NodeEngine {
         } finally { current.recycle(); }
         text = node.getText() == null ? "" : node.getText().toString().trim();
         if (text.isEmpty() && node.getContentDescription() != null) text = node.getContentDescription().toString().trim();
+        // Relation revalidation may perform bounded IPC; do it BEFORE the final lock/config/time gates.
+        if(reference!=null && !reference.matches(node,environment.config()))return false;
         // Revalidate latest configuration immediately before any side effect.
         Config latest = environment.config();
         long now = SystemClock.elapsedRealtime();
         if (!latest.master || !environment.consented() || locked() || (videoMode ? !video(latest) || !videoGate.mayAttempt("video", now) : !gate.canAttempt(pkg, now))
                 || !Policy.allowedPackage(pkg, OWN_PACKAGE, latest.enabledApps, latest.whitelist)
-                || (videoMode ? !VideoPolicy.label(text) : nodeRule(node, pkg, latest,tier) == null)
+                || (videoMode ? !VideoPolicy.label(text) : reference==null ? nodeRule(node, pkg, latest,tier)==null : !Policy.builtInMatches(text) || latest.localRevision!=config.localRevision)
                 || now - lastAction < 1500 || !environment.mayClick(pkg, latest)) return false;
         lastAction = now;
         if (videoMode) videoGate.attempt("video", now);

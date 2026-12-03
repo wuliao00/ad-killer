@@ -72,9 +72,32 @@ final class CascadeProbe {
             SystemClock.sleep(650);check(stats.json().getInt("samples")==1,"Attempted session rearmed");assertClicks(automation,1);
             on(handler,()->{config.master=false;engine.reset();engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0);});
             SystemClock.sleep(650);check(stats.json().getInt("samples")==1,"Paused engine scanned");assertClicks(automation,1);
+            // Real execution of a relational/function selector, with native rules and builtins off.
+            Rule absent=referenceRule("fixture-click-count:99");
+            on(handler,()->{config.master=true;config.rules.clear();config.rules.add(absent);config.localRevision++;
+                engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0);});
+            SystemClock.sleep(2400);on(handler,()->{});
+            check(attempts.get()==1,"A false sibling relation caused an action");assertClicks(automation,1);
+            Rule related=referenceRule("fixture-click-count:1");
+            on(handler,()->{config.rules.clear();config.rules.add(related);config.localRevision++;
+                engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0);});
+            SystemClock.sleep(2600);on(handler,()->{});
+            check(attempts.get()==2,"Reference runtime did not execute exactly one authorized action: "+stats.json());assertClicks(automation,2);
+            check(stats.json().getJSONArray("paths").getJSONObject(1).getInt("samples")>=1,"Reference action bypassed L2");
+            long passes=stats.json().getInt("samples");SystemClock.sleep(650);
+            check(stats.json().getInt("samples")==passes,"Reference hit left scanning tasks active");assertClicks(automation,2);
         }finally{
             on(handler,engine::reset);thread.quitSafely();thread.join(3000);
         }
+    }
+    private static Rule referenceRule(String expectedCounter) throws Exception {
+        String expression="@Button[text='跳过广告' && parent.getChild(0).text='"+expectedCounter+"'] < FrameLayout[childCount=2]";
+        String source=new org.json.JSONObject().put("apps",new org.json.JSONArray().put(new org.json.JSONObject().put("id",PKG)
+                .put("groups",new org.json.JSONArray().put(new org.json.JSONObject().put("key",1).put("rules",new org.json.JSONArray().put(expression)))))).toString();
+        RuleImport.Report report=RuleImport.parseForApps(source,java.util.Collections.emptyList(),null,io.github.adkiller.selector.SnapshotSelectors::validate);
+        check(report.rules.size()==1,"Reference import rejected fixture relation: "+report.summary());
+        Rule r=report.rules.get(0);check(r.gkd.reference,"Fixture relation silently downgraded");
+        return new Rule(r.id,r.packageName,r.label,r.viewId,true,r.textOnly,r.gkd);
     }
     private static int waitWindow(UiAutomation automation,String pkg){
         for(int tries=0;tries<80;tries++){

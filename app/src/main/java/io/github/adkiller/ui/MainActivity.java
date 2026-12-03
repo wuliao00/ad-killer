@@ -687,7 +687,7 @@ public final class MainActivity extends Activity {
                         if (bytes.size() + count > io.github.adkiller.core.Json5.MAX_BYTES) throw new IllegalArgumentException("文件超过 4 MiB（净启备份受本地容量限制） 限制");
                         bytes.write(buffer, 0, count);
                     }
-                    RuleImport.Report imported = RuleImport.parseForApps(new String(bytes.toByteArray(), StandardCharsets.UTF_8), installed, installed);
+                    RuleImport.Report imported = RuleImport.parseForApps(new String(bytes.toByteArray(), StandardCharsets.UTF_8), installed, installed, io.github.adkiller.selector.SnapshotSelectors::validate);
                     postUi(() -> { if (imported.nativeConfig != null) confirmImport(imported.nativeConfig); else confirmExternalImport(imported); });
                 } catch (Exception error) {
                     // Do not echo arbitrary parser/file-provider messages (may contain file contents).

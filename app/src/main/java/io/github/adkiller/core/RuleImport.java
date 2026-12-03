@@ -29,6 +29,10 @@ public final class RuleImport {
         return parseForApps(input, installed, null);
     }
     public static Report parseForApps(String input, Collection<String> installed, Collection<String> packageFilter) throws JSONException {
+        return parseForApps(input,installed,packageFilter,null);
+    }
+    /** Reference compilation is optional; SDK-free callers retain exact legacy compatibility. */
+    public static Report parseForApps(String input,Collection<String> installed,Collection<String> packageFilter,java.util.function.Consumer<String> referenceValidator) throws JSONException {
         Object parsed=Json5.parse(input);
         Report r = new Report();
         try {
@@ -46,7 +50,7 @@ public final class RuleImport {
             }
             if (!object.has("apps")) throw new IllegalArgumentException("未知规则格式");
             if(packageFilter!=null)r.packageFilter="仅本机可启动应用，仍需手动选择启用";
-            gkd(object,r,packageFilter==null?null:new HashSet<>(packageFilter));
+            gkd(object,r,packageFilter==null?null:new HashSet<>(packageFilter),referenceValidator);
         }
         return r;
     }
@@ -61,7 +65,7 @@ public final class RuleImport {
         names.add(app?"groups":"rules");if(app)names.add("id");
         while(it.hasNext())if(!names.contains(it.next()))return false;return true;
     }
-    private static GkdSpec spec(String selector,JSONObject...layers)throws JSONException {
+    private static GkdSpec spec(String selector,java.util.function.Consumer<String> referenceValidator,JSONObject...layers)throws JSONException {
         long window=10000;JSONArray contexts=new JSONArray();
         for(JSONObject layer:layers){
             JSONObject context=new JSONObject();
@@ -74,10 +78,15 @@ public final class RuleImport {
             }
             if(layer.has("resetMatch")&&!"app".equals(layer.optString("resetMatch")))throw new IllegalArgumentException("不支持的重置条件");
         }
-        return new GkdSpec(new JSONObject().put("selector",selector).put("contexts",contexts).put("windowMs",window));
+        JSONObject data=new JSONObject().put("selector",selector).put("contexts",contexts).put("windowMs",window);
+        try{return new GkdSpec(data);}catch(IllegalArgumentException unsupported){
+            if(referenceValidator==null)throw unsupported;
+            referenceValidator.accept(selector);
+            return new GkdSpec(data.put("engine","gkd-reference-v1"));
+        }
     }
-    private static void gkd(JSONObject object,Report r,Set<String> packageFilter)throws JSONException {
-        r.format="GKD JSON/JSON5（有界单节点条件子集）";
+    private static void gkd(JSONObject object,Report r,Set<String> packageFilter,java.util.function.Consumer<String> referenceValidator)throws JSONException {
+        r.format=referenceValidator==null?"GKD JSON/JSON5（有界单节点条件子集）":"GKD JSON/JSON5（有界节点/关系选择器；订阅条件子集）";
         r.sourceName=object.optString("name","");if(r.sourceName.length()>120)r.sourceName=r.sourceName.substring(0,120);
         r.sourceVersion=object.optLong("version",0);
         JSONArray apps=object.getJSONArray("apps"),global=object.optJSONArray("globalGroups");r.apps=apps.length();
@@ -105,7 +114,7 @@ public final class RuleImport {
                     JSONArray matches=array(rule.opt("matches"));
                     if(matches.length()!=1 || !(matches.get(0) instanceof String)){r.skip("多节点 matches / anyMatches / 缺失选择器不降级");continue;}
                     try{
-                        GkdSpec compiled=spec(matches.getString(0),app,group,rule);
+                        GkdSpec compiled=spec(matches.getString(0),referenceValidator,app,group,rule);
                         if(r.rules.size()>=500){r.skip("达到 500 条容量，未静默截断");continue;}
                         r.rules.add(new Rule("import-"+r.rules.size(),pkg,"GKD 条件","",false,true,compiled));
                         r.packageRules.put(pkg,r.packageRules.containsKey(pkg)?r.packageRules.get(pkg)+1:1);
