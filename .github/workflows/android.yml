@@ -109,7 +109,7 @@ jobs:
           import json, os, pathlib
           logs = list(pathlib.Path('.test-screenshots').glob('*.txt'))
           text = '\n'.join(p.name + '\n' + p.read_text(errors='replace') for p in logs)
-          ok = len(logs) == 3 and all('PASS: launcher/icon' in p.read_text() and 'FAIL:' not in p.read_text() for p in logs)
+          ok = len(logs) == 5 and all('PASS: launcher/icon' in p.read_text() and 'FAIL:' not in p.read_text() for p in logs)
           payload = {'name':'Emulator UI diagnostics', 'head_sha':os.environ['GITHUB_SHA'], 'status':'completed', 'conclusion':'success' if ok else 'failure', 'output':{'title':'Android 15 UI smoke results', 'summary':text[-45000:] or 'Emulator did not reach instrumentation; inspect setup step.'}}
           pathlib.Path('/tmp/ui-check.json').write_text(json.dumps(payload))
           PY

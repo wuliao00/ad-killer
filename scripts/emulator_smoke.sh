@@ -8,11 +8,18 @@ run_case() {
   grep -q 'PASS: launcher/icon' ".test-screenshots/$1.txt"
   ! grep -q 'FAIL:' ".test-screenshots/$1.txt"
 }
-trap 'adb shell settings put system font_scale 1.0; adb shell settings put global animator_duration_scale 1.0' EXIT
+trap 'adb shell settings put system font_scale 1.0; adb shell settings put global animator_duration_scale 1.0; adb shell wm size reset; adb shell wm density reset' EXIT
 adb shell settings put system font_scale 1.0
 run_case default
 adb shell settings put system font_scale 1.6
 run_case large-font
+adb shell wm size 640x1280
+adb shell wm density 320
+run_case compact-large
 adb shell settings put global animator_duration_scale 0
 run_case reduced-motion
+adb shell settings put system font_scale 1.0
+adb shell settings put global animator_duration_scale 1.0
+adb shell wm size 2560x1600
+run_case tablet
 adb pull /sdcard/Android/data/io.github.adkiller/files/screenshots .test-screenshots/

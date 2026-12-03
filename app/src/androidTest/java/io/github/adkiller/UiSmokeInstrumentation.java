@@ -20,11 +20,20 @@ public final class UiSmokeInstrumentation extends Instrumentation {
     @Override public void onStart() {
         Bundle result = new Bundle();
         Activity activity = null;
+        int outcome = Activity.RESULT_CANCELED;
         try {
             getTargetContext().getSharedPreferences("local", 0).edit().clear().commit();
             PackageManager pm = getTargetContext().getPackageManager();
             check(pm.getLaunchIntentForPackage(getTargetContext().getPackageName()) != null, "Launcher activity missing");
-            check(pm.getApplicationIcon(getTargetContext().getPackageName()) != null, "Application icon missing");
+            android.graphics.drawable.Drawable launcher = pm.getApplicationIcon(getTargetContext().getPackageName());
+            check(launcher != null, "Application icon missing");
+            Bitmap icon = Bitmap.createBitmap(108, 108, Bitmap.Config.ARGB_8888);
+            launcher.setBounds(0, 0, 108, 108); launcher.draw(new android.graphics.Canvas(icon));
+            int solid = 0;
+            for (int y = 0; y < 108; y++) for (int x = 0; x < 108; x++) if ((icon.getPixel(x, y) >>> 24) > 0) solid++;
+            icon.recycle(); check(solid > 3000, "Launcher renders empty/transparent");
+            if (android.os.Build.VERSION.SDK_INT >= 33 && launcher instanceof android.graphics.drawable.AdaptiveIconDrawable)
+                check(((android.graphics.drawable.AdaptiveIconDrawable) launcher).getMonochrome() != null, "Themed launcher icon missing");
             Intent launch = new Intent(getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             activity = startActivitySync(launch);
             waitForIdleSync();
@@ -46,11 +55,12 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 } finally { screenshot.recycle(); }
             }
             result.putString("stream", "PASS: launcher/icon + four pages, insets, 48dp targets, content width, default and large-font scenarios\n");
-            finish(Activity.RESULT_OK, result);
+            outcome = Activity.RESULT_OK;
         } catch (Throwable error) {
             result.putString("stream", "FAIL: " + error + "\n");
-            result.putString("error", error.toString()); finish(Activity.RESULT_CANCELED, result);
+            result.putString("error", error.toString());
         } finally { if (activity != null) { Activity end = activity; runOnMainSync(end::finish); } }
+        finish(outcome, result);
     }
     private void verify(Activity activity, int[] tabs) {
         View header = activity.findViewById(R.id.main_header), scroll = activity.findViewById(R.id.main_scroll), nav = activity.findViewById(R.id.main_nav);

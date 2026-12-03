@@ -12,7 +12,7 @@ public final class PauseGate {
     }
     public boolean mayAttempt(String kind, long now) {
         if (windowStart < 0 || now - windowStart >= 600000) { windowStart = now; attempts = 0; }
-        return kind != null && latched == null && now >= lastClick && now - lastClick >= 3000 && attempts < 10;
+        return kind != null && !kind.equals(latched) && now >= lastClick && now - lastClick >= 3000 && attempts < 10;
     }
     public void attempt(String kind, long now) { latched = kind; lastClick = now; absentSince = -1; attempts++; }
     public void observed(boolean present, long now) {

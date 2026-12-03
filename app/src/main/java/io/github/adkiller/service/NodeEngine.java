@@ -33,6 +33,7 @@ public final class NodeEngine {
     private String foreground, pendingPackage, currentActivity;
     private boolean startupOpen;
     private long lastScan;
+    private long lastAction = -3000;
     private boolean scheduled;
     private final Runnable scanTask = () -> scan(pendingPackage);
     private final Runnable expireTask = this::stopContentEvents;
@@ -153,7 +154,8 @@ public final class NodeEngine {
                     if (fresh == null || !fresh.kind.equals(found.kind) || !fresh.target.equals(found.target)
                             || !fresh.target.refresh() || !BiliPauseMatcher.safe(fresh.target, freshWindow)
                             || !latest.master || !contextual(latest) || locked() || !environment.consented()
-                            || !environment.mayClick(pkg, latest)) return false;
+                            || now - lastAction < 1500 || !environment.mayClick(pkg, latest)) return false;
+                    lastAction = now;
                     pauseGate.attempt(fresh.kind, now);
                     boolean accepted = fresh.target.performAction(AccessibilityNodeInfo.ACTION_CLICK);
                     environment.onAttempt(pkg, accepted);
@@ -197,7 +199,8 @@ public final class NodeEngine {
         if (!latest.master || locked() || !gate.canAttempt(pkg, now)
                 || !Policy.allowedPackage(pkg, OWN_PACKAGE, latest.enabledApps, latest.whitelist)
                 || Policy.matchingRule(pkg, text, node.getViewIdResourceName(), latest.builtin, latest.rules) == null
-                || !environment.mayClick(pkg, latest)) return false;
+                || now - lastAction < 1500 || !environment.mayClick(pkg, latest)) return false;
+        lastAction = now;
         gate.recordAttempt(now); // Even a failed action consumes the session budget.
         boolean success = node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
         environment.onAttempt(pkg, success);
