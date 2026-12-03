@@ -11,8 +11,11 @@ Changes by this project: JVM-only Gradle build, removal of JS export annotations
 exports to JVM static exports, replacement of the platform regex hook with RE2/J and explicit limits,
 and a bounded diagnostics facade. The scanner/matcher compiler sources otherwise retain upstream
 logic. RE2/J does not accept Java backreferences/lookaround; such patterns fail rather than silently
-change semantics. The reference compiler is currently a **diagnostic**, not a claim that the app's
-subscription scheduler supports every GKD rule or action.
+change semantics. The reference compiler is used for diagnostics and bounded immutable-tree runtime matching;
+this is not a claim that the app's subscription scheduler supports every GKD rule or action.
+The project's compound-rule bridge follows the grouping/first-target semantics documented in the
+pinned app's `gkd-app/src/commonMain/kotlin/li/gkd/app/matching/query/RuleSelectorMatcher.kt`,
+including its any-hit behavior for both exclusion lists; no additional upstream app source is bundled.
 
 RE2/J: https://github.com/google/re2j — BSD-3-Clause; see `../licenses/RE2J-LICENSE.txt`.
 Kotlin runtime: Apache-2.0; see `../licenses/Kotlin-Apache-2.0.txt`.

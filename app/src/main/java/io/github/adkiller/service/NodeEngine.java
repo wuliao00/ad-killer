@@ -242,7 +242,7 @@ public final class NodeEngine {
                 for(Rule rule:references){
                     if(++evaluated>32 || SystemClock.elapsedRealtime()-started>250)return false;
                     if(!rule.gkd.contextMatches(pkg,currentActivity,appVersion,SystemClock.elapsedRealtime()-foregroundSince))continue;
-                    int[] matches=io.github.adkiller.selector.SnapshotSelectors.find(rule.gkd.expression(),snapshot.data,10000,10000000L);
+                    int[] matches=referenceTargets(rule.gkd,snapshot);
                     for(int target:matches){
                         AccessibilityNodeInfo node=snapshot.nodes.get(target);
                         String label=node.getText()==null || node.getText().toString().trim().isEmpty()
@@ -264,12 +264,19 @@ public final class NodeEngine {
         }finally{root.recycle();}
         return false;
     }
+    private int[] referenceTargets(io.github.adkiller.core.GkdSpec spec,GkdTree snapshot){
+        if(!spec.compound)return io.github.adkiller.selector.SnapshotSelectors.find(spec.expression(),snapshot.data,10000,10000000L);
+        // Do not turn incomplete negative queries into empty matches: matchRule must propagate failure.
+        int target=io.github.adkiller.selector.SnapshotSelectors.matchRule(spec.positiveMatches,spec.anyMatches,
+                spec.excludeMatches,spec.excludeAllMatches,snapshot.data,10000,10000000L);
+        return target<0?new int[0]:new int[]{target};
+    }
     private boolean referenceStillMatches(Rule rule,AccessibilityNodeInfo target,String pkg){
         AccessibilityNodeInfo root=environment.root();if(root==null)return false;
         try{
             if(root.getWindowId()!=target.getWindowId())return false;
             try(GkdTree fresh=GkdTree.capture(root,pkg)){
-                for(int index:io.github.adkiller.selector.SnapshotSelectors.find(rule.gkd.expression(),fresh.data,10000,10000000L))
+                for(int index:referenceTargets(rule.gkd,fresh))
                     if(target.equals(fresh.nodes.get(index)))return true;
             }
             return false;

@@ -23,9 +23,8 @@ public final class ReferenceImportTest {
         for(String rule:new String[]{
             "{matches:\"[text='跳过广告']\",action:'clickCenter'}",
             "{matches:\"[unknown=null]\"}",
-            "{matches:[\"[text='跳过广告']\",\"[text='hello']\"]}",
             "{matches:\"[text='跳过广告']\",preKeys:[1]}",
-            "{matches:\"[text='跳过广告']\",anyMatches:[\"[text='hello']\"]}"}){
+            "{matches:\"[text='跳过广告']\",excludeMatches:[\"[unknown=null]\"]}"}){
             String source="{apps:[{id:'com.example.test',groups:[{key:1,rules:["+rule+"]}]}]}";
             assertTrue(RuleImport.parseForApps(source,Collections.emptyList(),null,SnapshotSelectors::validate).rules.isEmpty());
         }

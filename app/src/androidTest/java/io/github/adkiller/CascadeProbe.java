@@ -91,6 +91,28 @@ final class CascadeProbe {
             check(stats.json().getJSONArray("paths").getJSONObject(1).getInt("samples")>=1,"Reference action bypassed L2");
             long passes=stats.json().getInt("samples");SystemClock.sleep(650);
             check(stats.json().getInt("samples")==passes,"Reference hit left scanning tasks active");assertClicks(automation,2);
+            String marker="[text='fixture-click-count:2']",skip="[text='跳过广告']",missing="[text='never-present']";
+            org.json.JSONArray positive=new org.json.JSONArray().put(marker).put(skip);
+            org.json.JSONObject[] blocked={
+                new org.json.JSONObject().put("matches",positive).put("excludeMatches",marker),
+                new org.json.JSONObject().put("matches",positive).put("excludeAllMatches",new org.json.JSONArray().put(missing).put(marker)),
+                new org.json.JSONObject().put("matches",new org.json.JSONArray().put(skip).put(marker)),
+                new org.json.JSONObject().put("anyMatches",new org.json.JSONArray().put(marker).put(skip))
+            };
+            for(org.json.JSONObject definition:blocked){
+                Rule blockedRule=referenceSpec(definition);check(blockedRule.gkd.compound,"Compound rule was downgraded");
+                on(handler,()->{config.rules.clear();config.rules.add(blockedRule);config.localRevision++;
+                    engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0);});
+                SystemClock.sleep(2400);on(handler,()->{});
+                check(attempts.get()==2,"Exclusion/first-or-last target semantics bypassed");assertClicks(automation,2);
+            }
+            Rule compound=referenceSpec(new org.json.JSONObject().put("matches",positive)
+                    .put("anyMatches",new org.json.JSONArray().put(missing).put(marker))
+                    .put("excludeMatches",missing).put("excludeAllMatches",missing));
+            on(handler,()->{config.rules.clear();config.rules.add(compound);config.localRevision++;
+                engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0);});
+            SystemClock.sleep(2600);on(handler,()->{});
+            check(attempts.get()==3,"Compound runtime did not execute authorized target: "+stats.json());assertClicks(automation,3);
             // A full input-bearing tree must not become a pruned tree that satisfies a negative rule.
             test.getTargetContext().startActivity(new Intent(test.getTargetContext(),io.github.adkiller.ui.MainActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));waitWindow(automation,test.getTargetContext().getPackageName());
@@ -101,7 +123,7 @@ final class CascadeProbe {
             on(handler,()->{config.rules.clear();config.rules.add(inputRule);config.localRevision++;
                 engine.reset();engine.event(WindowGate.STATE,PKG,ACTIVITY,inputWindow,0);});
             SystemClock.sleep(2400);on(handler,()->{});
-            check(attempts.get()==2,"Input-bearing reference tree was accepted");assertClicks(automation,0);
+            check(attempts.get()==3,"Input-bearing reference tree was accepted");assertClicks(automation,0);
         }finally{
             on(handler,engine::reset);thread.quitSafely();thread.join(3000);
         }
@@ -109,9 +131,10 @@ final class CascadeProbe {
     private static Rule referenceRule(String expectedCounter) throws Exception {
         return referenceExpression("@Button[text='跳过广告' && parent.getChild(0).text='"+expectedCounter+"'] <n FrameLayout[childCount=2]");
     }
-    private static Rule referenceExpression(String expression) throws Exception {
+    private static Rule referenceExpression(String expression) throws Exception {return referenceSpec(expression);}
+    private static Rule referenceSpec(Object definition) throws Exception {
         String source=new org.json.JSONObject().put("apps",new org.json.JSONArray().put(new org.json.JSONObject().put("id",PKG)
-                .put("groups",new org.json.JSONArray().put(new org.json.JSONObject().put("key",1).put("rules",new org.json.JSONArray().put(expression)))))).toString();
+                .put("groups",new org.json.JSONArray().put(new org.json.JSONObject().put("key",1).put("rules",new org.json.JSONArray().put(definition)))))).toString();
         RuleImport.Report report=RuleImport.parseForApps(source,java.util.Collections.emptyList(),null,io.github.adkiller.selector.SnapshotSelectors::validate);
         check(report.rules.size()==1,"Reference import rejected fixture relation: "+report.summary());
         Rule r=report.rules.get(0);check(r.gkd.reference,"Fixture relation silently downgraded");

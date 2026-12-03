@@ -19,4 +19,7 @@ assert 'latest.localRevision!=config.localRevision' in engine
 assert '!Policy.builtInMatches(text)' in engine
 assert 'selector=reference?null:new NodeSelector(expression)' in (base / 'core/GkdSpec.java').read_text()
 assert 'return !reference && contextMatches' in (base / 'core/GkdSpec.java').read_text()
+assert 'SnapshotSelectors.matchRule' in engine and 'spec.excludeMatches,spec.excludeAllMatches' in engine
+assert 'fun matchRule(' in bridge and 'evaluation.checkComplete()' in bridge
+assert 'throw Limit()' in bridge
 print('PASS: typed immutable bounded reference matching, complete sensitive-free trees and pre-action revalidation (source checks only)')

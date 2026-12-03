@@ -25,42 +25,78 @@ object SnapshotSelectors {
     } catch (invalid: Exception) { throw IllegalArgumentException("Invalid or unsupported reference selector") }
     @JvmStatic fun validate(source: String) { program(source) }
 
-    /** Throws on invalid/incomplete input; exhaustion returns no matches, never a partial result. */
+    /** Legacy v1: exhaustion yields no positive matches. Never use this API to prove absence. */
     @JvmStatic fun find(source: String, input: List<Node>, maxOperations: Int, timeoutNanos: Long): IntArray {
-        require(input.size in 1..300 && maxOperations in 1..50000 && timeoutNanos in 1..50000000)
-        val nodes = input.toList()
-        val children = Array(nodes.size) { mutableListOf<Int>() }
-        val depths = IntArray(nodes.size)
-        val indices = IntArray(nodes.size)
-        var chars = 0
-        val seen = java.util.IdentityHashMap<Node, Boolean>()
-        nodes.forEachIndexed { index, node ->
-            require(seen.put(node, true) == null) { "Duplicate logical node" }
-            require(if (index == 0) node.parent == -1 else node.parent in 0 until index) { "Incomplete or cyclic tree" }
-            require(node.attrs.keys == required) { "Incomplete runtime attributes" }
-            for ((key, value) in node.attrs) {
-                require(when (key) {
-                    in strings -> value == null || value is String && value.length <= 1024
-                    in booleans -> value is Boolean
-                    in integers -> value is Int
-                    else -> false
-                }) { "Invalid runtime attribute" }
-                if (value is String) chars += value.length
+        val selector = program(source)
+        return try { Evaluation(input, maxOperations, timeoutNanos).all(selector) }
+        catch (exhausted: Limit) { intArrayOf() }
+    }
+
+    /** v2: shared tree/budget and first-query-target semantics. A missing exclusion must be PROVEN;
+     * incomplete evaluation throws IllegalStateException and must never be treated as a miss. */
+    @JvmStatic fun matchRule(matches: List<String>, anyMatches: List<String>, excludeMatches: List<String>,
+                             excludeAllMatches: List<String>, input: List<Node>, maxOperations: Int, timeoutNanos: Long): Int {
+        val lists = listOf(matches, anyMatches, excludeMatches, excludeAllMatches)
+        require(matches.isNotEmpty() || anyMatches.isNotEmpty()) { "No positive selector" }
+        require(lists.sumOf { it.size } <= 16 && lists.sumOf { list -> list.sumOf { it.length } } <= 16384)
+        require(lists.all { list -> list.all { it.length in 1..4096 } })
+        val evaluation = Evaluation(input, maxOperations, timeoutNanos)
+        var target: Ref? = null
+        if (anyMatches.isNotEmpty()) {
+            for (source in anyMatches) {
+                target = evaluation.first(program(source))
+                if (target != null) break
             }
-            require(node.attrs["name"] is String && chars <= 65536)
-            if (index > 0) {
-                depths[index] = depths[node.parent] + 1
-                require(depths[index] <= 32)
-                indices[index] = children[node.parent].size
-                children[node.parent].add(index)
+            if (target == null) return -1
+        }
+        for (source in matches) {
+            target = evaluation.first(program(source)) ?: return -1
+        }
+        // Pinned upstream 301e7e0 rejects on ANY hit in either exclusion list (including excludeAllMatches).
+        for (list in listOf(excludeMatches, excludeAllMatches)) {
+            for (source in list) if (evaluation.first(program(source)) != null) return -1
+        }
+        evaluation.checkComplete()
+        return target?.index ?: -1
+    }
+
+    private class Evaluation(input: List<Node>, private val maxOperations: Int, private val timeoutNanos: Long) {
+        private val started = System.nanoTime()
+        private var operations = 0
+        private val nodes = input.toList()
+        private val children = Array(nodes.size) { mutableListOf<Int>() }
+        private val depths = IntArray(nodes.size)
+        private val indices = IntArray(nodes.size)
+        private val refs = Array(nodes.size) { Ref(it) }
+        init {
+            require(nodes.size in 1..300 && maxOperations in 1..50000 && timeoutNanos in 1..50000000)
+            var chars = 0
+            val seen = java.util.IdentityHashMap<Node, Boolean>()
+            nodes.forEachIndexed { index, node ->
+                require(seen.put(node, true) == null) { "Duplicate logical node" }
+                require(if (index == 0) node.parent == -1 else node.parent in 0 until index) { "Incomplete or cyclic tree" }
+                require(node.attrs.keys == required) { "Incomplete runtime attributes" }
+                for ((key, value) in node.attrs) {
+                    require(when (key) {
+                        in strings -> value == null || value is String && value.length <= 1024
+                        in booleans -> value is Boolean
+                        in integers -> value is Int
+                        else -> false
+                    }) { "Invalid runtime attribute" }
+                    if (value is String) chars += value.length
+                }
+                require(node.attrs["name"] is String && chars <= 65536)
+                if (index > 0) {
+                    depths[index] = depths[node.parent] + 1
+                    require(depths[index] <= 32)
+                    indices[index] = children[node.parent].size
+                    children[node.parent].add(index)
+                }
             }
         }
-        val refs = Array(nodes.size) { Ref(it) }
-        val selector = program(source)
-        val started = System.nanoTime()
-        var operations = 0
-        fun tick() { if (++operations > maxOperations || System.nanoTime() - started > timeoutNanos) throw Limit() }
-        val adapter = object : NodeAdapter<Ref>() {
+        private fun tick() { if (++operations > maxOperations || System.nanoTime() - started > timeoutNanos) throw Limit() }
+        fun checkComplete() { tick() }
+        private val adapter = object : NodeAdapter<Ref>() {
             override fun getAttr(target: Any, name: String): Any? {
                 tick(); val index = (target as? Ref)?.index ?: return null
                 return when (name) {
@@ -81,16 +117,25 @@ object SnapshotSelectors {
             override fun getParent(node: Ref): Ref? { tick(); return nodes[node.index].parent.takeIf { it >= 0 }?.let { refs[it] } }
             override fun getNodeKey(node: Ref): Any { tick(); return node }
         }
-        val observer = object : SelectorObserver<Ref> {
+        private val observer = object : SelectorObserver<Ref> {
             override val enabled = true
             override fun record(event: SelectorEvaluation<Ref>) { tick() }
         }
-        return try {
+        fun first(selector: Selector): Ref? {
+            tick()
+            val result = selector.match(refs[0], adapter, MatchOptions(false), observer)
+            if (result != null || selector.isMatchRoot) { tick(); return result }
+            val descendant = adapter.querySelector(refs[0], selector, MatchOptions(false), observer)
+            tick(); return descendant
+        }
+        fun all(selector: Selector): IntArray {
             val targets = linkedSetOf<Int>()
-            for (index in nodes.indices) { tick(); selector.match(refs[index], adapter, MatchOptions(false), observer)?.let { targets.add(it.index) } }
-            targets.toIntArray()
-        } catch (exhausted: Limit) { intArrayOf() }
+            for (index in nodes.indices) {
+                tick(); selector.match(refs[index], adapter, MatchOptions(false), observer)?.let { targets.add(it.index) }
+            }
+            tick(); return targets.toIntArray()
+        }
     }
     private class Ref(val index: Int)
-    private class Limit : RuntimeException()
+    private class Limit : IllegalStateException("Incomplete selector evaluation")
 }

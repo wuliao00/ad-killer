@@ -65,7 +65,7 @@ public final class RuleImport {
         names.add(app?"groups":"rules");if(app)names.add("id");
         while(it.hasNext())if(!names.contains(it.next()))return false;return true;
     }
-    private static GkdSpec spec(String selector,java.util.function.Consumer<String> referenceValidator,JSONObject...layers)throws JSONException {
+    private static JSONObject specData(JSONObject...layers)throws JSONException {
         long window=10000;JSONArray contexts=new JSONArray();
         for(JSONObject layer:layers){
             JSONObject context=new JSONObject();
@@ -78,12 +78,29 @@ public final class RuleImport {
             }
             if(layer.has("resetMatch")&&!"app".equals(layer.optString("resetMatch")))throw new IllegalArgumentException("不支持的重置条件");
         }
-        JSONObject data=new JSONObject().put("selector",selector).put("contexts",contexts).put("windowMs",window);
+        return new JSONObject().put("contexts",contexts).put("windowMs",window);
+    }
+    private static GkdSpec spec(String selector,java.util.function.Consumer<String> referenceValidator,JSONObject...layers)throws JSONException {
+        JSONObject data=specData(layers).put("selector",selector);
         try{return new GkdSpec(data);}catch(IllegalArgumentException unsupported){
             if(referenceValidator==null)throw unsupported;
             referenceValidator.accept(selector);
             return new GkdSpec(data.put("engine","gkd-reference-v1"));
         }
+    }
+    private static GkdSpec compound(JSONObject rule,java.util.function.Consumer<String> validator,JSONObject...layers)throws JSONException {
+        if(validator==null)throw new IllegalArgumentException("复合选择器需要引用引擎");
+        JSONObject data=specData(layers).put("engine","gkd-reference-v2");
+        for(String key:new String[]{"matches","anyMatches","excludeMatches","excludeAllMatches"})data.put(key,array(rule.opt(key)));
+        GkdSpec result=new GkdSpec(data); // Enforce all budgets before invoking any compiler.
+        for(List<String> list:Arrays.asList(result.positiveMatches,result.anyMatches,result.excludeMatches,result.excludeAllMatches))
+            for(String expression:list)validator.accept(expression);
+        return result;
+    }
+    private static boolean ruleKeys(JSONObject rule,boolean extended){
+        Set<String> allowed=new HashSet<>(Arrays.asList("key","name","desc","enable","matches","action","activityIds","excludeActivityIds","versionCodes","excludeVersionCodes","matchTime","actionMaximum","actionCd","resetMatch","forcedTime","priorityTime","order","fastQuery","quickFind","snapshotUrls","exampleUrls"));
+        if(extended)Collections.addAll(allowed,"anyMatches","excludeMatches","excludeAllMatches");
+        Iterator<String> names=rule.keys();while(names.hasNext())if(!allowed.contains(names.next()))return false;return true;
     }
     private static void gkd(JSONObject object,Report r,Set<String> packageFilter,java.util.function.Consumer<String> referenceValidator)throws JSONException {
         r.format=referenceValidator==null?"GKD JSON/JSON5（有界单节点条件子集）":"GKD JSON/JSON5（有界节点/关系选择器；订阅条件子集）";
@@ -107,14 +124,17 @@ public final class RuleImport {
                 for(int k=0;k<rules.length();k++){
                     r.considered++;
                     Object raw=rules.get(k);JSONObject rule=raw instanceof JSONObject?(JSONObject)raw:new JSONObject().put("matches",raw);
-                    if(!layerKeys(app,true)||!layerKeys(group,false)||!keys(rule,"key","name","desc","enable","matches","action","activityIds","excludeActivityIds","versionCodes","excludeVersionCodes","matchTime","actionMaximum","actionCd","resetMatch","forcedTime","priorityTime","order","fastQuery","quickFind","snapshotUrls","exampleUrls")){
+                    if(!layerKeys(app,true)||!layerKeys(group,false)||!ruleKeys(rule,referenceValidator!=null)){
                         r.skip("含未实现的条件/关联/版本名称/位置或动作链，整条跳过");continue;
                     }
                     if(!"click".equals(rule.optString("action","click"))){r.skip("非控件 click 动作不执行");continue;}
                     JSONArray matches=array(rule.opt("matches"));
-                    if(matches.length()!=1 || !(matches.get(0) instanceof String)){r.skip("多节点 matches / anyMatches / 缺失选择器不降级");continue;}
+                    boolean combined=matches.length()!=1 || rule.has("anyMatches") || rule.has("excludeMatches") || rule.has("excludeAllMatches");
+                    if(referenceValidator==null && combined || !combined && !(matches.get(0) instanceof String)){
+                        r.skip("多节点 matches / anyMatches / 缺失选择器不降级");continue;
+                    }
                     try{
-                        GkdSpec compiled=spec(matches.getString(0),referenceValidator,app,group,rule);
+                        GkdSpec compiled=combined?compound(rule,referenceValidator,app,group,rule):spec(matches.getString(0),referenceValidator,app,group,rule);
                         if(r.rules.size()>=500){r.skip("达到 500 条容量，未静默截断");continue;}
                         r.rules.add(new Rule("import-"+r.rules.size(),pkg,"GKD 条件","",false,true,compiled));
                         r.packageRules.put(pkg,r.packageRules.containsKey(pkg)?r.packageRules.get(pkg)+1:1);

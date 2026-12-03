@@ -9,19 +9,33 @@ public final class GkdSpec {
     private final NodeSelector selector;
     private final JSONArray contexts;
     public final long windowMs;
-    public final boolean reference;
+    public final boolean reference,compound;
+    public final List<String> positiveMatches,anyMatches,excludeMatches,excludeAllMatches;
     private final String expression;
     public GkdSpec(JSONObject input) throws JSONException {
-        if(!keys(input,"selector","contexts","windowMs","engine"))throw new IllegalArgumentException("未知规则条件");
         data=new JSONObject(input.toString());
-        Object expr=data.get("selector");if(!(expr instanceof String))throw new IllegalArgumentException("选择器类型错误");
-        expression=(String)expr;
-        reference=data.has("engine");
-        if(reference && !"gkd-reference-v1".equals(data.get("engine")))throw new IllegalArgumentException("未知选择器引擎");
-        if(expression.isEmpty() || expression.length()>4096)throw new IllegalArgumentException("选择器长度超限");
-        // The explicit reference schema is compiled/type-checked by the bounded runtime, never
-        // interpreted by this legacy single-node evaluator. Import validation is injected by UI.
-        selector=reference?null:new NodeSelector(expression); contexts=data.getJSONArray("contexts");
+        String engine=data.has("engine")?data.getString("engine"):"";
+        reference=data.has("engine");compound="gkd-reference-v2".equals(engine);
+        if(reference && !compound && !"gkd-reference-v1".equals(engine))throw new IllegalArgumentException("未知选择器引擎");
+        if(compound){
+            if(!keys(data,"engine","contexts","windowMs","matches","anyMatches","excludeMatches","excludeAllMatches"))throw new IllegalArgumentException("未知复合规则条件");
+            positiveMatches=readSelectors(data,"matches");anyMatches=readSelectors(data,"anyMatches");
+            excludeMatches=readSelectors(data,"excludeMatches");excludeAllMatches=readSelectors(data,"excludeAllMatches");
+            int count=0,chars=0;
+            for(List<String> list:Arrays.asList(positiveMatches,anyMatches,excludeMatches,excludeAllMatches)){
+                count+=list.size();for(String value:list)chars+=value.length();
+            }
+            if(positiveMatches.isEmpty() && anyMatches.isEmpty() || count>16 || chars>16384)throw new IllegalArgumentException("复合选择器预算或正向条件无效");
+            expression="matches: "+positiveMatches+"\nanyMatches: "+anyMatches+"\nexcludeMatches: "+excludeMatches+"\nexcludeAllMatches: "+excludeAllMatches;
+        }else{
+            if(!keys(data,"selector","contexts","windowMs","engine"))throw new IllegalArgumentException("未知规则条件");
+            Object expr=data.get("selector");if(!(expr instanceof String))throw new IllegalArgumentException("选择器类型错误");
+            expression=(String)expr;
+            if(expression.isEmpty() || expression.length()>4096)throw new IllegalArgumentException("选择器长度超限");
+            positiveMatches=Collections.singletonList(expression);anyMatches=excludeMatches=excludeAllMatches=Collections.emptyList();
+        }
+        // An explicit reference schema is never evaluated by the legacy single-node matcher.
+        selector=reference?null:new NodeSelector(expression);contexts=data.getJSONArray("contexts");
         if(contexts.length()>3)throw new IllegalArgumentException("上下文过多");
         Object time=data.get("windowMs");if(!(time instanceof Number))throw new IllegalArgumentException("时间类型错误");
         windowMs=((Number)time).longValue();if(windowMs<1||windowMs>10000||((Number)time).doubleValue()!=windowMs)throw new IllegalArgumentException("开屏时间无效");
@@ -38,6 +52,16 @@ public final class GkdSpec {
                 }
             }
         }
+    }
+    private static List<String> readSelectors(JSONObject data,String key)throws JSONException {
+        JSONArray values=data.getJSONArray(key);if(values.length()>16)throw new IllegalArgumentException("选择器数量超限");
+        List<String> result=new ArrayList<>();
+        for(int i=0;i<values.length();i++){
+            Object value=values.get(i);
+            if(!(value instanceof String) || ((String)value).isEmpty() || ((String)value).length()>4096)throw new IllegalArgumentException("选择器类型或长度无效");
+            result.add((String)value);
+        }
+        return Collections.unmodifiableList(result);
     }
     public JSONObject json() throws JSONException {return new JSONObject(data.toString());}
     public String expression(){return expression;}

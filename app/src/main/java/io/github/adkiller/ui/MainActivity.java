@@ -466,7 +466,7 @@ public final class MainActivity extends Activity {
         for (int ruleIndex=from;ruleIndex<until;ruleIndex++) {
             Rule rule=c.rules.get(ruleIndex);
             LinearLayout item = card();
-            toggleRow(item, rule.label, rule.packageName + (rule.gkd != null ? (rule.gkd.reference ? " · GKD 关系（完整树/安全跳过）" : " · GKD 单节点（安全跳过）") : rule.textOnly ? " · 仅文字 text" : " · 文字/空文字时描述"), rule.enabled, checked -> {
+            toggleRow(item, rule.label, rule.packageName + (rule.gkd != null ? (rule.gkd.reference ? (rule.gkd.compound ? " · GKD 复合条件（完整树）" : " · GKD 关系（完整树/安全跳过）") : " · GKD 单节点（安全跳过）") : rule.textOnly ? " · 仅文字 text" : " · 文字/空文字时描述"), rule.enabled, checked -> {
                 Config latest = store.load();
                 for (int i = 0; i < latest.rules.size(); i++) if (latest.rules.get(i).id.equals(rule.id)) {
                     latest.rules.set(i, new Rule(rule.id, rule.packageName, rule.label, rule.viewId, checked, rule.textOnly, rule.gkd)); break;
@@ -800,7 +800,7 @@ public final class MainActivity extends Activity {
         try { summary=report.summary().toString(2); local().edit().putString("lastImportReport",summary).apply(); }
         catch (org.json.JSONException invalid) { toast("无法生成兼容性报告，未导入"); return; }
         String detail=summary+"\n\n"+String.join("\n",report.issues)
-                +"\n\n仅追加禁用规则并暂停，不改应用选择/白名单。不完整支持 GKD DSL；支持通过类型核验的有界关系/函数与 RE2/J 正则；未知属性、全局组、多 matches、动作链等未实现条件仍整条跳过。保留精确活动/版本上下文和较短开屏时间；运行时额外要求明确跳过文字、右上小控件。解析成功不等于全规则可执行。";
+                +"\n\n仅追加禁用规则并暂停，不改应用选择/白名单。不完整支持 GKD DSL；支持通过类型核验的有界关系/函数与 RE2/J 正则；支持多 matches/anyMatches 与排除组，保留目标顺序；未知属性、全局组、动作链等未实现条件仍整条跳过。保留精确活动/版本上下文和较短开屏时间；运行时额外要求明确跳过文字、右上小控件。解析成功不等于全规则可执行。";
         LinearLayout body=column();body.addView(text(detail,14,INK,false));
         new AlertDialog.Builder(this).setTitle("规则兼容性报告").setView(dialogBody(body)).setNegativeButton("取消",null)
                 .setPositiveButton("追加并暂停",(d,w)->{
