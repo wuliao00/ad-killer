@@ -601,7 +601,7 @@ public final class MainActivity extends Activity {
 
     private void privacyDialog() {
         new AlertDialog.Builder(this).setTitle("隐私与能力边界")
-                .setMessage("• 未声明 INTERNET 或 VPN 权限，没有分析、广告 SDK，无账户。\n• 当前界面文字与控件 ID 仅在内存中用于匹配，不写日志或文件。密码与输入控件不参与遍历。\n• 配置和计数保存在应用私有目录，禁用系统备份与设备迁移。\n• 可选操作历史只存包名、时间与请求结果，最多 100 条；默认不记录。可选窗口日志仅存包名、事件类型与时间。显式单次结构快照仅存窗口尺寸、节点数与包名，不含文字或图片。\n• 导出 JSON 包含你的应用选择和规则，不含历史；目标位置由你选择。第三方文件提供器可能上传到云盘，请自行选择可信位置。\n• 规则导入：净启备份或 GKD/李跳跳 JSON 保守子集，最多 4 MiB（净启备份最多 512 KiB） / 500 条，不执行代码。备份导入替换并关闭所有授权场景；外部规则只追加禁用项并暂停，不扩大应用范围。\n• 无障碍不能去除所有广告，不能解锁会员、修改应用、拦截网络请求或移除视频/信息流内嵌广告。\n• Shizuku 特权模式在授权进程通过 UI Automation 操作真实控件；不执行 shell、坐标点击或系统设置修改。前台服务会显示常驻通知，不持有唤醒锁。\n• 可通过系统设置撤销无障碍权限；卸载将删除应用私有数据，不会删除你自己导出的文件。")
+                .setMessage("• 未声明 INTERNET 或 VPN 权限，没有分析、广告 SDK，无账户。\n• 当前界面文字与控件 ID 仅在内存中用于匹配，不写日志或文件。密码与输入控件不参与遍历。\n• 配置和计数保存在应用私有目录，禁用系统备份与设备迁移。\n• 可选操作历史只存包名、时间与请求结果，最多 100 条；默认不记录。可选窗口日志仅存包名、事件类型与时间。显式单次结构快照仅存窗口尺寸、节点数与包名，不含文字或图片。\n• 导出 JSON 包含你的应用选择和规则，不含历史；目标位置由你选择。第三方文件提供器可能上传到云盘，请自行选择可信位置。\n• 规则导入：净启备份或 GKD/李跳跳 JSON 保守子集，最多 4 MiB（净启备份受本地容量限制） / 500 条，不执行代码。备份导入替换并关闭所有授权场景；外部规则只追加禁用项并暂停，不扩大应用范围。\n• 无障碍不能去除所有广告，不能解锁会员、修改应用、拦截网络请求或移除视频/信息流内嵌广告。\n• Shizuku 特权模式在授权进程通过 UI Automation 操作真实控件；不执行 shell、坐标点击或系统设置修改。前台服务会显示常驻通知，不持有唤醒锁。\n• 可通过系统设置撤销无障碍权限；卸载将删除应用私有数据，不会删除你自己导出的文件。")
                 .setPositiveButton("了解", null).show();
     }
 
@@ -669,7 +669,7 @@ public final class MainActivity extends Activity {
                     byte[] buffer = new byte[4096]; int count;
                     while ((count = in.read(buffer)) != -1) {
                         if (Thread.currentThread().isInterrupted()) return;
-                        if (bytes.size() + count > io.github.adkiller.core.Json5.MAX_BYTES) throw new IllegalArgumentException("文件超过 4 MiB（净启备份最多 512 KiB） 限制");
+                        if (bytes.size() + count > io.github.adkiller.core.Json5.MAX_BYTES) throw new IllegalArgumentException("文件超过 4 MiB（净启备份受本地容量限制） 限制");
                         bytes.write(buffer, 0, count);
                     }
                     RuleImport.Report imported = RuleImport.parse(new String(bytes.toByteArray(), StandardCharsets.UTF_8), installed);
@@ -794,7 +794,7 @@ public final class MainActivity extends Activity {
                     for(Rule rule:report.rules) latest.rules.add(new Rule(UUID.randomUUID().toString(),rule.packageName,rule.label,rule.viewId,false,rule.textOnly,rule.gkd));
                     latest.master=false;
                     try { store.save(latest); render(); toast("已追加禁用规则并暂停；请检查后逐条启用"); }
-                    catch(IllegalArgumentException tooLarge) { toast("追加后配置超过 512 KiB 或无效，原配置未改变"); }
+                    catch(IllegalArgumentException tooLarge) { toast("追加后配置超过本地容量预算或无效，原配置未改变"); }
                 }).show();
     }
     private void toolsDialog() {

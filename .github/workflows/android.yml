@@ -86,6 +86,9 @@ jobs:
           import json, os, pathlib
           log = pathlib.Path('build.log')
           text = ((log.read_text(errors='replace') if log.exists() else '') + (pathlib.Path('core-checks.log').read_text(errors='replace') if pathlib.Path('core-checks.log').exists() else ''))[-48000:] if log.exists() else 'Build did not start; inspect the failed setup step.'
+          for result in pathlib.Path('app/build/test-results').rglob('TEST-*.xml'):
+              text += '\n' + result.read_text(errors='replace')[:8000]
+          text=text[-58000:]
           payload = {'name':'Android build diagnostics', 'head_sha':os.environ['GITHUB_SHA'], 'status':'completed', 'conclusion':'failure', 'output':{'title':'Build failure details', 'summary':'```text\n' + text + '\n```'}}
           pathlib.Path('/tmp/check.json').write_text(json.dumps(payload))
           PY

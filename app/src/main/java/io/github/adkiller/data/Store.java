@@ -28,7 +28,7 @@ public final class Store {
     public void save(Config config) {
         try {
             String json=config.toJson().toString();
-            if(json.length()>512*1024)throw new IllegalArgumentException("配置超过 512 KiB，未保存");
+            if(json.length()>Config.MAX_JSON_CHARS)throw new IllegalArgumentException("配置超过本地容量预算，未保存");
             prefs.edit().putString("config", json).putLong("configVersion", System.nanoTime()).apply();
         }
         catch (Exception invalid) { throw new IllegalArgumentException("配置无效", invalid); }

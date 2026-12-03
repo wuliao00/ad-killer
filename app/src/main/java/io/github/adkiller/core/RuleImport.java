@@ -12,12 +12,12 @@ public final class RuleImport {
         public int skipped, considered, apps, totalGroups;
         public final Map<String,Integer> reasons = new LinkedHashMap<>();
         public final Map<String,Integer> packageRules = new TreeMap<>();
-        public String sourceName = "";
+        public String sourceName = "", decodedUtf8Sha256 = "";
         public long sourceVersion;
         public JSONObject summary() throws JSONException {
             return new JSONObject().put("format",format).put("sourceName",sourceName).put("sourceVersion",sourceVersion)
                 .put("apps",apps).put("groups",totalGroups).put("considered",considered).put("converted",rules.size())
-                .put("skipped",skipped).put("reasons",new JSONObject(reasons)).put("packages",new JSONObject(packageRules));
+                .put("decodedUtf8Sha256",decodedUtf8Sha256).put("skipped",skipped).put("reasons",new JSONObject(reasons)).put("packages",new JSONObject(packageRules));
         }
         public String format;
         public Config nativeConfig;
@@ -28,6 +28,10 @@ public final class RuleImport {
     public static Report parse(String input, Collection<String> installed) throws JSONException {
         Object parsed=Json5.parse(input);
         Report r = new Report();
+        try {
+            byte[] digest=java.security.MessageDigest.getInstance("SHA-256").digest(input.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder hex=new StringBuilder();for(byte b:digest)hex.append(String.format(java.util.Locale.ROOT,"%02x",b&255));r.decodedUtf8Sha256=hex.toString();
+        } catch(java.security.NoSuchAlgorithmException unavailable) {throw new IllegalStateException("SHA-256 unavailable",unavailable);}
         if (parsed instanceof JSONArray) {
             r.format = "李跳跳 JSON（保守子集）";
             ltt((JSONArray)parsed, installed, r);

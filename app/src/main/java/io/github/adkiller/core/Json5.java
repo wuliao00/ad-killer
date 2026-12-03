@@ -11,6 +11,7 @@ public final class Json5 {
     private Json5(String input) { this.input=input; }
     public static Object parse(String input) throws JSONException {
         if(input==null || input.length()>MAX_BYTES) throw new IllegalArgumentException("文件超过 4 MiB 限制");
+        if(input.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>MAX_BYTES)throw new IllegalArgumentException("文件超过 4 MiB 限制");
         Json5 p=new Json5(input); Object value=p.value(0); p.space();
         if(p.at!=input.length()) throw p.bad();
         return value;
