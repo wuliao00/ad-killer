@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "AdKiller"
-include(":app", ":selector")
+include(":app", ":selector", ":fixture")

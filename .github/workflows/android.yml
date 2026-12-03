@@ -83,6 +83,7 @@ jobs:
           path: |
             app/build/outputs/apk/debug/app-debug.apk
             app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            fixture/build/outputs/apk/debug/fixture-debug.apk
       - name: Publish failure diagnostics as a check
         if: failure()
         env:
@@ -149,9 +150,10 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os, pathlib, io, base64
-          logs = list(pathlib.Path('.test-screenshots').glob('*.txt'))
-          text = '\n'.join(p.name + '\n' + p.read_text(errors='replace') for p in logs)
-          ok = len(logs) == 7 and all('PASS: launcher/icon' in p.read_text() and 'FAIL:' not in p.read_text() for p in logs)
+          logs = [p for p in pathlib.Path('.test-screenshots').glob('*.txt') if p.name != 'learning-capture.txt']
+          capture = pathlib.Path('.test-screenshots/learning-capture.txt')
+          text = (capture.read_text(errors='replace') if capture.exists() else 'Screenshot handshake did not run') + '\n' + '\n'.join(p.name + '\n' + p.read_text(errors='replace') for p in logs)
+          ok = capture.exists() and 'PASS: real window screenshot' in capture.read_text() and 'FAIL:' not in capture.read_text() and len(logs) == 7 and all('PASS: launcher/icon' in p.read_text() and 'FAIL:' not in p.read_text() for p in logs)
           payload = {'name':'Emulator UI diagnostics API '+os.environ['API_LEVEL'], 'head_sha':os.environ['GITHUB_SHA'], 'status':'completed', 'conclusion':'success' if ok else 'failure', 'output':{'title':'Android API '+os.environ['API_LEVEL']+' UI smoke results', 'summary':text[-45000:] or 'Emulator did not reach instrumentation; inspect setup step.'}}
           previews = {}
           try:

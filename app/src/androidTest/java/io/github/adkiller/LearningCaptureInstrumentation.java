@@ -1,0 +1,86 @@
+package io.github.adkiller;
+
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.app.UiAutomation;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.os.Bundle;
+import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
+import io.github.adkiller.data.Config;
+import io.github.adkiller.data.Store;
+import io.github.adkiller.learning.LearningBuffer;
+import io.github.adkiller.service.AdAccessibilityService;
+import java.io.ByteArrayOutputStream;
+import java.io.FileInputStream;
+import java.nio.charset.StandardCharsets;
+
+/** Emulator-only real service/API handshake. Shell is test setup only; never shipped in main APK. */
+public final class LearningCaptureInstrumentation extends Instrumentation {
+    private UiAutomation automation;
+    @Override public void onCreate(Bundle arguments){super.onCreate(arguments);start();}
+    @Override public void onStart(){
+        Bundle output=new Bundle();int code=Activity.RESULT_CANCELED;boolean configured=false;
+        try {
+            automation=getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
+            check("1".equals(shell("getprop ro.kernel.qemu").trim()),"Refusing to alter accessibility settings on a non-emulator device");
+            check(android.os.Build.VERSION.SDK_INT>=34,"Window learning test requires API 34+");
+            Store store=new Store(getTargetContext());Config c=new Config();c.enabledApps.add("io.github.adkiller.fixture");store.save(c);store.consent();
+            configured=true;
+            shell("settings put secure enabled_accessibility_services io.github.adkiller/io.github.adkiller.service.AdAccessibilityService");
+            shell("settings put secure accessibility_enabled 1");
+            waitUntil(()->!AdAccessibilityService.learningStatus().contains("未运行"),10000,"Accessibility service did not connect");
+            runCapture(false,false,true);
+            runCapture(true,false,false);
+            runCapture(false,true,false);
+            check(!store.load().master && store.load().rules.isEmpty(),"Screenshot handshake clicked, enabled or saved a rule");
+            output.putString("stream","PASS: real window screenshot service/API handshake, editable and secure-window rejection; no image exported\n");
+            code=Activity.RESULT_OK;
+        }catch(Throwable failure){
+            output.putString("stream","FAIL: "+failure+"; status="+AdAccessibilityService.learningStatus()+"\n");
+        }finally {
+            if(configured){
+                runOnMainSync(AdAccessibilityService::clearLearningCapture);
+                try{shell("settings put secure accessibility_enabled 0");shell("settings delete secure enabled_accessibility_services");}
+                catch(Exception ignored){code=Activity.RESULT_CANCELED;output.putString("stream","FAIL: could not restore emulator accessibility settings\n");}
+                new Store(getTargetContext()).save(new Config());
+            }
+        }
+        finish(code,output);
+    }
+    private void runCapture(boolean editable,boolean secure,boolean expectImage) throws Exception {
+        // Return to our app before each explicit arm, then switch to a distinct test-package window.
+        getTargetContext().startActivity(new Intent(getTargetContext(),io.github.adkiller.ui.MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        waitForIdleSync();SystemClock.sleep(400);
+        String[] armed={null};runOnMainSync(()->armed[0]=AdAccessibilityService.armLearningCapture());
+        check(armed[0]!=null && armed[0].contains("15 秒"),"Learning did not arm: "+armed[0]);
+        Intent fixture=new Intent().setComponent(new ComponentName("io.github.adkiller.fixture","io.github.adkiller.fixture.FixtureActivity"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                .putExtra("editable",editable).putExtra("secure",secure);
+        getTargetContext().startActivity(fixture);
+        waitUntil(()->LearningBuffer.available() || !AdAccessibilityService.learningStatus().contains("15 秒"),10000,"Screenshot callback timed out");
+        check(LearningBuffer.available()==expectImage,"Unexpected capture result: "+AdAccessibilityService.learningStatus());
+        if(expectImage){
+            LearningBuffer.Result[] captured={null};runOnMainSync(()->captured[0]=LearningBuffer.take());
+            check(captured[0]!=null && captured[0].frame.packageName.equals("io.github.adkiller.fixture") && captured[0].frame.targets.size()==1,
+                    "Window screenshot did not preserve the exact safe skip target");
+            check(captured[0].bitmap.getWidth()==captured[0].frame.width && captured[0].bitmap.getHeight()==captured[0].frame.height,"Image/node coordinate mismatch");
+            captured[0].bitmap.recycle();captured[0]=null;
+        }
+        runOnMainSync(AdAccessibilityService::clearLearningCapture);
+    }
+    private String shell(String command) throws Exception {
+        try(ParcelFileDescriptor fd=automation.executeShellCommand(command);FileInputStream input=new FileInputStream(fd.getFileDescriptor());ByteArrayOutputStream bytes=new ByteArrayOutputStream()){
+            byte[] buffer=new byte[1024];int n;while((n=input.read(buffer))!=-1){if(bytes.size()+n>16384)throw new IllegalStateException("Unexpected shell output");bytes.write(buffer,0,n);}
+            return new String(bytes.toByteArray(),StandardCharsets.UTF_8);
+        }
+    }
+    private interface Condition{boolean ready();}
+    private void waitUntil(Condition condition,long timeout,String reason){
+        long until=SystemClock.elapsedRealtime()+timeout;
+        while(SystemClock.elapsedRealtime()<until){if(condition.ready())return;SystemClock.sleep(100);}
+        throw new AssertionError(reason);
+    }
+    private static void check(boolean condition,String reason){if(!condition)throw new AssertionError(reason);}
+}

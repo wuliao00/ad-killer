@@ -1,8 +1,9 @@
 #!/bin/bash
 set -euo pipefail
 mkdir -p .test-screenshots
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb install -r "$(find app/build/outputs/apk -name app-debug.apk -print -quit)"
+adb install -r "$(find app/build/outputs/apk -name app-debug-androidTest.apk -print -quit)"
+adb install -r "$(find app/build/outputs/apk -name fixture-debug.apk -print -quit)"
 run_case() {
   adb shell am instrument -w -e scenario "$1" io.github.adkiller.test/io.github.adkiller.UiSmokeInstrumentation | tee ".test-screenshots/$1.txt"
   grep -q 'PASS: launcher/icon' ".test-screenshots/$1.txt"
@@ -10,6 +11,9 @@ run_case() {
 }
 trap 'adb shell settings put system font_scale 1.0; adb shell settings put global animator_duration_scale 1.0; adb shell wm size reset; adb shell wm density reset' EXIT
 adb shell settings put system font_scale 1.0
+adb shell am instrument -w io.github.adkiller.test/io.github.adkiller.LearningCaptureInstrumentation | tee .test-screenshots/learning-capture.txt
+grep -q 'PASS: real window screenshot' .test-screenshots/learning-capture.txt
+! grep -q 'FAIL:' .test-screenshots/learning-capture.txt
 run_case default
 run_case dark
 run_case dark-dynamic

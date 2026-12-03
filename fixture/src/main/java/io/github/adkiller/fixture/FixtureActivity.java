@@ -1,0 +1,31 @@
+package io.github.adkiller.fixture;
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+
+/** Standalone CI-only window, no ad SDK, permissions, data or click side effects. Not bundled in user APK. */
+public final class FixtureActivity extends Activity {
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        if(getIntent().getBooleanExtra("secure",false))getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+        FrameLayout root=new FrameLayout(this);root.setBackgroundColor(0xFFF6F7F9);
+        TextView note=new TextView(this);note.setText("合成测试页面 · 无真实广告或私人内容");note.setTextColor(0xFF17221E);note.setGravity(Gravity.CENTER);
+        root.addView(note,new FrameLayout.LayoutParams(-1,-1));
+        Button skip=new Button(this);skip.setText("跳过广告");skip.setId(R.id.skip);
+        FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(dp(110),dp(48),Gravity.TOP|Gravity.RIGHT);
+        p.topMargin=dp(24);p.rightMargin=dp(16);root.addView(skip,p);
+        if(getIntent().getBooleanExtra("editable",false)){
+            EditText input=new EditText(this);input.setHint("测试输入，不应被截图学习");
+            FrameLayout.LayoutParams e=new FrameLayout.LayoutParams(-1,dp(56),Gravity.CENTER);root.addView(input,e);
+        }
+        setContentView(root);
+    }
+    private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
+}
