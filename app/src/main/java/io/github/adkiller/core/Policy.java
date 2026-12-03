@@ -38,6 +38,15 @@ public final class Policy {
         return builtin && builtInMatches(text) ? "builtin.skip" : null;
     }
 
+    public static String matchingNodeRule(String pkg, String text, String desc, String id, boolean builtin, Collection<Rule> rules) {
+        String fallback = text == null || text.trim().isEmpty() ? desc : text;
+        for (Rule r : rules) {
+            String label = r.textOnly ? text : fallback;
+            if (isSafeLabel(label) && r.matches(pkg, label, id)) return r.id;
+        }
+        return builtin && builtInMatches(fallback) ? "builtin.skip" : null;
+    }
+
     /** Both text and click target must be in the upper-right, small and inside the active window. */
     public static boolean safeBounds(int left, int top, int right, int bottom,
                                      int wLeft, int wTop, int wRight, int wBottom) {

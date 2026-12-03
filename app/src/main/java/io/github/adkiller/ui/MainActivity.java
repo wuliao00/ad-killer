@@ -33,6 +33,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 import io.github.adkiller.core.Rule;
+import io.github.adkiller.core.RuleImport;
 import io.github.adkiller.data.Config;
 import io.github.adkiller.data.Store;
 import io.github.adkiller.service.AdAccessibilityService;
@@ -53,8 +54,9 @@ import java.util.concurrent.Executors;
 
 /** Native, offline UI. No WebView, analytics SDK, ad SDK or account. */
 public final class MainActivity extends Activity {
-    private static final int BG = 0xFFF6F7F9, INK = 0xFF17221E, MUTED = 0xFF52645D;
-    private static final int GREEN = 0xFF176D59, PALE = 0xFFEBF3EF, LINE = 0xFFE5EAE7, WHITE = Color.WHITE;
+    private int BG = 0xFFF6F7F9, INK = 0xFF17221E, MUTED = 0xFF52645D;
+    private int GREEN = 0xFF176D59, PALE = 0xFFEBF3EF, LINE = 0xFFE5EAE7, WHITE = Color.WHITE;
+    private int SURFACE = Color.WHITE, ON_ACCENT = Color.WHITE;
     private static final int IMPORT = 100, EXPORT = 101;
     private Store store;
     private LinearLayout shell, content, nav, appRows;
@@ -89,8 +91,10 @@ public final class MainActivity extends Activity {
     };
 
     @Override public void onCreate(Bundle state) {
+        applyAppearance();
         super.onCreate(state);
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
+        getWindow().getDecorView().setSystemUiVisibility(isDark() ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         store = new Store(this);
         getSharedPreferences("local", MODE_PRIVATE).registerOnSharedPreferenceChangeListener(statusListener);
         if (state != null) page = state.getInt("page", 0);
@@ -164,7 +168,7 @@ public final class MainActivity extends Activity {
         content.setPadding(dp(20), dp(14), dp(20), dp(28));
         FrameLayout.LayoutParams body = new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_HORIZONTAL);
         scroll.addView(content, body); shell.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        nav = row(); nav.setId(R.id.main_nav); nav.setBackgroundColor(WHITE);
+        nav = row(); nav.setId(R.id.main_nav); nav.setBackgroundColor(SURFACE);
         nav.setPadding(dp(8), dp(6), dp(8), dp(6)); nav.setElevation(dp(3)); nav.setBaselineAligned(false);
         String[] labels = {"概览", "应用", "规则", "设置"};
         int[] icons = {R.drawable.ic_home, R.drawable.ic_apps, R.drawable.ic_rules, R.drawable.ic_settings};
@@ -192,7 +196,7 @@ public final class MainActivity extends Activity {
         if (page == 0) home(); else if (page == 1) applicationPage(); else if (page == 2) rulesPage(); else settingsPage();
         for (int i = 0; i < tabs.size(); i++) {
             boolean selected = page == i;
-            tabs.get(i).setSelected(selected); tabs.get(i).setBackground(round(selected ? PALE : WHITE, 16));
+            tabs.get(i).setSelected(selected); tabs.get(i).setBackground(round(selected ? PALE : SURFACE, 16));
             tabIcons.get(i).setImageTintList(android.content.res.ColorStateList.valueOf(selected ? GREEN : MUTED));
             tabLabels.get(i).setTextColor(selected ? GREEN : MUTED);
             tabs.get(i).setContentDescription(tabLabels.get(i).getText() + (selected ? "，当前页" : ""));
@@ -430,6 +434,9 @@ public final class MainActivity extends Activity {
         });
         marginAdd(pause, button("来源与覆盖范围", false, this::pauseEvidenceDialog), 12);
         marginAdd(content, pause, 14);
+        LinearLayout video = card();
+        action(video, "S", "视频广告与手动退出", c.videoApps.size() + " 个应用启用持续识别 · 手动退出" + (c.manualExit ? "已开" : "已关"), "设置", this::videoDialog);
+        marginAdd(content, video, 14);
         LinearLayout tools = row();
         tools.addView(button("＋ 新建规则", true, () -> ruleEditor(null)), weighted(0, 1));
         LinearLayout.LayoutParams gap = weighted(0, 1); gap.leftMargin = dp(10);
@@ -450,7 +457,7 @@ public final class MainActivity extends Activity {
             toggleRow(item, rule.label, rule.packageName, rule.enabled, checked -> {
                 Config latest = store.load();
                 for (int i = 0; i < latest.rules.size(); i++) if (latest.rules.get(i).id.equals(rule.id)) {
-                    latest.rules.set(i, new Rule(rule.id, rule.packageName, rule.label, rule.viewId, checked)); break;
+                    latest.rules.set(i, new Rule(rule.id, rule.packageName, rule.label, rule.viewId, checked, rule.textOnly)); break;
                 }
                 store.save(latest);
             });
@@ -490,7 +497,7 @@ public final class MainActivity extends Activity {
         dialog.setOnShowListener(v -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
             try {
                 Rule result = new Rule(original == null ? UUID.randomUUID().toString() : original.id,
-                        pkg.getText().toString().trim(), label.getText().toString().trim(), id.getText().toString().trim(), original == null || original.enabled);
+                        pkg.getText().toString().trim(), label.getText().toString().trim(), id.getText().toString().trim(), original == null || original.enabled, original != null && original.textOnly);
                 Config c = store.load();
                 if (original != null) c.rules.removeIf(r -> r.id.equals(original.id));
                 if (c.rules.size() >= 500) throw new IllegalArgumentException("最多 500 条规则");
@@ -508,6 +515,14 @@ public final class MainActivity extends Activity {
         divider(permissions);
         action(permissions, "S", "Shizuku 特权引擎（实验）", shizukuStatus(), "查看", this::shizukuDialog);
         content.addView(permissions);
+        section("偏好与工具", "按需启用，不伪造系统授权");
+        LinearLayout preferences = card();
+        action(preferences, "S", "保活策略", "通知 / 悬浮控制 / 电池与后台设置指引", "设置", this::residencyDialog);
+        divider(preferences);
+        action(preferences, "i", "界面设置", "跟随系统、浅色、深色 / Android 12+ 动态配色", "设置", this::appearanceDialog);
+        divider(preferences);
+        action(preferences, "≡", "工具与诊断", "本地诊断、结构快照、窗口事件记录", "打开", this::toolsDialog);
+        content.addView(preferences);
         section("隐私与数据", "不出设备");
         LinearLayout privacy = card();
         toggleRow(privacy, "保存本地操作记录", "默认关闭 · 最多 100 条包名、时间和操作结果", c.logging, checked -> {
@@ -530,7 +545,7 @@ public final class MainActivity extends Activity {
         divider(about);
         action(about, "×", "停用并重置", "暂停操作，清除规则、记录与授权同意", "重置", this::resetDialog);
         content.addView(about);
-        footnote("净启 0.3.0-beta.1 · 原生 Android / 本地优先\n未复制李跳跳或 GKD 的代码与规则，不是其官方或衍生发行版。");
+        footnote("净启 0.4.0-beta.1 · 原生 Android / 本地优先\n未复制李跳跳或 GKD 的代码与规则，不是其官方或衍生发行版。");
     }
 
     private String shizukuStatus() {
@@ -599,9 +614,9 @@ public final class MainActivity extends Activity {
 
     private void transferDialog() {
         new AlertDialog.Builder(this).setTitle("本地规则备份")
-                .setItems(new String[]{"导入 JSON · 预览后替换全部配置", "导出 JSON · 包含应用选择和白名单"}, (d, which) -> {
+                .setItems(new String[]{"一键选择规则文件 · 净启 / GKD / 李跳跳 JSON", "导出净启 JSON · 包含应用选择和白名单"}, (d, which) -> {
                     try {
-                        if (which == 0) startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/json")
+                        if (which == 0) startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
                                 .addCategory(Intent.CATEGORY_OPENABLE), IMPORT);
                         else startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json")
                                 .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, "jingqi-rules.json"), EXPORT);
@@ -614,7 +629,7 @@ public final class MainActivity extends Activity {
         if (result != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
         if (request == EXPORT) {
-            Config snapshot = store.load(); snapshot.master = false; snapshot.logging = false; snapshot.privileged = false; snapshot.biliPause = false;
+            Config snapshot = store.load(); snapshot.master = false; snapshot.logging = false; snapshot.privileged = false; snapshot.biliPause = false; snapshot.manualExit = false; snapshot.videoApps.clear();
             toast("正在导出…");
             worker.execute(() -> {
                 try {
@@ -627,6 +642,8 @@ public final class MainActivity extends Activity {
                 } catch (Exception error) { postUi(() -> toast("导出失败，请检查目标文件权限")); }
             });
         } else if (request == IMPORT) {
+            final java.util.Set<String> installed = new HashSet<>();
+            for (AppEntry app : apps) installed.add(app.pkg);
             toast("正在读取并校验，不会执行导入的规则…");
             worker.execute(() -> {
                 try (InputStream in = getContentResolver().openInputStream(uri); ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
@@ -637,8 +654,8 @@ public final class MainActivity extends Activity {
                         if (bytes.size() + count > 256 * 1024) throw new IllegalArgumentException("文件超过 256 KiB 限制");
                         bytes.write(buffer, 0, count);
                     }
-                    Config imported = Config.fromImport(new String(bytes.toByteArray(), StandardCharsets.UTF_8));
-                    postUi(() -> confirmImport(imported));
+                    RuleImport.Report imported = RuleImport.parse(new String(bytes.toByteArray(), StandardCharsets.UTF_8), installed);
+                    postUi(() -> { if (imported.nativeConfig != null) confirmImport(imported.nativeConfig); else confirmExternalImport(imported); });
                 } catch (Exception error) {
                     // Do not echo arbitrary parser/file-provider messages (may contain file contents).
                     postUi(() -> toast("未导入：文件无效、过大、版本不支持或权限不足。原配置未改变。"));
@@ -654,10 +671,129 @@ public final class MainActivity extends Activity {
     private void confirmImport(Config imported) {
         new AlertDialog.Builder(this).setTitle("确认替换本地配置？")
                 .setMessage("已校验文件：\n" + imported.rules.size() + " 条规则\n" + imported.enabledApps.size()
-                        + " 个已选应用\n" + imported.whitelist.size() + " 个白名单应用\n\n将覆盖现有规则和应用选择，无法撤销。导入后总开关、暂停场景与记录功能关闭，切回普通引擎；操作历史不变。")
+                        + " 个已选应用\n" + imported.whitelist.size() + " 个白名单应用\n\n将覆盖现有规则和应用选择，无法撤销。导入后总开关、视频/手动退出/暂停场景与记录功能关闭，切回普通引擎；操作历史不变。")
                 .setNegativeButton("取消", null).setPositiveButton("替换并暂停", (d, w) -> {
                     store.save(imported); render(); toast("已导入，当前已暂停，请先检查配置");
                 }).show();
+    }
+
+    private android.content.SharedPreferences local() { return getSharedPreferences("local", MODE_PRIVATE); }
+    private boolean isDark() {
+        int mode = local().getInt("themeMode", 0);
+        return mode == 2 || mode == 0 && (getResources().getConfiguration().uiMode & 48) == 32;
+    }
+    private void applyAppearance() {
+        boolean dark = isDark();
+        setTheme(dark ? R.style.AppThemeDark : R.style.AppTheme);
+        if (dark) { BG=0xFF111916; INK=0xFFE5EEE8; MUTED=0xFFAFBFB6; GREEN=0xFF8FD6BA; PALE=0xFF203B30; LINE=0xFF35483E; SURFACE=0xFF1A2520; ON_ACCENT=0xFF10271D; }
+        if (Build.VERSION.SDK_INT >= 31 && local().getBoolean("dynamicColors", false)) {
+            GREEN=getColor(dark ? android.R.color.system_accent1_200 : android.R.color.system_accent1_700);
+            PALE=getColor(dark ? android.R.color.system_accent1_800 : android.R.color.system_accent1_50);
+        }
+    }
+    private ScrollView dialogBody(LinearLayout body) {
+        body.setPadding(dp(22), dp(12), dp(22), dp(16));
+        ScrollView view=new ScrollView(this); view.addView(body); return view;
+    }
+    private void message(String title, String detail) {
+        LinearLayout body=column(); TextView label=text(detail,14,INK,false); label.setTextIsSelectable(true); body.addView(label);
+        new AlertDialog.Builder(this).setTitle(title).setView(dialogBody(body)).setPositiveButton("关闭", null).show();
+    }
+    private void openSetting(Intent intent) {
+        try { startActivity(intent); } catch (RuntimeException missing) { toast("此系统没有该设置入口，请在应用信息中手动管理"); }
+    }
+    private void appDetails() { openSetting(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:"+getPackageName()))); }
+    private void appearanceDialog() {
+        LinearLayout body=column();
+        action(body,"i","主题模式",new String[]{"跟随系统","浅色","深色"}[Math.max(0,Math.min(2,local().getInt("themeMode",0)))],"选择",() ->
+                new AlertDialog.Builder(this).setTitle("主题模式").setSingleChoiceItems(new String[]{"跟随系统","浅色","深色"},local().getInt("themeMode",0),(d,w)->{
+                    local().edit().putInt("themeMode",w).apply(); d.dismiss(); recreate();
+                }).setNegativeButton("取消",null).show());
+        divider(body);
+        toggleRow(body,"动态配色",Build.VERSION.SDK_INT>=31?"使用系统壁纸调色板；不读取壁纸图片":"需要 Android 12+，当前不可用",local().getBoolean("dynamicColors",false), value -> {
+            if(Build.VERSION.SDK_INT<31) { toast("需要 Android 12+"); return; }
+            local().edit().putBoolean("dynamicColors",value).apply(); recreate();
+        });
+        marginAdd(body,text("语言：当前界面仅简体中文。尚未加入完整翻译，不提供无效的多语言开关。字体与动画跟随系统。",13,MUTED,false),20);
+        new AlertDialog.Builder(this).setTitle("界面设置").setView(dialogBody(body)).setPositiveButton("完成",null).show();
+    }
+    private void residencyDialog() {
+        LinearLayout body=column();
+        toggleRow(body,"常驻通知（普通引擎）","只是状态与暂停入口，不保证系统不杀后台；特权前台服务通知不可关闭",local().getBoolean("ongoingNotification",true),v->{local().edit().putBoolean("ongoingNotification",v).apply();store.refreshStatus();});
+        divider(body);
+        toggleRow(body,"悬浮退出控制（普通无障碍）","需先开启手动退出、总开关和已选应用。长按暂停；不是绕过系统的保活手段",local().getBoolean("exitOverlay",false),v->{local().edit().putBoolean("exitOverlay",v).apply();store.refreshStatus();});
+        divider(body);
+        android.os.PowerManager power=getSystemService(android.os.PowerManager.class);
+        action(body,"S","电池优化",power.isIgnoringBatteryOptimizations(getPackageName())?"系统报告：未优化":"系统报告：仍可能被优化；豁免会增加耗电风险","管理",()->openSetting(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)));
+        divider(body);
+        action(body,"i","允许自启动 / 后台运行","厂商入口不统一，打开应用信息后手动设置；本应用不接收开机广播","管理",this::appDetails);
+        divider(body);
+        action(body,"i","锁定最近任务","打开最近任务，按厂商菜单选择锁定；Android 无通用授权接口","说明",()->message("锁定任务","请手动打开系统最近任务列表，长按净启卡片或点菜单查找“锁定”。并非所有系统都支持，锁定也不保证永久驻留。"));
+        divider(body);
+        action(body,"S","快捷开关唤起","系统下拉面板 → 编辑 → 添加“净启”；该磁贴只暂停，不静默启用","说明",()->message("快捷设置","下拉两次通知栏，在编辑磁贴中添加净启。紧急时一按暂停，不会改变白名单或自动授予权限。"));
+        marginAdd(body,text("通知权限："+(getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()?"已允许":"未允许")+"。可在系统应用信息中调整。没有唤醒锁、保活音乐、透明全屏窗或自动重启。",13,MUTED,false),16);
+        new AlertDialog.Builder(this).setTitle("保活策略与系统引导").setView(dialogBody(body)).setPositiveButton("完成",null).show();
+    }
+    private void videoDialog() {
+        LinearLayout body=column(); Config c=store.load();
+        toggleRow(body,"手动退出广告","仅用户按下后发送一次系统返回；可能放弃奖励或离开当前页，不模拟广告完成",c.manualExit,v->{
+            if(!v){Config latest=store.load();latest.manualExit=false;store.save(latest);return;}
+            new AlertDialog.Builder(this).setTitle("启用手动退出？").setMessage("退出不等于完成观看/点击，也不保证领取奖励。只返回一次，不点击领取、不伪造回调、不循环返回或重启应用。原位置由原应用的导航栈决定。
+
+从运行通知“退出广告”操作；普通引擎也可开启悬浮控制。仅已选且非白名单应用、解锁状态、总开关开启时执行。启用后先暂停总开关。")
+                    .setNegativeButton("取消",(d,w)->{}).setPositiveButton("确认并暂停",(d,w)->{Config latest=store.load();latest.manualExit=true;latest.master=false;store.save(latest);render();}).show();
+        });
+        divider(body);
+        action(body,"S","视频广告持续识别",c.videoApps.size()+" 个应用；仅精确“跳过广告” / “Skip ad”，右上方小控件","选择",()->videoAppsDialog());
+        marginAdd(body,text("只对单独确认的应用在内容事件中查询，间隔至少 750ms，最多 10 次/10 分钟，同一目标不重复点击。不快进或破解视频流，不点通用叉号/奖励按钮，无明确可访问控件会漏过。无真实视频 App 兼容性或功耗测试结论。",14,MUTED,false),16);
+        new AlertDialog.Builder(this).setTitle("视频广告与手动退出").setView(dialogBody(body)).setPositiveButton("完成",null).show();
+    }
+    private void videoAppsDialog() {
+        Config c=store.load(); List<String> packages=new ArrayList<>(c.enabledApps); java.util.Collections.sort(packages);
+        if(packages.isEmpty()){toast("先在应用页明确选择应用");return;}
+        String[] labels=packages.toArray(new String[0]); boolean[] selected=new boolean[labels.length];
+        for(int i=0;i<labels.length;i++) selected[i]=c.videoApps.contains(labels[i]);
+        new AlertDialog.Builder(this).setTitle("持续视频规则 · 选择应用")
+                .setMultiChoiceItems(labels,selected,(d,w,v)->selected[w]=v)
+                .setNegativeButton("取消",null).setPositiveButton("确认并暂停",(d,w)->{
+                    Config latest=store.load(); latest.videoApps.clear();
+                    for(int i=0;i<labels.length;i++) if(selected[i]) latest.videoApps.add(labels[i]);
+                    latest.master=false;store.save(latest);render();toast("已保存并暂停；持续监听可能增加耗电，请手动开启总开关");
+                }).show();
+    }
+    private void confirmExternalImport(RuleImport.Report report) {
+        String detail=report.format+"\n可转换："+report.rules.size()+" 条（全部禁用）\n跳过："+report.skipped+" 项\n\n"+String.join("\n",report.issues)
+                +"\n\n仅追加规则，不改白名单/已选应用。总开关将暂停，需逐条检查启用。当前仅支持 JSON，不完整支持 JSON5、GKD DSL、坐标、组合/活动/版本/时序条件。";
+        LinearLayout body=column();body.addView(text(detail,14,INK,false));
+        new AlertDialog.Builder(this).setTitle("规则兼容性报告").setView(dialogBody(body)).setNegativeButton("取消",null)
+                .setPositiveButton("追加并暂停",(d,w)->{
+                    Config latest=store.load();
+                    if(latest.rules.size()+report.rules.size()>500){toast("合计超过 500 条，未改变配置");return;}
+                    if(report.rules.isEmpty()){toast("没有兼容规则，未改变配置");return;}
+                    for(Rule rule:report.rules) latest.rules.add(new Rule(UUID.randomUUID().toString(),rule.packageName,rule.label,rule.viewId,false,rule.textOnly));
+                    latest.master=false;store.save(latest);render();toast("已追加禁用规则并暂停；请检查后逐条启用");
+                }).show();
+    }
+    private void toolsDialog() {
+        LinearLayout body=column();
+        action(body,"i","诊断","只显示本机权限与计数，不上传","查看",()->{
+            Config c=store.load();
+            message("本地诊断","净启 0.4.0-beta.1\nAndroid API "+Build.VERSION.SDK_INT+"\n无障碍："+accessibilityEnabled()+"\nShizuku："+shizukuStatus()+"\n总开关："+c.master+"\n特权引擎："+c.privileged+"\n已选应用："+c.enabledApps.size()+" / 白名单："+c.whitelist.size()+"\n规则："+c.rules.size()+" / 视频应用："+c.videoApps.size()+"\n通知允许："+getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()+"\n\n没有真机耗电测量，不推断保活成功。");
+        });
+        divider(body);
+        action(body,"≡","采集一次结构快照","仅普通无障碍引擎；15 秒内切到已选应用。无截图、文字或输入内容","采集",()->{
+            new AlertDialog.Builder(this).setTitle("采集结构快照？").setMessage("只保存包名、节点数与窗口尺寸，不读取/保存页面文字、图片或输入。仅本机最近一份；不会自动共享。确认后请在 15 秒内切到已选、非白名单应用，总开关需开启。特权模式暂不支持。")
+                    .setNegativeButton("取消",null).setPositiveButton("准备采集",(d,w)->toast(AdAccessibilityService.armSnapshot()?"请在 15 秒内切换目标应用":"普通引擎未运行，未采集")).show();
+        });
+        divider(body);
+        action(body,"≡","最近结构快照","仅保留一份，可清除；不是完整 GKD 快照","查看",()->message("最近结构快照",local().getString("structureSnapshot","尚无快照")));
+        divider(body);
+        toggleRow(body,"窗口切换日志","仅普通引擎、已选应用，总开关开启时记录包名/事件类型/时间，最多 100 条",local().getBoolean("windowLogging",false),v->local().edit().putBoolean("windowLogging",v).apply());
+        action(body,"≡","查看窗口日志","没有页面文字或所有内容事件流","查看",()->message("窗口事件日志",local().getString("windowEvents","[]")));
+        divider(body);
+        action(body,"×","清除工具数据","删除结构快照与窗口日志，不清除规则","清除",()->{local().edit().remove("structureSnapshot").remove("windowEvents").apply();toast("已清除");});
+        marginAdd(body,text("网络调试服务、Cookie 上传、界面/事件信息悬浮窗、触摸轨迹、多语言与公开外部调用接口尚未实现。本版不增加联网权限或收集 GitHub Cookie，不用占位开关冒充能力。",13,MUTED,false),20);
+        new AlertDialog.Builder(this).setTitle("工具").setView(dialogBody(body)).setPositiveButton("完成",null).show();
     }
 
     // Small native UI toolkit: consistent spacing, large touch targets, no external resources.
@@ -669,7 +805,7 @@ public final class MainActivity extends Activity {
         view.setIncludeFontPadding(false); view.setLineSpacing(dp(3), 1); if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD); return view;
     }
     private GradientDrawable round(int color, int radius) { GradientDrawable bg = new GradientDrawable(); bg.setColor(color); bg.setCornerRadius(dp(radius)); return bg; }
-    private LinearLayout card() { LinearLayout c = column(); c.setPadding(dp(18), dp(18), dp(18), dp(18)); c.setBackground(round(WHITE, 20)); c.setElevation(dp(1)); return c; }
+    private LinearLayout card() { LinearLayout c = column(); c.setPadding(dp(18), dp(18), dp(18), dp(18)); c.setBackground(round(SURFACE, 20)); c.setElevation(dp(1)); return c; }
     private void heading(String title, String subtitle) {
         String label = page == 0 ? "概览" : page == 1 ? "应用" : page == 2 ? "规则" : "设置";
         String detail = page == 0 ? "少一点打扰，多一点专注。" : page == 1 ? "只在你允许的地方生效。" : page == 2 ? "规则透明，行为可控。" : "权限、隐私与执行方式。";
@@ -697,7 +833,7 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2); params.topMargin = dp(top); parent.addView(child, params);
     }
     private TextView button(String label, boolean primary, Runnable click) {
-        TextView b = text(label, 13, primary ? WHITE : GREEN, true); b.setGravity(Gravity.CENTER);
+        TextView b = text(label, 13, primary ? ON_ACCENT : GREEN, true); b.setGravity(Gravity.CENTER);
         b.setPadding(dp(12), dp(13), dp(12), dp(13)); b.setMinHeight(dp(48)); b.setBackground(round(primary ? GREEN : PALE, 13));
         b.setOnClickListener(v -> click.run()); UiMotion.touch(b); return b;
     }

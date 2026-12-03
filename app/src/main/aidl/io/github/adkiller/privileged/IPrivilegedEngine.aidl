@@ -6,4 +6,5 @@ interface IPrivilegedEngine {
     void destroy() = 16777114;
     oneway void configure(String json, long configVersion, IEngineCallback callback) = 1;
     oneway void stop() = 2;
+    oneway void manualBack() = 3;
 }

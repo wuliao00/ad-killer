@@ -11,6 +11,8 @@ run_case() {
 trap 'adb shell settings put system font_scale 1.0; adb shell settings put global animator_duration_scale 1.0; adb shell wm size reset; adb shell wm density reset' EXIT
 adb shell settings put system font_scale 1.0
 run_case default
+run_case dark
+run_case dark-dynamic
 adb shell settings put system font_scale 1.6
 run_case large-font
 adb shell wm size 640x1280

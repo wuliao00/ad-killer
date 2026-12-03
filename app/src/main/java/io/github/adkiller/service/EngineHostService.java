@@ -25,6 +25,16 @@ import rikka.shizuku.Shizuku;
 
 /** User-visible foreground lifetime; no wake locks, boot receiver, alarms or background restart loops. */
 public final class EngineHostService extends Service {
+    private static volatile EngineHostService instance;
+    public static void requestBack() {
+        EngineHostService host = instance;
+        if (host == null) return;
+        host.main.post(() -> {
+            Config c = host.store.load();
+            if (host.running && c.master && c.privileged && c.manualExit && host.permitted() && host.remote != null)
+                try { host.remote.manualBack(); } catch (RemoteException ignored) { host.fail("退出请求失败 · 已暂停"); }
+        });
+    }
     public static volatile boolean started;
     public static volatile boolean running;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -88,6 +98,7 @@ public final class EngineHostService extends Service {
     @Override public void onCreate() {
         super.onCreate();
         store = new Store(this);
+        instance = this;
         started = true;
         running = false;
         getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(
@@ -128,7 +139,7 @@ public final class EngineHostService extends Service {
             binding = true;
             store.engineStatus("正在连接 Shizuku…");
             args = new Shizuku.UserServiceArgs(new ComponentName(this, PrivilegedEngineService.class))
-                    .daemon(false).processNameSuffix("privileged").version(3);
+                    .daemon(false).processNameSuffix("privileged").version(4);
             main.postDelayed(timeout, 15_000);
             try { Shizuku.bindUserService(args, connection); }
             catch (RuntimeException unavailable) { fail("无法绑定 Shizuku 特权进程 · 已暂停"); }
@@ -146,14 +157,18 @@ public final class EngineHostService extends Service {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         PendingIntent open = PendingIntent.getActivity(this, 4, new Intent(this, MainActivity.class),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        return new Notification.Builder(this, "privileged").setSmallIcon(R.drawable.ic_shield)
+        Notification.Builder builder = new Notification.Builder(this, "privileged").setSmallIcon(R.drawable.ic_shield)
                 .setContentTitle("净启 · 特权后台服务").setContentText(status).setContentIntent(open)
                 .addAction(new Notification.Action.Builder(null, "立即暂停", pause).build())
-                .setOngoing(true).setShowWhen(false).build();
+                .setOngoing(true).setShowWhen(false);
+        if (store.load().manualExit) builder.addAction(new Notification.Action.Builder(null, "退出广告（返回一次）",
+                io.github.adkiller.ui.ExitAdActivity.pending(this)).build());
+        return builder.build();
     }
     @Override public IBinder onBind(Intent intent) { return null; }
     @Override public void onDestroy() {
         destroyed = true;
+        instance = null;
         started = false;
         running = false;
         if (store.engineStatus().startsWith("运行中") || store.engineStatus().startsWith("正在连接"))

@@ -22,7 +22,9 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         Activity activity = null;
         int outcome = Activity.RESULT_CANCELED;
         try {
-            getTargetContext().getSharedPreferences("local", 0).edit().clear().commit();
+            getTargetContext().getSharedPreferences("local", 0).edit().clear()
+                    .putInt("themeMode", scenario.startsWith("dark") ? 2 : 1)
+                    .putBoolean("dynamicColors", scenario.equals("dark-dynamic")).commit();
             PackageManager pm = getTargetContext().getPackageManager();
             check(pm.getLaunchIntentForPackage(getTargetContext().getPackageName()) != null, "Launcher activity missing");
             android.graphics.drawable.Drawable launcher = pm.getApplicationIcon(getTargetContext().getPackageName());

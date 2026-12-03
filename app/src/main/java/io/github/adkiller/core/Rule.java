@@ -11,8 +11,13 @@ public final class Rule {
     public final String label;
     public final String viewId;
     public final boolean enabled;
+    public final boolean textOnly;
 
     public Rule(String id, String packageName, String label, String viewId, boolean enabled) {
+        this(id, packageName, label, viewId, enabled, false);
+    }
+    public Rule(String id, String packageName, String label, String viewId, boolean enabled, boolean textOnly) {
+        this.textOnly = textOnly;
         if (id == null || id.trim().isEmpty() || id.length() > 80) throw new IllegalArgumentException("规则 ID 无效");
         if (!validPackage(packageName)) throw new IllegalArgumentException("请输入完整应用包名");
         if (label == null || label.trim().isEmpty() || label.length() > 32 || !Policy.isSafeLabel(label)) {

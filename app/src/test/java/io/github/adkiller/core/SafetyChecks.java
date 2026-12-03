@@ -187,8 +187,33 @@ public final class SafetyChecks {
         check(!Config.fromImport("{\"version\":1,\"builtin\":true,\"biliPause\":true,\"enabledApps\":[],\"whitelist\":[],\"rules\":[]}").biliPause, "files cannot opt into persistent content monitoring");
     }
 
+    public static void externalImports() throws Exception {
+        String simple="{\"apps\":[{\"id\":\"com.example.video\",\"groups\":[{\"key\":1,\"name\":\"ad\",\"rules\":[\"[text='跳过广告']\"]}]}]}";
+        RuleImport.Report good=RuleImport.parse(simple, java.util.Collections.emptyList());
+        check(good.rules.size()==1 && !good.rules.get(0).enabled && good.rules.get(0).textOnly,"GKD exact text imported disabled without losing field");
+        check(Policy.matchingNodeRule("com.example.video",null,"跳过广告","",false,java.util.Arrays.asList(new Rule("g","com.example.video","跳过广告","",true,true)))==null,"GKD text is not widened to content-description");
+        check(RuleImport.parse(simple.replace("\"key\":1", "\"activityIds\":[\"A\"],\"key\":1"),java.util.Collections.emptyList()).rules.isEmpty(),"do not strip activity constraint");
+        check(RuleImport.parse(simple.replace("[text='跳过广告']","[text*='跳过']"),java.util.Collections.emptyList()).rules.isEmpty(),"no substring selector downgrade");
+        check(RuleImport.parse(simple.replace("[text='跳过广告']","[text='领取奖励']"),java.util.Collections.emptyList()).rules.isEmpty(),"never import reward click");
+        check(RuleImport.parse(simple.replace("\"groups\":", "\"versionCodes\":[123],\"groups\":"),java.util.Collections.emptyList()).rules.isEmpty(),"do not strip app constraints");
+        String pkg="com.example.video";
+        org.json.JSONObject words=new org.json.JSONObject().put("keywords_append",new org.json.JSONArray().put("=跳过广告").put("跳过").put("=领取奖励"));
+        String ltt=new org.json.JSONArray().put(new org.json.JSONObject().put(Integer.toString(pkg.hashCode()),words.toString())).toString();
+        RuleImport.Report l=RuleImport.parse(ltt,java.util.Arrays.asList(pkg));
+        check(l.rules.size()==1 && l.skipped==2,"LTT hash resolved only against local package list with exact safe labels");
+        check(RuleImport.parse(ltt,java.util.Collections.emptyList()).rules.isEmpty(),"unresolved hash rejected");
+        String collision=new org.json.JSONArray().put(new org.json.JSONObject().put(Integer.toString("com.Aa".hashCode()),words)).toString();
+        check("com.Aa".hashCode()=="com.BB".hashCode(),"collision fixture");
+        check(RuleImport.parse(collision,java.util.Arrays.asList("com.Aa","com.BB")).rules.isEmpty(),"hash collision never guesses package");
+        Config original=new Config(); original.manualExit=true;original.videoApps.add(pkg);original.biliPause=true;
+        Config imported=Config.fromImport(original.toJson().toString());
+        check(!imported.manualExit && imported.videoApps.isEmpty() && !imported.biliPause,"import never authorizes ongoing scenes or manual exits");
+        check(VideoPolicy.label("跳过广告") && VideoPolicy.label("Skip ad"),"explicit video skip labels");
+        check(!VideoPolicy.label("关闭") && !VideoPolicy.label("跳过") && !VideoPolicy.label("点击领取奖励") && !VideoPolicy.label("立即下载"),"video rules reject generic close/reward/download");
+    }
+
     public static void main(String[] args) throws Exception {
-        labels(); packageScope(); literalRules(); geometry(); sessions(); configuration(); scanBudgets(); pauseScenes();
+        labels(); packageScope(); literalRules(); geometry(); sessions(); configuration(); scanBudgets(); pauseScenes(); externalImports();
         System.out.println("PASS: " + assertions + " safety assertions");
     }
 }

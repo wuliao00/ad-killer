@@ -43,6 +43,11 @@ public final class PrivilegedEngineService extends IPrivilegedEngine.Stub {
         handler = new Handler(thread.getLooper());
     }
 
+    @Override public void manualBack() {
+        requireApp();
+        handler.post(() -> { if (active && engine != null) engine.manualBack(); });
+    }
+
     private void requireApp() {
         if (Binder.getCallingUid() != appUid) throw new SecurityException("Only the owning app may control this engine");
     }
@@ -96,6 +101,7 @@ public final class PrivilegedEngineService extends IPrivilegedEngine.Stub {
                     catch (RemoteException dead) { active = false; handler.post(PrivilegedEngineService.this::close); return false; }
                 }
                 public void contentEvents(boolean enabled) { setEvents(enabled); }
+                public boolean back() { return automation != null && automation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK); }
             });
             active = true;
             engine.reset();

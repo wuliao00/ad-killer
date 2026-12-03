@@ -19,6 +19,64 @@ import io.github.adkiller.data.Store;
 import io.github.adkiller.ui.MainActivity;
 
 public final class AdAccessibilityService extends AccessibilityService {
+    private static volatile AdAccessibilityService instance;
+    private ExitOverlay overlay;
+    private volatile long snapshotDeadline;
+    private String lastWindowPackage;
+    public static boolean armSnapshot() {
+        AdAccessibilityService service = instance;
+        if (service == null || !service.alive || !service.config.master || service.config.privileged || !service.store.consented()) return false;
+        service.snapshotDeadline = android.os.SystemClock.elapsedRealtime() + 15000;
+        return true;
+    }
+    private void toolsEvent(int type, String pkg) {
+        Config c = store.load();
+        if (type != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || !c.master || c.privileged || !store.consented()
+                || getSystemService(KeyguardManager.class).isKeyguardLocked()
+                || !io.github.adkiller.core.Policy.allowedPackage(pkg, getPackageName(), c.enabledApps, c.whitelist)) return;
+        try {
+            if (preferences.getBoolean("windowLogging", false) && !pkg.equals(lastWindowPackage)) {
+                org.json.JSONArray next = new org.json.JSONArray();
+                next.put(new org.json.JSONObject().put("time",System.currentTimeMillis()).put("package",pkg).put("type",type));
+                org.json.JSONArray old = new org.json.JSONArray(preferences.getString("windowEvents","[]"));
+                for(int i=0;i<Math.min(99,old.length());i++) next.put(old.get(i));
+                preferences.edit().putString("windowEvents",next.toString()).apply();
+            }
+            lastWindowPackage = pkg;
+            if (snapshotDeadline == 0 || android.os.SystemClock.elapsedRealtime() > snapshotDeadline) { snapshotDeadline=0; return; }
+            snapshotDeadline=0;
+            AccessibilityNodeInfo root=getRootInActiveWindow();
+            if(root==null) return;
+            java.util.ArrayDeque<AccessibilityNodeInfo> nodes=new java.util.ArrayDeque<>();
+            try {
+                if(root.getPackageName()==null || !pkg.contentEquals(root.getPackageName())) return;
+                android.graphics.Rect window=new android.graphics.Rect(); root.getBoundsInScreen(window);
+                int count=0;nodes.add(AccessibilityNodeInfo.obtain(root));
+                while(!nodes.isEmpty() && count<150) {
+                    AccessibilityNodeInfo n=nodes.removeFirst();count++;
+                    try {
+                        if(!n.isPassword() && !n.isEditable() && n.isVisibleToUser())
+                            for(int i=0;i<n.getChildCount() && nodes.size()<150;i++) { AccessibilityNodeInfo child=n.getChild(i);if(child!=null) nodes.add(child); }
+                    } finally {n.recycle();}
+                }
+                // Recheck config after reading the window, before persisting any metadata.
+                Config latest=store.load();
+                if(latest.localRevision!=c.localRevision || !latest.master || latest.privileged || !store.consented()) return;
+                String data=new org.json.JSONObject().put("time",System.currentTimeMillis()).put("package",pkg)
+                    .put("windowWidth",window.width()).put("windowHeight",window.height()).put("visitedNodes",count)
+                    .put("limit",150).put("textOrImagesSaved",false).toString(2);
+                preferences.edit().putString("structureSnapshot",data).apply();
+            } finally {root.recycle();while(!nodes.isEmpty())nodes.removeFirst().recycle();}
+        } catch (RuntimeException | org.json.JSONException ignored) { /* No raw content in diagnostics. */ }
+    }
+    public static void requestBack() {
+        AdAccessibilityService service = instance;
+        if (service != null && service.alive) service.handler.post(() -> {
+            boolean done = service.engine.manualBack();
+            new Handler(android.os.Looper.getMainLooper()).post(() -> android.widget.Toast.makeText(service,
+                    done ? "已发送一次返回；奖励与位置由原应用决定" : "未返回：请检查总开关、应用选择、白名单与窗口状态", android.widget.Toast.LENGTH_SHORT).show());
+        });
+    }
     private Store store;
     private SharedPreferences preferences;
     private volatile Config config;
@@ -33,6 +91,7 @@ public final class AdAccessibilityService extends AccessibilityService {
             handler.post(engine::reset); updateNotification();
         }
         else if ("notificationRefresh".equals(key)) updateNotification();
+        if (overlay != null && (!config.master || !config.manualExit || config.privileged || !prefs.getBoolean("exitOverlay", false))) overlay.hide();
     };
 
     @Override protected void onServiceConnected() {
@@ -40,6 +99,8 @@ public final class AdAccessibilityService extends AccessibilityService {
         config = store.load();
 
         alive = true;
+        instance = this;
+        overlay = new ExitOverlay(this);
         if (!thread.isAlive()) thread.start();
         handler = new Handler(thread.getLooper());
         engine = new NodeEngine(handler, new NodeEngine.Environment() {
@@ -57,6 +118,7 @@ public final class AdAccessibilityService extends AccessibilityService {
                         && !latest.privileged && store.consented() && io.github.adkiller.core.Policy.allowedPackage(
                                 pkg, getPackageName(), latest.enabledApps, latest.whitelist);
             }
+            public boolean back() { return performGlobalAction(GLOBAL_ACTION_BACK); }
             public void contentEvents(boolean enabled) {
                 android.accessibilityservice.AccessibilityServiceInfo info = getServiceInfo();
                 if (info == null) return;
@@ -75,28 +137,38 @@ public final class AdAccessibilityService extends AccessibilityService {
 
     private void updateNotification() {
         NotificationManager manager = getSystemService(NotificationManager.class);
-        if (!config.master || config.privileged) { manager.cancel(1); return; }
+        if (!config.master || config.privileged || !getSharedPreferences("local", MODE_PRIVATE).getBoolean("ongoingNotification", true)) { manager.cancel(1); return; }
         PendingIntent pause = PendingIntent.getBroadcast(this, 1, new Intent(this, PauseReceiver.class),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         PendingIntent open = PendingIntent.getActivity(this, 2, new Intent(this, MainActivity.class),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification notification = new Notification.Builder(this, "service").setSmallIcon(R.drawable.ic_shield)
+        Notification.Builder builder = new Notification.Builder(this, "service").setSmallIcon(R.drawable.ic_shield)
                 .setContentTitle("净启 · 无障碍引擎").setContentText("仅处理已选应用 · 点击管理或立即暂停")
                 .setContentIntent(open).addAction(new Notification.Action.Builder(null, "立即暂停", pause).build())
-                .setOngoing(true).setShowWhen(false).build();
-        try { manager.notify(1, notification); } catch (SecurityException ignored) { /* Optional notification permission. */ }
+                .setOngoing(true).setShowWhen(false);
+        if (config.manualExit) builder.addAction(new Notification.Action.Builder(null, "退出广告（返回一次）", io.github.adkiller.ui.ExitAdActivity.pending(this)).build());
+        try { manager.notify(1, builder.build()); } catch (SecurityException ignored) { /* Optional notification permission. */ }
     }
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {
         if (engine != null && event.getPackageName() != null) {
             int type = event.getEventType();
             String pkg = event.getPackageName().toString();
             String activity = event.getClassName() == null ? null : event.getClassName().toString();
-            handler.post(() -> { if (alive) engine.event(type, pkg, activity); });
+            if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && overlay != null) {
+                boolean show = config.master && !config.privileged && config.manualExit && store.consented()
+                        && preferences.getBoolean("exitOverlay", false)
+                        && !getSystemService(KeyguardManager.class).isKeyguardLocked()
+                        && io.github.adkiller.core.Policy.allowedPackage(pkg, getPackageName(), config.enabledApps, config.whitelist);
+                if (show) overlay.show(this, AdAccessibilityService::requestBack, () -> store.setMaster(false)); else overlay.hide();
+            }
+            handler.post(() -> { if (alive) { toolsEvent(type, pkg); engine.event(type, pkg, activity); } });
         }
     }
     @Override public void onInterrupt() { if (store != null) store.setMaster(false); }
     @Override public void onDestroy() {
         alive = false;
+        instance = null;
+        if (overlay != null) overlay.hide();
         if (handler != null && engine != null) handler.post(engine::reset);
         thread.quitSafely();
         if (preferences != null) preferences.unregisterOnSharedPreferenceChangeListener(listener);

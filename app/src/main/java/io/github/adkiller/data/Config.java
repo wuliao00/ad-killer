@@ -15,6 +15,8 @@ public final class Config {
     public boolean master;
     public boolean privileged;
     public boolean biliPause;
+    public boolean manualExit;
+    public final Set<String> videoApps = new HashSet<>();
     public boolean builtin = true;
     public boolean logging = false;
     public final Set<String> enabledApps = new HashSet<>();
@@ -23,12 +25,13 @@ public final class Config {
 
     public JSONObject toJson() throws JSONException {
         JSONObject json = new JSONObject().put("version", 1).put("master", master)
-                .put("biliPause", biliPause).put("privileged", privileged).put("builtin", builtin).put("logging", logging);
+                .put("manualExit", manualExit).put("biliPause", biliPause).put("privileged", privileged).put("builtin", builtin).put("logging", logging);
+        json.put("videoApps", new JSONArray(videoApps.stream().sorted().toArray()));
         json.put("enabledApps", new JSONArray(enabledApps.stream().sorted().toArray()));
         json.put("whitelist", new JSONArray(whitelist.stream().sorted().toArray()));
         JSONArray list = new JSONArray();
         for (Rule r : rules) list.put(new JSONObject().put("id", r.id).put("package", r.packageName)
-                .put("label", r.label).put("viewId", r.viewId).put("enabled", r.enabled));
+                .put("label", r.label).put("viewId", r.viewId).put("enabled", r.enabled).put("textOnly", r.textOnly));
         return json.put("rules", list);
     }
 
@@ -37,11 +40,13 @@ public final class Config {
         JSONObject json = new JSONObject(input);
         if (!Integer.valueOf(1).equals(json.get("version"))) throw new IllegalArgumentException("不支持的规则文件版本");
         Config result = new Config();
+        result.manualExit = json.has("manualExit") && bool(json, "manualExit");
         result.biliPause = json.has("biliPause") && bool(json, "biliPause");
         result.privileged = json.has("privileged") && bool(json, "privileged");
         result.master = json.has("master") && bool(json, "master");
         result.builtin = bool(json, "builtin");
         result.logging = json.has("logging") && bool(json, "logging");
+        if (json.has("videoApps")) readPackages(json.getJSONArray("videoApps"), result.videoApps);
         readPackages(json.getJSONArray("enabledApps"), result.enabledApps);
         readPackages(json.getJSONArray("whitelist"), result.whitelist);
         JSONArray rules = json.getJSONArray("rules");
@@ -50,7 +55,7 @@ public final class Config {
         for (int i = 0; i < rules.length(); i++) {
             JSONObject item = rules.getJSONObject(i);
             Rule r = new Rule(string(item, "id"), string(item, "package"), string(item, "label"),
-                    string(item, "viewId"), bool(item, "enabled"));
+                    string(item, "viewId"), bool(item, "enabled"), item.has("textOnly") && bool(item, "textOnly"));
             if (!ids.add(r.id)) throw new IllegalArgumentException("规则 ID 重复");
             result.rules.add(r);
         }
@@ -62,7 +67,9 @@ public final class Config {
         Config config = fromJson(input);
         config.master = false;
         config.privileged = false;
+        config.manualExit = false;
         config.biliPause = false;
+        config.videoApps.clear();
         config.logging = false;
         return config;
     }
@@ -80,7 +87,7 @@ public final class Config {
     }
 
     // Android's JSON parser has no configurable nesting limit. Reject excessive nesting first.
-    private static void validateEnvelope(String input) {
+    public static void validateEnvelope(String input) {
         if (input == null || input.length() > 256 * 1024) throw new IllegalArgumentException("配置文件过大");
         int depth = 0;
         boolean quoted = false, escaped = false;

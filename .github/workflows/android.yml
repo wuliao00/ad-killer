@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_beta:
-        description: 'Upload the tested debug APK to the existing v0.3.0-beta.1 prerelease'
+        description: 'Upload the tested debug APK to the existing v0.4.0-beta.1 prerelease'
         type: boolean
         default: false
 permissions:
@@ -115,7 +115,7 @@ jobs:
           import json, os, pathlib, io, base64
           logs = list(pathlib.Path('.test-screenshots').glob('*.txt'))
           text = '\n'.join(p.name + '\n' + p.read_text(errors='replace') for p in logs)
-          ok = len(logs) == 5 and all('PASS: launcher/icon' in p.read_text() and 'FAIL:' not in p.read_text() for p in logs)
+          ok = len(logs) == 7 and all('PASS: launcher/icon' in p.read_text() and 'FAIL:' not in p.read_text() for p in logs)
           payload = {'name':'Emulator UI diagnostics', 'head_sha':os.environ['GITHUB_SHA'], 'status':'completed', 'conclusion':'success' if ok else 'failure', 'output':{'title':'Android 15 UI smoke results', 'summary':text[-45000:] or 'Emulator did not reach instrumentation; inspect setup step.'}}
           previews = {}
           try:
@@ -154,10 +154,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          tag=v0.3.0-beta.1
+          tag=v0.4.0-beta.1
           target=$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)
           test "$target" = "$GITHUB_SHA"
-          mv apk/app-debug.apk jingqi-0.3.0-beta.1-test.apk
-          sha256sum jingqi-0.3.0-beta.1-test.apk > SHA256SUMS.txt
+          mv apk/app-debug.apk jingqi-0.4.0-beta.1-test.apk
+          sha256sum jingqi-0.4.0-beta.1-test.apk > SHA256SUMS.txt
           zip -qr ui-screenshots-api35.zip ui-screenshots
-          gh release upload "$tag" jingqi-0.3.0-beta.1-test.apk SHA256SUMS.txt ui-screenshots-api35.zip --clobber
+          gh release upload "$tag" jingqi-0.4.0-beta.1-test.apk SHA256SUMS.txt ui-screenshots-api35.zip --clobber
