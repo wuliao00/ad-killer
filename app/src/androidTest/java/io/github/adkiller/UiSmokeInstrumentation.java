@@ -14,10 +14,11 @@ import java.io.FileOutputStream;
 import io.github.adkiller.ui.MainActivity;
 
 /** No external test framework. Real-device/emulator layout assertions with screenshots for human review. */
-public final class UiSmokeInstrumentation extends Instrumentation {
+public final class UiSmokeInstrumentation extends LearningCaptureInstrumentation {
     private String scenario;
     @Override public void onCreate(Bundle arguments) { super.onCreate(arguments); scenario = arguments.getString("scenario", "default"); start(); }
     @Override public void onStart() {
+        if("capture".equals(scenario)){super.onStart();return;}
         Bundle result = new Bundle();
         Activity activity = null;
         int outcome = Activity.RESULT_CANCELED;

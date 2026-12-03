@@ -1,4 +1,0 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <instrumentation android:name="io.github.adkiller.LearningCaptureInstrumentation"
-        android:targetPackage="io.github.adkiller" android:label="Emulator-only screenshot service checks" />
-</manifest>

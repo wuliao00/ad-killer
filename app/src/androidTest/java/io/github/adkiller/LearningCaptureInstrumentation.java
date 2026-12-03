@@ -17,9 +17,8 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
 /** Emulator-only real service/API handshake. Shell is test setup only; never shipped in main APK. */
-public final class LearningCaptureInstrumentation extends Instrumentation {
+public class LearningCaptureInstrumentation extends Instrumentation {
     private UiAutomation automation;
-    @Override public void onCreate(Bundle arguments){super.onCreate(arguments);start();}
     @Override public void onStart(){
         Bundle output=new Bundle();int code=Activity.RESULT_CANCELED;boolean configured=false;
         try {

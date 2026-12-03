@@ -869,7 +869,7 @@ public final class MainActivity extends Activity {
                 .setMessage("这会真实截取你所选应用的当前窗口，图片可能包含个人信息；系统安全窗口会拒绝。仅支持 Android 14+ 普通无障碍引擎，不会降级为整屏采集或借用 Shizuku 截屏。\n\n确认后立即暂停自动操作，请在 15 秒内切到已选且非白名单应用；只尝试一次。发现可编辑/密码控件、结构过大或窗口变化时拒绝采集，但不能保证识别所有自绘敏感内容，请只在无隐私页面使用。\n\n图片、候选与预览内触摸轨迹只在内存保留最多 60 秒，不写文件、不上传。返回工具页打开预览；切后台、失焦、锁屏、配置改变或超时会清除。点选只操作图片，保存的是默认禁用的精确文字/ID 规则；坐标仅供观察，不执行坐标点击。\n\n当前状态："+AdAccessibilityService.learningStatus())
                 .setNegativeButton("取消",null)
                 .setNeutralButton("打开已有预览",(d,w)->openLearningPreview())
-                .setPositiveButton("同意单次采集并暂停",(d,w)->{toast(AdAccessibilityService.armLearningCapture());render();}).show();
+                .setPositiveButton("同意单次采集并暂停",(d,w)->{store.setMaster(false);toast(AdAccessibilityService.armLearningCapture());render();}).show();
     }
     private void openLearningPreview() {
         if(!io.github.adkiller.learning.LearningBuffer.available()){toast("没有有效定格，请重新单次采集");return;}
@@ -903,7 +903,7 @@ public final class MainActivity extends Activity {
         toggleRow(body,"窗口切换日志","仅普通引擎、已选应用，总开关开启时记录包名/事件类型/时间，最多 100 条",local().getBoolean("windowLogging",false),v->local().edit().putBoolean("windowLogging",v).apply());
         action(body,"≡","查看窗口日志","没有页面文字或所有内容事件流","查看",()->message("窗口事件日志",local().getString("windowEvents","[]")));
         divider(body);
-        action(body,"×","清除工具数据","删除结构快照与窗口日志，不清除规则","清除",()->{AdAccessibilityService.clearLearningCapture();local().edit().remove("structureSnapshot").remove("windowEvents").remove("lastImportReport").apply();toast("已清除");});
+        action(body,"×","清除工具数据","清除定格、结构快照与窗口日志；保留规则","清除",()->{AdAccessibilityService.clearLearningCapture();local().edit().remove("structureSnapshot").remove("windowEvents").remove("lastImportReport").apply();toast("已清除");});
         marginAdd(body,text("网络调试服务、Cookie 上传、界面/事件信息悬浮窗、触摸轨迹与完整多语言尚未实现。外部调用仅支持安全暂停/打开管理页，不允许静默启用或执行动作。本版不增加联网权限或收集 GitHub Cookie，不用占位开关冒充能力。",13,MUTED,false),20);
         new AlertDialog.Builder(this).setTitle("工具").setView(dialogBody(body)).setPositiveButton("完成",null).show();
     }
