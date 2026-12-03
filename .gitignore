@@ -8,3 +8,6 @@ local.properties
 captures/
 
 .test-screenshots/
+
+# Generated compatibility evidence, not third-party subscription redistribution.
+gkd-compatibility-report.json

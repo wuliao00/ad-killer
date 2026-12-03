@@ -40,19 +40,19 @@ public final class Store {
     public void setMaster(boolean enabled) { Config c = load(); c.master = enabled; save(c); }
     public boolean consented() { return prefs.getBoolean("consent_v2", false); }
     public void consent() { prefs.edit().putBoolean("consent_v2", true).apply(); }
-    public int total() { return prefs.getInt("total", 0); }
+    public int total() { return prefs.getInt("confirmedTotal", 0); }
     public int today() {
-        return day().equals(prefs.getString("day", "")) ? prefs.getInt("today", 0) : 0;
+        return day().equals(prefs.getString("confirmedDay", "")) ? prefs.getInt("confirmedToday", 0) : 0;
     }
     private String day() { return new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new Date()); }
 
     public void record(String pkg, boolean success) {
         SharedPreferences.Editor edit = prefs.edit();
-        if (success) edit.putInt("total", total() + 1).putInt("today", today() + 1).putString("day", day());
+        if (success) edit.putInt("confirmedTotal", total() + 1).putInt("confirmedToday", today() + 1).putString("confirmedDay", day());
         if (load().logging) {
             JSONArray next = new JSONArray();
             try {
-                next.put(new JSONObject().put("time", System.currentTimeMillis()).put("package", pkg).put("success", success));
+                next.put(new JSONObject().put("time", System.currentTimeMillis()).put("package", pkg).put("success", success).put("verification", "two-absence-v1"));
                 JSONArray old = new JSONArray(prefs.getString("events", "[]"));
                 for (int i = 0; i < Math.min(99, old.length()); i++) next.put(old.get(i));
             } catch (Exception ignored) { /* A corrupt log is discarded, never acted upon. */ }
@@ -69,12 +69,12 @@ public final class Store {
             for (int i = 0; i < data.length(); i++) {
                 JSONObject e = data.getJSONObject(i);
                 lines.add(format.format(new Date(e.getLong("time"))) + "  ·  "
-                        + (e.getBoolean("success") ? "目标消失已确认" : "目标消失未确认") + "\n" + e.getString("package"));
+                        + (e.has("verification") ? (e.getBoolean("success") ? "目标消失已确认" : "目标消失未确认") : (e.getBoolean("success") ? "历史：请求已接受（未验证消失）" : "历史：请求未接受")) + "\n" + e.getString("package"));
             }
         } catch (Exception ignored) { /* Empty history if invalid. */ }
         return lines;
     }
 
-    public void clearHistory() { prefs.edit().remove("events").remove("total").remove("today").remove("day").apply(); }
+    public void clearHistory() { prefs.edit().remove("events").remove("total").remove("today").remove("day").remove("confirmedTotal").remove("confirmedToday").remove("confirmedDay").apply(); }
     public void reset() { prefs.edit().clear().apply(); }
 }

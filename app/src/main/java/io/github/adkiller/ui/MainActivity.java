@@ -538,7 +538,7 @@ public final class MainActivity extends Activity {
         divider(privacy);
         action(privacy, "≡", "查看操作记录", "不包含页面文字、图片或输入内容", "查看", this::historyDialog);
         divider(privacy);
-        action(privacy, "↺", "清除记录与统计", "关闭记录不会自动清除已有记录", "清除", () -> new AlertDialog.Builder(this)
+        action(privacy, "↺", "清除记录与统计", "关闭记录不会自动清除已有记录；新版确认计数不沿用历史请求数", "清除", () -> new AlertDialog.Builder(this)
                 .setTitle("清除本地记录与统计？").setMessage("不删除应用选择和规则，清除后无法恢复。")
                 .setNegativeButton("取消", null).setPositiveButton("清除", (d, w) -> { store.clearHistory(); toast("已清除"); render(); }).show());
         content.addView(privacy);

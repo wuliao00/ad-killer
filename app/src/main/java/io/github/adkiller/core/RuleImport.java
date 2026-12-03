@@ -3,7 +3,6 @@ package io.github.adkiller.core;
 import io.github.adkiller.data.Config;
 import org.json.*;
 import java.util.*;
-import java.util.regex.*;
 
 /** Deliberately small, fail-closed format adapter. Never evaluates a selector DSL or JavaScript. */
 public final class RuleImport {
@@ -24,13 +23,11 @@ public final class RuleImport {
         public Config nativeConfig;
         void skip(String reason) { skipped++; reasons.put(reason, reasons.containsKey(reason) ? reasons.get(reason)+1 : 1); if (issues.size() < 25) issues.add(reason); }
     }
-    private static final Pattern SELECTOR = Pattern.compile("\\[text=([\"'])([^\"'\\\\\\[\\]]{1,32})\\1\\]");
     private static final Set<String> LABELS = new HashSet<>(Arrays.asList("跳过", "跳过广告", "Skip", "Skip ad", "Skip Ad"));
     private RuleImport() {}
     public static Report parse(String input, Collection<String> installed) throws JSONException {
         Object parsed=Json5.parse(input);
         Report r = new Report();
-        String data = input.trim();
         if (parsed instanceof JSONArray) {
             r.format = "李跳跳 JSON（保守子集）";
             ltt((JSONArray)parsed, installed, r);
