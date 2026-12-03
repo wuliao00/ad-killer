@@ -13,7 +13,7 @@ class CompoundSelectorsTest {
     private val marker="[text='marker']";private val skip="[text='跳过广告']";private val missing="[text='missing']"
     private fun run(matches: List<String> = emptyList(), any: List<String> = emptyList(), exclude: List<String> = emptyList(),
                     excludeAll: List<String> = emptyList(), input: List<SnapshotSelectors.Node> = tree, ops: Int = 10000): Int =
-        SnapshotSelectors.matchRule(matches,any,exclude,excludeAll,input,ops,50000000)
+        SnapshotSelectors.matchRuleWithClock(matches,any,exclude,excludeAll,input,ops,50000000) { 0L }
 
     @Test fun allMatchesMustExistAndTheLastQuerySelectsTarget() {
         assertEquals(2,run(matches=listOf(marker,skip)))
@@ -53,6 +53,11 @@ class CompoundSelectorsTest {
             catch(incomplete:IllegalStateException){tested=true;break}
         }
         assertTrue(tested,"Expected a budget that completes positives but not the negative search")
+        var clock=0L
+        assertFailsWith<IllegalStateException>{
+            SnapshotSelectors.matchRuleWithClock(listOf(skip),emptyList(),listOf(missing),emptyList(),input,10000,1) { clock++ }
+        }
+        // Also exercise the real-clock public API; a nanosecond budget must fail closed.
         assertFailsWith<IllegalStateException>{SnapshotSelectors.matchRule(listOf(skip),emptyList(),listOf(missing),emptyList(),input,10000,1)}
     }
 }

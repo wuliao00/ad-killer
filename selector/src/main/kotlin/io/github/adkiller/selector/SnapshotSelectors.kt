@@ -35,12 +35,18 @@ object SnapshotSelectors {
     /** v2: shared tree/budget and first-query-target semantics. A missing exclusion must be PROVEN;
      * incomplete evaluation throws IllegalStateException and must never be treated as a miss. */
     @JvmStatic fun matchRule(matches: List<String>, anyMatches: List<String>, excludeMatches: List<String>,
-                             excludeAllMatches: List<String>, input: List<Node>, maxOperations: Int, timeoutNanos: Long): Int {
+                             excludeAllMatches: List<String>, input: List<Node>, maxOperations: Int, timeoutNanos: Long): Int =
+        matchRuleWithClock(matches, anyMatches, excludeMatches, excludeAllMatches, input, maxOperations, timeoutNanos, System::nanoTime)
+
+    /** Deterministic clock seam for JVM tests only; the Android entry point always uses System.nanoTime. */
+    internal fun matchRuleWithClock(matches: List<String>, anyMatches: List<String>, excludeMatches: List<String>,
+                                   excludeAllMatches: List<String>, input: List<Node>, maxOperations: Int,
+                                   timeoutNanos: Long, now: () -> Long): Int {
         val lists = listOf(matches, anyMatches, excludeMatches, excludeAllMatches)
         require(matches.isNotEmpty() || anyMatches.isNotEmpty()) { "No positive selector" }
         require(lists.sumOf { it.size } <= 16 && lists.sumOf { list -> list.sumOf { it.length } } <= 16384)
         require(lists.all { list -> list.all { it.length in 1..4096 } })
-        val evaluation = Evaluation(input, maxOperations, timeoutNanos)
+        val evaluation = Evaluation(input, maxOperations, timeoutNanos, now)
         var target: Ref? = null
         if (anyMatches.isNotEmpty()) {
             for (source in anyMatches) {
@@ -60,8 +66,9 @@ object SnapshotSelectors {
         return target?.index ?: -1
     }
 
-    private class Evaluation(input: List<Node>, private val maxOperations: Int, private val timeoutNanos: Long) {
-        private val started = System.nanoTime()
+    private class Evaluation(input: List<Node>, private val maxOperations: Int, private val timeoutNanos: Long,
+                             private val now: () -> Long = System::nanoTime) {
+        private val started = now()
         private var operations = 0
         private val nodes = input.toList()
         private val children = Array(nodes.size) { mutableListOf<Int>() }
@@ -94,7 +101,7 @@ object SnapshotSelectors {
                 }
             }
         }
-        private fun tick() { if (++operations > maxOperations || System.nanoTime() - started > timeoutNanos) throw Limit() }
+        private fun tick() { if (++operations > maxOperations || now() - started > timeoutNanos) throw Limit() }
         fun checkComplete() { tick() }
         private val adapter = object : NodeAdapter<Ref>() {
             override fun getAttr(target: Any, name: String): Any? {

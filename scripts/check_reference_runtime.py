@@ -22,4 +22,5 @@ assert 'return !reference && contextMatches' in (base / 'core/GkdSpec.java').rea
 assert 'SnapshotSelectors.matchRule' in engine and 'spec.excludeMatches,spec.excludeAllMatches' in engine
 assert 'fun matchRule(' in bridge and 'evaluation.checkComplete()' in bridge
 assert 'throw Limit()' in bridge
+assert 'input, maxOperations, timeoutNanos, System::nanoTime)' in bridge
 print('PASS: typed immutable bounded reference matching, complete sensitive-free trees and pre-action revalidation (source checks only)')
