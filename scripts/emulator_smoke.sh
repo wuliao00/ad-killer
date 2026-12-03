@@ -10,8 +10,12 @@ run_case() {
   grep -q 'PASS: launcher/icon' ".test-screenshots/$1.txt"
   ! grep -q 'FAIL:' ".test-screenshots/$1.txt"
 }
-trap 'adb shell settings put system font_scale 1.0; adb shell settings put global animator_duration_scale 1.0; adb shell wm size reset; adb shell wm density reset' EXIT
+trap 'adb shell settings put system font_scale 1.0; adb shell settings put global animator_duration_scale 1.0; adb shell settings put global window_animation_scale 1.0; adb shell settings put global transition_animation_scale 1.0; adb shell wm size reset; adb shell wm density reset' EXIT
 adb shell settings put system font_scale 1.0
+# Screenshot API handshake needs a settled fixture, not an activity-transition race.
+# Moving geometry must still fail closed in production. The seven UI cases below retain animations.
+adb shell settings put global window_animation_scale 0
+adb shell settings put global transition_animation_scale 0
 adb shell am instrument -w -e scenario capture io.github.adkiller.test/io.github.adkiller.UiSmokeInstrumentation | tee .test-screenshots/learning-capture.txt
 if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 34 ]; then
   grep -q 'PASS: real window screenshot' .test-screenshots/learning-capture.txt
@@ -19,6 +23,8 @@ else
   grep -q 'PASS: legacy ordinary service connects' .test-screenshots/learning-capture.txt
 fi
 ! grep -q 'FAIL:' .test-screenshots/learning-capture.txt
+adb shell settings put global window_animation_scale 1.0
+adb shell settings put global transition_animation_scale 1.0
 adb shell am instrument -w -e scenario cascade io.github.adkiller.test/io.github.adkiller.UiSmokeInstrumentation | tee .test-screenshots/cascade.txt
 grep -q 'PASS: bounded cascade' .test-screenshots/cascade.txt
 ! grep -q 'FAIL:' .test-screenshots/cascade.txt

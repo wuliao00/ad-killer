@@ -91,6 +91,9 @@ public final class LearningCapture implements LearningController {
     private void begin(String pkg,long token) {
         if(token!=generation)return;
         if(!listening() || !valid(store.load(),pkg)){fail(token,"授权、屏幕或配置变化，未采集");return;}
+        // Content events are deliberately unsubscribed. Do not compare a cached pre-layout tree
+        // with a later fresh tree; each side of the screenshot boundary must be freshly queried.
+        service.clearCache();
         AccessibilityNodeInfo root=service.getRootInActiveWindow();
         if(root==null){fail(token,"当前窗口不可读取，未采集");return;}
         final int windowId;
@@ -116,6 +119,7 @@ public final class LearningCapture implements LearningController {
         boolean published=false;
         try {
             if(token!=generation || !listening() || !valid(store.load(),pkg))return;
+            service.clearCache();
             AccessibilityNodeInfo current=service.getRootInActiveWindow();
             if(current==null){outcome="当前窗口已不可读取，截图未保留";return;}
             try {

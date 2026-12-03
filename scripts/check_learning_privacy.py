@@ -11,6 +11,7 @@ for path in components:
     for forbidden in ('FileOutputStream', 'MediaStore', 'openOutputStream', 'getContentResolver', '.compress(',
                       'ClipboardManager', 'Socket(', 'HttpURLConnection', 'Base64'):
         assert forbidden not in source, f'Unexpected image/data sink {forbidden}: {path}'
+assert capture.count('service.clearCache()') == 2, 'Fresh tree required on each side of screenshot boundary'
 assert '.takeScreenshotOfWindow(' in capture
 assert '.takeScreenshot(' not in capture, 'No whole-display fallback'
 assert 'Build.VERSION.SDK_INT<34' in capture
