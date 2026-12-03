@@ -8,6 +8,9 @@ root = ET.parse('app/src/main/AndroidManifest.xml').getroot()
 app = root.find('application')
 assert app.get(A + 'icon') == '@mipmap/ic_launcher'
 assert app.get(A + 'roundIcon') == '@mipmap/ic_launcher_round'
+tile = next(s for s in app.findall('service') if s.get(A + 'name') == '.service.PauseTileService')
+assert tile.get(A + 'icon') == '@drawable/ic_shield'
+assert tile.get(A + 'roundIcon') is None
 for name in ('ic_launcher', 'ic_launcher_round'):
     assert ET.parse(f'app/src/main/res/mipmap-anydpi/{name}.xml').getroot().tag == 'vector'
     assert ET.parse(f'app/src/main/res/mipmap-anydpi-v26/{name}.xml').getroot().tag == 'adaptive-icon'
