@@ -30,12 +30,28 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           json_jar=$(find "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1/org.json/json/20240303" -name '*.jar' -print -quit)
           gh api repos/Lin-arm/GKD_subscription/git/blobs/0ae7acf66f56a05b35c372fd338c10b603a32375 --jq .content | base64 -d > /tmp/gkd-667-v652.json5
           echo '4b4b507ab9c8bbbb0dd6f9852a48b0df22cbe9859001be26fa829a5105ee5cca  /tmp/gkd-667-v652.json5' | sha256sum -c
           GKD_FIXTURE_JSON5=/tmp/gkd-667-v652.json5 JSON_JAR="$json_jar" ./scripts/check_core.sh | tee core-checks.log
           echo "::notice title=Core safety assertions::$(tail -1 core-checks.log)"
           cat core-checks.log >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gkd-compatibility-evidence
+          path: gkd-compatibility-report.json
+      - name: Report compatibility evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          report=json.loads(pathlib.Path('gkd-compatibility-report.json').read_text())
+          payload={'name':'GKD compatibility evidence','head_sha':os.environ['GITHUB_SHA'],'status':'completed','conclusion':'success','output':{'title':'Pinned 667 v652 data compatibility, not real-device ad coverage','summary':'```json\n'+json.dumps(report,ensure_ascii=False,indent=2)+'\n```'}}
+          pathlib.Path('/tmp/compatibility-check.json').write_text(json.dumps(payload))
+          PY
+          gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" --input /tmp/compatibility-check.json
       - name: Verify merged manifest privacy invariants
         run: |
           python3 scripts/check_manifest.py
@@ -154,6 +170,10 @@ jobs:
         with:
           name: ui-screenshots-api35
           path: ui-screenshots
+      - uses: actions/download-artifact@v4
+        with:
+          name: gkd-compatibility-evidence
+          path: compatibility
       - name: Upload verified test APK to the prerelease
         env:
           GH_TOKEN: ${{ github.token }}
@@ -165,4 +185,4 @@ jobs:
           mv apk/app-debug.apk jingqi-0.5.0-beta.1-test.apk
           sha256sum jingqi-0.5.0-beta.1-test.apk > SHA256SUMS.txt
           zip -qr ui-screenshots-api35.zip ui-screenshots
-          gh release upload "$tag" jingqi-0.5.0-beta.1-test.apk SHA256SUMS.txt ui-screenshots-api35.zip --clobber
+          gh release upload "$tag" jingqi-0.5.0-beta.1-test.apk SHA256SUMS.txt ui-screenshots-api35.zip compatibility/gkd-compatibility-report.json --clobber
