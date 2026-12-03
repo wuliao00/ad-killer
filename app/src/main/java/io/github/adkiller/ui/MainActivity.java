@@ -566,7 +566,8 @@ public final class MainActivity extends Activity {
         divider(about);
         action(about, "×", "停用并重置", "暂停操作，清除规则、记录与授权同意", "重置", this::resetDialog);
         content.addView(about);
-        footnote("净启 0.5.0-beta.1 · 原生 Android / 本地优先\n未复制李跳跳或 GKD 的代码与规则，不是其官方或衍生发行版。");
+        action(about,"i","开源许可","GPL-3.0 / GKD 参考编译器 / Shizuku / RE2/J / Kotlin","查看",this::licensesDialog);
+        footnote("净启 "+io.github.adkiller.BuildConfig.VERSION_NAME+" · 原生 Android / 本地优先\nGPL-3.0；包含获授权的 GKD 参考编译器改作，不是 GKD 或李跳跳的官方发行版，不打包第三方订阅。");
     }
 
     private String shizukuStatus() {
@@ -850,6 +851,19 @@ public final class MainActivity extends Activity {
                 }).show();
     }
 
+    private void licensesDialog() {
+        String[] titles={"项目 / GKD · GPL-3.0","Shizuku API · MIT","RE2/J · BSD-3-Clause","Kotlin · Apache-2.0","Gradle · Apache-2.0（构建工具）"};
+        String[] files={"GKD-GPL-3.0.txt","Shizuku-API-MIT.txt","RE2J-LICENSE.txt","Kotlin-Apache-2.0.txt","Gradle-Apache-2.0.txt"};
+        new AlertDialog.Builder(this).setTitle("开源许可 · 完整文本随包提供")
+                .setItems(titles,(d,w)->worker.execute(()->{
+                    try(InputStream in=getAssets().open(files[w]);ByteArrayOutputStream out=new ByteArrayOutputStream()){
+                        byte[] bytes=new byte[4096];int n;while((n=in.read(bytes))!=-1){if(out.size()+n>65536)throw new java.io.IOException();out.write(bytes,0,n);}
+                        String license=new String(out.toByteArray(),StandardCharsets.UTF_8);
+                        postUi(()->message(titles[w],license));
+                    }catch(java.io.IOException missing){postUi(()->toast("许可资源读取失败"));}
+                })).setNegativeButton("关闭",null).show();
+    }
+
     private void learningDialog() {
         new AlertDialog.Builder(this).setTitle("单次定格截图学习 · Android 14+")
                 .setMessage("这会真实截取你所选应用的当前窗口，图片可能包含个人信息；系统安全窗口会拒绝。仅支持 Android 14+ 普通无障碍引擎，不会降级为整屏采集或借用 Shizuku 截屏。\n\n确认后立即暂停自动操作，请在 15 秒内切到已选且非白名单应用；只尝试一次。发现可编辑/密码控件、结构过大或窗口变化时拒绝采集，但不能保证识别所有自绘敏感内容，请只在无隐私页面使用。\n\n图片、候选与预览内触摸轨迹只在内存保留最多 60 秒，不写文件、不上传。返回工具页打开预览；切后台、失焦、锁屏、配置改变或超时会清除。点选只操作图片，保存的是默认禁用的精确文字/ID 规则；坐标仅供观察，不执行坐标点击。\n\n当前状态："+AdAccessibilityService.learningStatus())
@@ -876,7 +890,7 @@ public final class MainActivity extends Activity {
         divider(body);
         action(body,"i","诊断","只显示本机权限与计数，不上传","查看",()->{
             Config c=store.load();
-            message("本地诊断","净启 0.5.0-beta.1\nAndroid API "+Build.VERSION.SDK_INT+"\n无障碍："+accessibilityEnabled()+"\nShizuku："+shizukuStatus()+"\n总开关："+c.master+"\n特权引擎："+c.privileged+"\n已选应用："+c.enabledApps.size()+" / 白名单："+c.whitelist.size()+"\n规则："+c.rules.size()+" / 视频应用："+c.videoApps.size()+"\n通知允许："+getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()+"\n\n没有真机耗电测量，不推断保活成功。");
+            message("本地诊断","净启 "+io.github.adkiller.BuildConfig.VERSION_NAME+"\nAndroid API "+Build.VERSION.SDK_INT+"\n无障碍："+accessibilityEnabled()+"\nShizuku："+shizukuStatus()+"\n总开关："+c.master+"\n特权引擎："+c.privileged+"\n已选应用："+c.enabledApps.size()+" / 白名单："+c.whitelist.size()+"\n规则："+c.rules.size()+" / 视频应用："+c.videoApps.size()+"\n通知允许："+getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()+"\n\n没有真机耗电测量，不推断保活成功。");
         });
         divider(body);
         action(body,"≡","采集一次结构快照","仅普通无障碍引擎；15 秒内切到已选应用。无截图、文字或输入内容","采集",()->{

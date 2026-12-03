@@ -133,6 +133,7 @@ public final class LearningCapture {
             }
             outcome="最近一次定格已完成（预览限 60 秒）；未点击任何控件";
         }catch(RuntimeException unsafe){outcome="截图校验未通过，未保留";}
+        catch(OutOfMemoryError exhausted){outcome="截图超出可用内存，未保留";}
         finally {
             if(copy!=null)copy.recycle();if(wrapped!=null)wrapped.recycle();buffer.close();
             synchronized(this){

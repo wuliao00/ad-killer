@@ -8,10 +8,11 @@ android {
         minSdk = 26
         targetSdk = 35
         testInstrumentationRunner = "io.github.adkiller.UiSmokeInstrumentation"
-        versionCode = 5
-        versionName = "0.5.0-beta.1"
+        versionCode = 6
+        versionName = "0.6.0-dev.1"
     }
-    buildFeatures { aidl = true }
+    buildFeatures { aidl = true; buildConfig = true }
+    sourceSets.getByName("main").assets.srcDir(rootProject.file("licenses"))
     signingConfigs {
         create("formal") {
             val path = System.getenv("ANDROID_KEYSTORE_PATH")
