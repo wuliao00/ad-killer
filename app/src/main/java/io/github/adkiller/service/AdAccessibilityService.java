@@ -44,12 +44,12 @@ public final class AdAccessibilityService extends AccessibilityService {
             }
             lastWindowPackage = pkg;
             if (snapshotDeadline == 0 || android.os.SystemClock.elapsedRealtime() > snapshotDeadline) { snapshotDeadline=0; return; }
-            snapshotDeadline=0;
             AccessibilityNodeInfo root=getRootInActiveWindow();
             if(root==null) return;
             java.util.ArrayDeque<AccessibilityNodeInfo> nodes=new java.util.ArrayDeque<>();
             try {
                 if(root.getPackageName()==null || !pkg.contentEquals(root.getPackageName())) return;
+                snapshotDeadline=0;
                 android.graphics.Rect window=new android.graphics.Rect(); root.getBoundsInScreen(window);
                 int count=0;nodes.add(AccessibilityNodeInfo.obtain(root));
                 while(!nodes.isEmpty() && count<150) {

@@ -56,6 +56,25 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                     screenshot.compress(Bitmap.CompressFormat.PNG, 100, out);
                 } finally { screenshot.recycle(); }
             }
+            String[] methods = {"residencyDialog", "appearanceDialog", "toolsDialog", "videoDialog"};
+            for (String method : methods) {
+                runOnMainSync(() -> {
+                    try {
+                        java.lang.reflect.Method open = MainActivity.class.getDeclaredMethod(method);
+                        open.setAccessible(true); open.invoke(shown);
+                    } catch (ReflectiveOperationException error) { throw new AssertionError(error); }
+                });
+                waitForIdleSync(); Thread.sleep(280);
+                AccessibilitySnapshot.assertDialog(getUiAutomation());
+                Bitmap screenshot = getUiAutomation().takeScreenshot();
+                check(screenshot != null, "Dialog screenshot unavailable");
+                File folder = getTargetContext().getExternalFilesDir("screenshots");
+                try (FileOutputStream out = new FileOutputStream(new File(folder, scenario + "-" + method + ".png"))) {
+                    screenshot.compress(Bitmap.CompressFormat.PNG, 100, out);
+                } finally { screenshot.recycle(); }
+                check(getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK), "Cannot dismiss dialog");
+                waitForIdleSync(); Thread.sleep(180);
+            }
             result.putString("stream", "PASS: launcher/icon + four pages, insets, 48dp targets, content width, default and large-font scenarios\n");
             outcome = Activity.RESULT_OK;
         } catch (Throwable error) {
@@ -85,6 +104,14 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             View child = parent.getChildAt(i);
             check(child.getWidth() <= maxWidth + 1, "Oversized child: " + child.getClass().getSimpleName());
             if (child instanceof ViewGroup) checkDescendants((ViewGroup) child, maxWidth);
+        }
+    }
+    private static final class AccessibilitySnapshot {
+        static void assertDialog(android.app.UiAutomation automation) {
+            android.view.accessibility.AccessibilityNodeInfo root = automation.getRootInActiveWindow();
+            check(root != null, "No dialog window");
+            try { check(root.getChildCount() > 0, "Empty dialog window"); }
+            finally { root.recycle(); }
         }
     }
     private static void check(boolean value, String message) { if (!value) throw new AssertionError(message); }

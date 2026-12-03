@@ -1,6 +1,6 @@
 # 第三方组件说明
 
-本项目的业务逻辑、界面与规则为独立实现；开源调研和适配范围见 [docs/OPEN_SOURCE_RESEARCH.md](docs/OPEN_SOURCE_RESEARCH.md)。没有使用李跳跳、GKD 等产品的代码、名称标识或规则订阅。
+本项目的业务逻辑、界面与规则为独立实现；开源调研和适配范围见 [docs/OPEN_SOURCE_RESEARCH.md](docs/OPEN_SOURCE_RESEARCH.md)。没有打包李跳跳、GKD 等产品的实现、标识或规则订阅；本项目的导入适配器仅依据公开格式事实独立实现保守子集，用户导入文件的许可由其来源决定。格式调研与不支持范围见 [0.4 功能范围](docs/FEATURES_0_4.md)。
 
 ## 运行时依赖
 

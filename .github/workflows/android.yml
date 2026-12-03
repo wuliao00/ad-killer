@@ -120,12 +120,12 @@ jobs:
           previews = {}
           try:
               from PIL import Image
-              for name in ['default-page-0.png', 'compact-large-page-0.png']:
+              for name in ['default-residencyDialog.png', 'default-videoDialog.png', 'dark-page-3.png', 'compact-large-page-2.png']:
                   files = list(pathlib.Path('.test-screenshots').rglob(name))
                   if files:
                       image = Image.open(files[0]).convert('RGB')
-                      image.thumbnail((320, 720))
-                      data = io.BytesIO(); image.save(data, 'JPEG', quality=52, optimize=True)
+                      image.thumbnail((240, 640))
+                      data = io.BytesIO(); image.save(data, 'JPEG', quality=42, optimize=True)
                       previews[name] = base64.b64encode(data.getvalue()).decode()
               text_data = json.dumps(previews)
               if len(text_data) < 60000: payload['output']['text'] = text_data
