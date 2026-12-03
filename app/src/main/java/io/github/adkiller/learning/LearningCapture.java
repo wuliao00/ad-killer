@@ -96,7 +96,7 @@ public final class LearningCapture {
         final int windowId;
         final LearningFrame frame;
         try {
-            windowId=root.getWindowId();frame=readFrame(root,pkg,revision);
+            windowId=root.getWindowId();frame=readFrame(root,pkg,revision,()->token==generation && listening());
         }catch(RuntimeException unsafe){fail(token,"窗口含输入/密码、结构不完整或过大，未采集");return;}
         finally {root.recycle();}
         if(token!=generation || !listening())return;
@@ -119,7 +119,7 @@ public final class LearningCapture {
             AccessibilityNodeInfo current=service.getRootInActiveWindow();
             if(current==null)return;
             try {
-                if(current.getWindowId()!=windowId || !sameFrame(frame,readFrame(current,pkg,revision)))return;
+                if(current.getWindowId()!=windowId || !sameFrame(frame,readFrame(current,pkg,revision,()->token==generation && listening())))return;
             }finally {current.recycle();}
             if(buffer.getWidth()!=frame.width || buffer.getHeight()!=frame.height
                     || (long)buffer.getWidth()*buffer.getHeight()>8000000L) {
@@ -145,7 +145,7 @@ public final class LearningCapture {
             });
         }
     }
-    private static LearningFrame readFrame(AccessibilityNodeInfo root,String pkg,long revision) {
+    private static LearningFrame readFrame(AccessibilityNodeInfo root,String pkg,long revision,java.util.function.BooleanSupplier current) {
         Rect window=new Rect();root.getBoundsInScreen(window);
         if(window.width()<1 || window.height()<1 || (long)window.width()*window.height()>8000000L)throw new IllegalArgumentException();
         List<LearningFrame.Target> targets=new ArrayList<>();
@@ -153,7 +153,7 @@ public final class LearningCapture {
         int visited=0;
         try {
             while(!queue.isEmpty()) {
-                if(++visited>LearningFrame.MAX_NODES)throw new IllegalArgumentException();
+                if(!current.getAsBoolean() || ++visited>LearningFrame.MAX_NODES)throw new IllegalArgumentException();
                 AccessibilityNodeInfo node=queue.removeFirst();
                 try {
                     if(!node.isVisibleToUser())continue;
@@ -177,6 +177,7 @@ public final class LearningCapture {
                     int count=node.getChildCount();
                     if(count>LearningFrame.MAX_NODES || queue.size()+count>LearningFrame.MAX_NODES)throw new IllegalArgumentException();
                     for(int i=0;i<count;i++){
+                        if(!current.getAsBoolean())throw new IllegalArgumentException();
                         AccessibilityNodeInfo child=node.getChild(i);
                         if(child==null)throw new IllegalArgumentException();
                         queue.addLast(child);
