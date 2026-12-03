@@ -37,7 +37,9 @@ public final class AdAccessibilityService extends AccessibilityService {
     }
     public static String learningStatus() {
         AdAccessibilityService s=instance;
-        return s==null || s.learning==null ? "普通无障碍服务未运行" : s.learning.status();
+        if(s==null || !s.alive)return "普通无障碍服务未运行";
+        if(android.os.Build.VERSION.SDK_INT<34)return "当前系统不支持窗口级截图学习（需 Android 14+）";
+        return s.learning==null ? "截图学习尚未初始化" : s.learning.status();
     }
     public static void clearLearningCapture() {
         AdAccessibilityService s=instance;

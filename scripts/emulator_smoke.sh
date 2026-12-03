@@ -13,7 +13,11 @@ run_case() {
 trap 'adb shell settings put system font_scale 1.0; adb shell settings put global animator_duration_scale 1.0; adb shell wm size reset; adb shell wm density reset' EXIT
 adb shell settings put system font_scale 1.0
 adb shell am instrument -w -e scenario capture io.github.adkiller.test/io.github.adkiller.UiSmokeInstrumentation | tee .test-screenshots/learning-capture.txt
-grep -q 'PASS: real window screenshot' .test-screenshots/learning-capture.txt
+if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 34 ]; then
+  grep -q 'PASS: real window screenshot' .test-screenshots/learning-capture.txt
+else
+  grep -q 'PASS: legacy ordinary service connects' .test-screenshots/learning-capture.txt
+fi
 ! grep -q 'FAIL:' .test-screenshots/learning-capture.txt
 run_case default
 run_case dark

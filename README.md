@@ -122,7 +122,7 @@ Android Studio 打开仓库即可，Windows 使用 `gradlew.bat`。依赖来自 
 - [Actions 构建记录](https://github.com/wuliao00/ad-killer/actions)
 - [Release 页面](https://github.com/wuliao00/ad-killer/releases)
 
-Actions 在分支 push 时执行单元测试、Lint、APK 构建和源/合并清单隐私检查，以及 Android 14/15 模拟器 UI 几何/图标检查。截图覆盖默认、深色、深色动态配色、大字体、320dp 窄屏大字体、关闭动画、平板七种配置的四个页面与七个功能对话框（每个 API 77 张，共 154 张）；结果与截图产物见对应提交的 Actions。旧的固定 v0.5 Debug 上传任务已移除，不会把包含 GPL 新源码的构建覆盖到历史版本。正式发布使用独立的受门禁工作流，见[正式发布流程](docs/FORMAL_RELEASE.md)。
+Actions 在分支 push 时执行单元测试、Lint、APK 构建和源/合并清单隐私检查，以及 Android 8/14/15 模拟器 UI 几何/图标检查。截图覆盖默认、深色、深色动态配色、大字体、320dp 窄屏大字体、关闭动画、平板七种配置的四个页面与七个功能对话框（每个 API 77 张，共 231 张）；结果与截图产物见对应提交的 Actions。旧的固定 v0.5 Debug 上传任务已移除，不会把包含 GPL 新源码的构建覆盖到历史版本。正式发布使用独立的受门禁工作流，见[正式发布流程](docs/FORMAL_RELEASE.md)。
 
 **Beta 分发采用 Debug 签名并明确命名为 `test.apk`，不是正式生产签名。** CI 的调试密钥可能随 runner 改变，后续构建可能不能直接覆盖安装；请先导出本地规则，必要时卸载重装。仓库和 Release 不包含签名私钥。正式稳定发行前应建立长期保管的 Release 签名与真机验证流程。
 

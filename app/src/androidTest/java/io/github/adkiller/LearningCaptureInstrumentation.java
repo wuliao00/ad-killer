@@ -24,17 +24,24 @@ public class LearningCaptureInstrumentation extends Instrumentation {
         try {
             automation=getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
             check("1".equals(shell("getprop ro.kernel.qemu").trim()),"Refusing to alter accessibility settings on a non-emulator device");
-            check(android.os.Build.VERSION.SDK_INT>=34,"Window learning test requires API 34+");
             Store store=new Store(getTargetContext());Config c=new Config();c.enabledApps.add("io.github.adkiller.fixture");store.save(c);store.consent();
             configured=true;
             shell("settings put secure enabled_accessibility_services io.github.adkiller/io.github.adkiller.service.AdAccessibilityService");
             shell("settings put secure accessibility_enabled 1");
             waitUntil(()->!AdAccessibilityService.learningStatus().contains("未运行"),10000,"Accessibility service did not connect");
-            runCapture(false,false,true);
-            runCapture(true,false,false);
-            runCapture(false,true,false);
+            if(android.os.Build.VERSION.SDK_INT>=34){
+                runCapture(false,false,true);
+                runCapture(true,false,false);
+                runCapture(false,true,false);
+            }else{
+                String[] reason={null};runOnMainSync(()->reason[0]=AdAccessibilityService.armLearningCapture());
+                check(reason[0]!=null && reason[0].contains("Android 14+"),"Legacy system did not reject window capture");
+                check(!LearningBuffer.available(),"Legacy system silently fell back to screenshot capture");
+            }
             check(!store.load().master && store.load().rules.isEmpty(),"Screenshot handshake clicked, enabled or saved a rule");
-            output.putString("stream","PASS: real window screenshot service/API handshake, editable and secure-window rejection; no image exported\n");
+            output.putString("stream",android.os.Build.VERSION.SDK_INT>=34
+                    ?"PASS: real window screenshot service/API handshake, editable and secure-window rejection; no image exported\n"
+                    :"PASS: legacy ordinary service connects; window screenshot learning refused without fallback\n");
             code=Activity.RESULT_OK;
         }catch(Throwable failure){
             output.putString("stream","FAIL: "+failure+"; status="+AdAccessibilityService.learningStatus()+"\n");
