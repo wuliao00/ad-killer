@@ -19,6 +19,9 @@ else
   grep -q 'PASS: legacy ordinary service connects' .test-screenshots/learning-capture.txt
 fi
 ! grep -q 'FAIL:' .test-screenshots/learning-capture.txt
+adb shell am instrument -w -e scenario cascade io.github.adkiller.test/io.github.adkiller.UiSmokeInstrumentation | tee .test-screenshots/cascade.txt
+grep -q 'PASS: bounded cascade' .test-screenshots/cascade.txt
+! grep -q 'FAIL:' .test-screenshots/cascade.txt
 run_case default
 run_case dark
 run_case dark-dynamic

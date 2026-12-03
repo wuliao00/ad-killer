@@ -893,6 +893,9 @@ public final class MainActivity extends Activity {
             message("本地诊断","净启 "+io.github.adkiller.BuildConfig.VERSION_NAME+"\nAndroid API "+Build.VERSION.SDK_INT+"\n无障碍："+accessibilityEnabled()+"\nShizuku："+shizukuStatus()+"\n总开关："+c.master+"\n特权引擎："+c.privileged+"\n已选应用："+c.enabledApps.size()+" / 白名单："+c.whitelist.size()+"\n规则："+c.rules.size()+" / 视频应用："+c.videoApps.size()+"\n通知允许："+getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()+"\n\n没有真机耗电测量，不推断保活成功。");
         });
         divider(body);
+        action(body,"i","低功耗扫描统计","匿名、仅内存 256 次；CPU / 墙钟 P50/P95，不是电池耗电测量","查看",()->message("扫描统计", "按最后到达的层级分组，耗时包括该次前置扫描，不是单层推理耗时。重启服务会清空。\n\n普通引擎\n"+AdAccessibilityService.performanceReport()+"\n\nShizuku 引擎\n"+io.github.adkiller.service.EngineHostService.performanceReport()));
+        action(body,"×","清除扫描统计","不影响规则与权限","清除",()->{AdAccessibilityService.clearPerformance();io.github.adkiller.service.EngineHostService.clearPerformance();toast("已清除扫描统计");});
+        divider(body);
         action(body,"≡","采集一次结构快照","仅普通无障碍引擎；15 秒内切到已选应用。无截图、文字或输入内容","采集",()->{
             new AlertDialog.Builder(this).setTitle("采集结构快照？").setMessage("只保存包名、节点数与窗口尺寸，不读取/保存页面文字、图片或输入。仅本机最近一份；不会自动共享。确认后请在 15 秒内切到已选、非白名单应用，总开关需开启。特权模式暂不支持。")
                     .setNegativeButton("取消",null).setPositiveButton("准备采集",(d,w)->toast(AdAccessibilityService.armSnapshot()?"请在 15 秒内切换目标应用":"普通引擎未运行，未采集")).show();

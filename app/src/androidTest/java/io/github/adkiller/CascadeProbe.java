@@ -1,0 +1,92 @@
+package io.github.adkiller;
+
+import android.app.Instrumentation;
+import android.app.UiAutomation;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.SystemClock;
+import android.view.accessibility.AccessibilityNodeInfo;
+import io.github.adkiller.core.*;
+import io.github.adkiller.data.Config;
+import io.github.adkiller.service.NodeEngine;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/** Synthetic event storm against a real fixture tree. Not real-ad or battery acceptance. */
+final class CascadeProbe {
+    private static final String PKG="io.github.adkiller.fixture",ACTIVITY=PKG+".FixtureActivity";
+    static void run(Instrumentation test) throws Exception {
+        UiAutomation automation=test.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
+        android.accessibilityservice.AccessibilityServiceInfo info=automation.getServiceInfo();
+        info.flags=android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+                |android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+        automation.setServiceInfo(info);
+        test.getTargetContext().startActivity(new Intent().setComponent(new ComponentName(PKG,ACTIVITY))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        int window=-1;
+        for(int tries=0;tries<50;tries++){
+            AccessibilityNodeInfo root=automation.getRootInActiveWindow();
+            try{if(root!=null && PKG.contentEquals(root.getPackageName())){window=root.getWindowId();break;}}
+            finally{if(root!=null)root.recycle();}
+            SystemClock.sleep(100);
+        }
+        check(window>=0,"Fixture did not become active");
+        final int id=window;
+        Config config=new Config();config.master=true;config.builtin=false;config.enabledApps.add(PKG);
+        PerformanceWindow stats=new PerformanceWindow();AtomicInteger attempts=new AtomicInteger();
+        HandlerThread thread=new HandlerThread("cascade-test");thread.start();Handler handler=new Handler(thread.getLooper());
+        NodeEngine engine=new NodeEngine(handler,new NodeEngine.Environment(){
+            public Config config(){return config;}
+            public boolean consented(){return true;}
+            public boolean locked(){return false;}
+            public AccessibilityNodeInfo root(){return automation.getRootInActiveWindow();}
+            public boolean mayClick(String pkg,Config candidate){return config.master && PKG.equals(pkg);}
+            public void onAttempt(String pkg,boolean success){attempts.incrementAndGet();}
+            public void windowEvents(){}
+            public long versionCode(String pkg){return 1;}
+            public void performance(long cpu,long wall,int tier,int nodes,int queries,long events,long rejected,boolean memoHit){
+                stats.record(cpu,wall,tier,nodes,queries,events,rejected,memoHit);
+            }
+        });
+        try{
+            on(handler,()->{engine.reset();engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0);
+                for(int i=0;i<100;i++){engine.event(2048,PKG,ACTIVITY,id,0);engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0);}});
+            SystemClock.sleep(2400);on(handler,()->{});
+            check(stats.json().getInt("samples")==3,"No-hit schedule was not exactly three passes: "+stats.json());
+            on(handler,()->engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0));SystemClock.sleep(650);
+            check(stats.json().getInt("samples")==3,"Duplicate event restarted exhausted window");
+            check(attempts.get()==0,"Disabled rules caused an action");assertClicks(automation,0);
+            on(handler,()->{config.rules.add(new Rule("fixture",PKG,"跳过广告",PKG+":id/skip",true,true));
+                config.localRevision++;engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0);});
+            SystemClock.sleep(2400);on(handler,()->{});
+            check(stats.json().getInt("samples")==1,"Hit did not short-circuit remaining passes");
+            check(stats.json().getLong("queries")>=1,"Indexed node query did not execute");
+            check(attempts.get()==1,"Action outcome was not reported exactly once");assertClicks(automation,1);
+            on(handler,()->{for(int i=0;i<100;i++)engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0);});
+            SystemClock.sleep(650);check(stats.json().getInt("samples")==1,"Attempted session rearmed");assertClicks(automation,1);
+            on(handler,()->{config.master=false;engine.reset();engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0);});
+            SystemClock.sleep(650);check(stats.json().getInt("samples")==1,"Paused engine scanned");assertClicks(automation,1);
+        }finally{
+            on(handler,engine::reset);thread.quitSafely();thread.join(3000);
+        }
+    }
+    private static void assertClicks(UiAutomation automation,int count){
+        AccessibilityNodeInfo root=automation.getRootInActiveWindow();check(root!=null,"Fixture root missing");
+        try{
+            List<AccessibilityNodeInfo> nodes=root.findAccessibilityNodeInfosByViewId(PKG+":id/click_count");
+            try{check(nodes.size()==1 && ("fixture-click-count:"+count).contentEquals(nodes.get(0).getText()),"Unexpected fixture click count");}
+            finally{for(AccessibilityNodeInfo node:nodes)node.recycle();}
+        }finally{root.recycle();}
+    }
+    private static void on(Handler handler,Runnable work) throws Exception {
+        CountDownLatch done=new CountDownLatch(1);Throwable[] failure={null};
+        handler.post(()->{try{work.run();}catch(Throwable error){failure[0]=error;}finally{done.countDown();}});
+        check(done.await(10,TimeUnit.SECONDS),"Engine thread timed out");
+        if(failure[0]!=null)throw new AssertionError(failure[0]);
+    }
+    private static void check(boolean value,String message){if(!value)throw new AssertionError(message);}
+}

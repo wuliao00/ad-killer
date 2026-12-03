@@ -26,6 +26,9 @@ import rikka.shizuku.Shizuku;
 /** User-visible foreground lifetime; no wake locks, boot receiver, alarms or background restart loops. */
 public final class EngineHostService extends Service {
     private static volatile EngineHostService instance;
+    private static final io.github.adkiller.core.PerformanceWindow performance=new io.github.adkiller.core.PerformanceWindow();
+    public static String performanceReport(){try{return performance.json().toString(2);}catch(org.json.JSONException invalid){return "诊断不可用";}}
+    public static void clearPerformance(){performance.clear();}
     public static void requestBack() {
         EngineHostService host = instance;
         if (host == null) return;
@@ -71,6 +74,9 @@ public final class EngineHostService extends Service {
                         getPackageName(), current.enabledApps, current.whitelist)) store.record(pkg, accepted);
             });
         }
+        @Override public void onPerformance(long cpu,long wall,int tier,int nodes,int queries,long events,long rejected,boolean memoHit){
+            if(privilegedCaller() && !destroyed)performance.record(cpu,wall,tier,nodes,queries,events,rejected,memoHit);
+        }
         @Override public boolean mayClick(String pkg, long version) {
             if (!privilegedCaller() || destroyed) return false;
             long identity = android.os.Binder.clearCallingIdentity();
@@ -98,6 +104,7 @@ public final class EngineHostService extends Service {
     @Override public void onCreate() {
         super.onCreate();
         store = new Store(this);
+        performance.clear();
         instance = this;
         started = true;
         running = false;

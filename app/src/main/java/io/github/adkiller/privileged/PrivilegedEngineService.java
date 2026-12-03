@@ -100,7 +100,11 @@ public final class PrivilegedEngineService extends IPrivilegedEngine.Stub {
                     try { return callback != null && callback.mayClick(pkg, configVersion); }
                     catch (RemoteException dead) { active = false; handler.post(PrivilegedEngineService.this::close); return false; }
                 }
-                public void contentEvents(boolean enabled) { setEvents(enabled); }
+                public void windowEvents() { setEvents(); }
+                public void performance(long cpu,long wall,int tier,int nodes,int queries,long events,long rejected,boolean memoHit){
+                    try{if(callback!=null)callback.onPerformance(cpu,wall,tier,nodes,queries,events,rejected,memoHit);}
+                    catch(RemoteException dead){active=false;handler.post(PrivilegedEngineService.this::close);}
+                }
                 public long versionCode(String pkg) {
                     try {
                         android.content.pm.PackageInfo info = context.getPackageManager().getPackageInfo(pkg, 0);
@@ -113,12 +117,14 @@ public final class PrivilegedEngineService extends IPrivilegedEngine.Stub {
             engine.reset();
             automation.setOnAccessibilityEventListener(event -> {
                 int type = event.getEventType();
+                int windowId=event.getWindowId(),changes=event.getWindowChanges();
+                if(!io.github.adkiller.core.WindowGate.relevant(type,changes))return;
                 String pkg = event.getPackageName() == null ? null : event.getPackageName().toString();
                 String activity = event.getClassName() == null ? null : event.getClassName().toString();
                 // Only immutable minimal event metadata crosses threads. Never retain a pooled event.
                 handler.post(() -> {
                     if (active && token == revision.get() && engine != null) {
-                        try { engine.event(type, pkg, activity); }
+                        try { engine.event(type, pkg, activity, windowId, changes); }
                         catch (RuntimeException unavailable) { fail(); }
                     }
                 });
@@ -132,14 +138,14 @@ public final class PrivilegedEngineService extends IPrivilegedEngine.Stub {
         catch (Exception unavailable) { return false; }
     }
 
-    private void setEvents(boolean content) {
+    private void setEvents() {
         if (automation == null) return;
         AccessibilityServiceInfo info = automation.getServiceInfo();
         if (info == null) return;
         info.eventTypes = active ? AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
-                | (content ? AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED : 0) : 0;
-        info.flags = AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
-        info.notificationTimeout = 180;
+                | AccessibilityEvent.TYPE_WINDOWS_CHANGED : 0;
+        info.flags = AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS | AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+        info.notificationTimeout = 150;
         automation.setServiceInfo(info);
     }
 

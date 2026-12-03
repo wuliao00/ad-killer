@@ -3,7 +3,6 @@ package io.github.adkiller.service;
 import android.graphics.Rect;
 import android.os.Handler;
 import android.os.SystemClock;
-import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import io.github.adkiller.core.Policy;
 import io.github.adkiller.core.NodeSelector;
@@ -15,7 +14,10 @@ import io.github.adkiller.core.VideoPolicy;
 import io.github.adkiller.core.ScanBudget;
 import io.github.adkiller.core.SessionGate;
 import io.github.adkiller.data.Config;
-import java.util.ArrayDeque;
+import java.util.*;
+import io.github.adkiller.core.WindowGate;
+import io.github.adkiller.core.RuleIndex;
+import io.github.adkiller.core.RuleMemo;
 
 /** The same fail-closed engine is used in the app UID and in the authorized Shizuku UID. */
 public final class NodeEngine {
@@ -27,7 +29,8 @@ public final class NodeEngine {
         AccessibilityNodeInfo root();
         void onAttempt(String pkg, boolean success);
         boolean mayClick(String pkg, Config candidate);
-        void contentEvents(boolean enabled);
+        void windowEvents();
+        default void performance(long cpu,long wall,int tier,int nodes,int queries,long events,long rejected,boolean memoHit){}
         default boolean back() { return false; }
         default long versionCode(String pkg) { return -1; }
     }
@@ -42,15 +45,23 @@ public final class NodeEngine {
     private long lastScan, foregroundSince;
     private long appVersion = -1;
     private long lastAction = -3000;
-    private boolean scheduled;
-    private final Runnable scanTask = () -> scan(pendingPackage);
+    private final WindowGate windowGate=new WindowGate();
+    private int activeWindow=-1,passIndex,passTier,passNodes,passQueries;
+    private long windowStarted,eventCount,rejectedEvents;
+    private boolean passMemoHit,passAttempted;
+    private RuleIndex index;
+    private String indexedPackage;
+    private long indexedRevision;
+    private RuleMemo verifyingMemo;
+    private final io.github.adkiller.core.RuleMemoCache memos=new io.github.adkiller.core.RuleMemoCache();
+    private final Runnable scanTask = this::runPass;
     private AccessibilityNodeInfo verifying;
     private String verifyingPackage;
     private long verifyingRevision;
     private int verificationReads;
     private OutcomeGate outcome;
     private final Runnable verifyTask = this::verifyOutcome;
-    private final Runnable expireTask = this::stopContentEvents;
+    private final Runnable expireTask = this::finishWindowScans;
 
     public NodeEngine(Handler handler, Environment environment) {
         this.handler = handler;
@@ -61,12 +72,13 @@ public final class NodeEngine {
         cancelVerification();
         handler.removeCallbacks(scanTask);
         handler.removeCallbacks(expireTask);
-        scheduled = false;
+
         foreground = null; currentActivity = null; startupOpen = false;
         pauseGate.leave(); videoGate.leave();
         gate.reset();
         budget.reset();
-        environment.contentEvents(false);
+        windowGate.reset();activeWindow=-1;index=null;memos.clear();
+        environment.windowEvents();
     }
 
     /** Explicit user request only. One BACK, no reward claim, no loop or app relaunch. */
@@ -104,96 +116,159 @@ public final class NodeEngine {
         return c.videoApps.contains(foreground) && Policy.allowedPackage(foreground, OWN_PACKAGE, c.enabledApps, c.whitelist);
     }
 
-    public void event(int type, String pkg, String activity) {
-        if (pkg == null) return;
-        Config config = environment.config();
-        if (!config.master || !environment.consented() || locked()) { reset(); return; }
-        long now = SystemClock.elapsedRealtime();
-        boolean allowed = Policy.allowedPackage(pkg, OWN_PACKAGE, config.enabledApps, config.whitelist);
-        if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-            if (allowed && !pkg.equals(foreground)) {
-                AccessibilityNodeInfo root = environment.root();
-                if (root == null) return;
-                try { if (root.getPackageName() == null || !pkg.contentEquals(root.getPackageName())) return; }
-                finally { root.recycle(); }
-            }
-            if (!pkg.equals(foreground)) {
-                cancelVerification();
-                handler.removeCallbacks(scanTask); handler.removeCallbacks(expireTask); scheduled = false;
-                foreground = pkg; currentActivity = activity; startupOpen = allowed;
-                foregroundSince = now; appVersion = allowed ? environment.versionCode(pkg) : -1;
-                gate.foreground(pkg, now); budget.reset(); pauseGate.leave(); videoGate.leave();
-                if (allowed) handler.postDelayed(expireTask, SessionGate.WINDOW_MS);
-            } else currentActivity = activity;
-            environment.contentEvents(startupOpen || contextual(config) || video(config));
+    public void event(int type,String pkg,String activity,int windowId,int changes) {
+        eventCount++;
+        // Gate before reading any tree or querying package versions. Content/animation events never enter.
+        if(!WindowGate.relevant(type,changes)){rejectedEvents++;return;}
+        Config config=environment.config();
+        if(!config.master || !environment.consented() || locked()){rejectedEvents++;reset();return;}
+        if(pkg==null || windowId<0){
+            AccessibilityNodeInfo root=environment.root();
+            if(root==null){rejectedEvents++;return;}
+            try {pkg=root.getPackageName()==null?null:root.getPackageName().toString();windowId=root.getWindowId();}
+            finally {root.recycle();}
         }
-        if (!allowed || !pkg.equals(foreground)
-                || (!(startupOpen && gate.canAttempt(pkg, now)) && !contextual(config) && !video(config))) return;
-        pendingPackage = pkg;
-        if (!scheduled) {
-            scheduled = true;
-            long interval = startupOpen && gate.canAttempt(pkg, now) ? ScanBudget.INTERVAL_MS : PauseGate.INTERVAL_MS;
-            handler.postDelayed(scanTask, Math.max(120, interval - (now - lastScan)));
+        if(pkg==null){rejectedEvents++;return;}
+        long now=SystemClock.elapsedRealtime();
+        boolean allowed=Policy.allowedPackage(pkg,OWN_PACKAGE,config.enabledApps,config.whitelist);
+        if(!pkg.equals(foreground)){
+            // Background window events must not reset the foreground session's one-attempt limit.
+            AccessibilityNodeInfo active=environment.root();
+            if(active==null){rejectedEvents++;return;}
+            try{if(active.getPackageName()==null || !pkg.contentEquals(active.getPackageName()) || active.getWindowId()!=windowId){rejectedEvents++;return;}}
+            finally{active.recycle();}
+            cancelVerification();handler.removeCallbacks(scanTask);handler.removeCallbacks(expireTask);
+            foreground=pkg;currentActivity=null;startupOpen=allowed;foregroundSince=now;
+            appVersion=allowed?environment.versionCode(pkg):-1;
+            gate.foreground(pkg,now);budget.reset();pauseGate.leave();videoGate.leave();
+            if(allowed)handler.postDelayed(expireTask,SessionGate.WINDOW_MS);
+        }
+        if(type==WindowGate.STATE && activity!=null && activity.startsWith(pkg+"."))currentActivity=activity;
+        windowGate.foreground(pkg,config.localRevision);
+        if(!allowed || (!(startupOpen && gate.canAttempt(pkg,now)) && !contextual(config) && !video(config))
+                || !windowGate.admit(windowId,currentActivity)){rejectedEvents++;return;}
+        // A new window invalidates pending reads/verification; duplicate events do not reset its timers.
+        cancelVerification();handler.removeCallbacks(scanTask);
+        pendingPackage=pkg;activeWindow=windowId;windowStarted=now;passIndex=0;
+        handler.postDelayed(scanTask,WindowGate.delay(0));
+        environment.windowEvents();
+    }
+    private void runPass(){
+
+        if(SystemClock.elapsedRealtime()-windowStarted>WindowGate.delay(WindowGate.passes()-1)+350)return;
+        scan(pendingPackage);
+        long now=SystemClock.elapsedRealtime();
+        Config c=environment.config();
+        if(passAttempted || verifying!=null || !c.master || !environment.consented() || locked() || pendingPackage==null
+                || !pendingPackage.equals(foreground) || !(startupOpen && gate.canAttempt(pendingPackage,now) || contextual(c) || video(c)))return;
+        if(++passIndex<WindowGate.passes()){
+            handler.postDelayed(scanTask,Math.max(1,windowStarted+WindowGate.delay(passIndex)-now));
         }
     }
-
-    private void stopContentEvents() {
-        handler.removeCallbacks(scanTask); handler.removeCallbacks(expireTask); scheduled = false; startupOpen = false;
-        Config current = environment.config();
-        environment.contentEvents(contextual(current) || video(current));
+    private void finishWindowScans() {
+        handler.removeCallbacks(scanTask);handler.removeCallbacks(expireTask);startupOpen=false;
+        environment.windowEvents();
     }
-
+    private RuleIndex index(Config c,String pkg){
+        if(index==null || indexedRevision!=c.localRevision || !pkg.equals(indexedPackage)){
+            index=new RuleIndex(pkg,c.rules);indexedPackage=pkg;indexedRevision=c.localRevision;
+        }
+        return index;
+    }
     private void scan(String pkg) {
-        scheduled = false;
-        if (verifying != null) return;
-        lastScan = SystemClock.elapsedRealtime();
-        if (pkg == null) return;
-        Config config = environment.config();
-        if (!config.master || !environment.consented() || locked() || !pkg.equals(foreground)
-                || !Policy.allowedPackage(pkg, OWN_PACKAGE, config.enabledApps, config.whitelist)) return;
-        boolean startup = startupOpen && gate.canAttempt(pkg, lastScan);
-        boolean scene = contextual(config) && pauseGate.scan(lastScan);
-        boolean videoScan = video(config) && videoGate.scan(lastScan);
-        if (!startup && !scene && !videoScan) return;
-        AccessibilityNodeInfo root = environment.root();
-        if (root == null) return;
-        ArrayDeque<AccessibilityNodeInfo> queue = new ArrayDeque<>();
+        passAttempted=false;
+        if(verifying!=null || pkg==null)return;
+        Config config=environment.config();lastScan=SystemClock.elapsedRealtime();
+        if(!config.master || !environment.consented() || locked() || !pkg.equals(foreground)
+                || !Policy.allowedPackage(pkg,OWN_PACKAGE,config.enabledApps,config.whitelist))return;
+        boolean startup=startupOpen && gate.canAttempt(pkg,lastScan);
+        boolean scene=contextual(config) && pauseGate.scan(lastScan),videoScan=video(config) && videoGate.scan(lastScan);
+        if(!startup && !scene && !videoScan)return;
+        if(startup && !budget.tryScan(lastScan)){finishWindowScans();return;}
+        long cpu=android.os.Debug.threadCpuTimeNanos(),wall=SystemClock.elapsedRealtimeNanos();
+        passTier=1;passNodes=passQueries=0;passMemoHit=passAttempted=false;
+        AccessibilityNodeInfo root=null;
+        List<AccessibilityNodeInfo> tree=new ArrayList<>();ArrayDeque<AccessibilityNodeInfo> queue=new ArrayDeque<>();
         try {
-            if (root.getPackageName() == null || !pkg.contentEquals(root.getPackageName())) return;
-            Rect window = new Rect();
-            root.getBoundsInScreen(window);
-            if (scene && tryPause(root, window, pkg, config)) return;
-            if (!startup && !videoScan) return;
-            if (startup && !budget.tryScan(lastScan)) { stopContentEvents(); return; }
+            root=environment.root();
+            if(root==null || root.getWindowId()!=activeWindow || root.getPackageName()==null || !pkg.contentEquals(root.getPackageName()))return;
+            Rect window=new Rect();root.getBoundsInScreen(window);
+            // L1 completes before L2: cheap indexed node lookups, then a single bounded tree buffer.
+            if(startup && tryFast(root,window,pkg,config))return;
             queue.add(AccessibilityNodeInfo.obtain(root));
-            int visited = 0;
-            boolean videoPresent = false;
-            while (!queue.isEmpty() && visited++ < 300) {
-                AccessibilityNodeInfo node = queue.removeFirst();
-                try {
-                    if (videoScan) {
-                        String label = node.getText() == null ? "" : node.getText().toString().trim();
-                        if (label.isEmpty() && node.getContentDescription() != null) label = node.getContentDescription().toString().trim();
-                        if (VideoPolicy.label(label)) videoPresent = true;
-                        if (tryNode(node, pkg, window, config, true)) return;
-                    } else if (tryNode(node, pkg, window, config, false)) return;
-                    if (!node.isPassword() && !node.isEditable() && node.isVisibleToUser()) {
-                        for (int i = 0; i < node.getChildCount() && queue.size() < 300; i++) {
-                            AccessibilityNodeInfo child = node.getChild(i);
-                            if (child != null) queue.addLast(child);
-                        }
-                    }
-                } finally { node.recycle(); }
+            while(!queue.isEmpty() && tree.size()<300){
+                AccessibilityNodeInfo node=queue.removeFirst();
+                if(node.isPassword() || node.isEditable() || !node.isVisibleToUser() || node.getPackageName()==null || !pkg.contentEquals(node.getPackageName())){node.recycle();continue;}
+                tree.add(node);passNodes++;
+                for(int i=0;i<node.getChildCount() && queue.size()+tree.size()<300;i++){
+                    AccessibilityNodeInfo child=node.getChild(i);if(child!=null)queue.addLast(child);
+                }
             }
-            // Rearm only after a complete, bounded tree actually shows absence, never after truncation.
-            if (videoScan && queue.isEmpty()) videoGate.observed(videoPresent, lastScan);
-        } catch (RuntimeException ignored) {
-            // A disappearing window must result in no click, never a coordinate fallback.
-        } finally {
-            root.recycle();
-            while (!queue.isEmpty()) queue.removeFirst().recycle();
+            if(startup)for(AccessibilityNodeInfo node:tree)if(tryNode(node,pkg,window,config,false,1))return;
+            if(scene && tryPause(root,window,pkg,config))return;
+            boolean videoPresent=false;
+            if(videoScan)for(AccessibilityNodeInfo node:tree){
+                String label=node.getText()==null?"":node.getText().toString().trim();
+                if(label.isEmpty() && node.getContentDescription()!=null)label=node.getContentDescription().toString().trim();
+                if(VideoPolicy.label(label))videoPresent=true;
+                if(tryNode(node,pkg,window,config,true,1))return;
+            }
+            if(videoScan && queue.isEmpty() && tree.size()<300)videoGate.observed(videoPresent,lastScan);
+            if(startup && !index(config,pkg).subscriptionRules.isEmpty()){
+                passTier=2;
+                for(AccessibilityNodeInfo node:tree)if(tryNode(node,pkg,window,config,false,2))return;
+            }
+        }catch(RuntimeException stale){ /* Closed or replaced windows never produce coordinate fallback. */ }
+        finally {
+            for(AccessibilityNodeInfo node:tree)node.recycle();while(!queue.isEmpty())queue.removeFirst().recycle();if(root!=null)root.recycle();
+            try{environment.performance(Math.max(0,android.os.Debug.threadCpuTimeNanos()-cpu),Math.max(0,SystemClock.elapsedRealtimeNanos()-wall),
+                    passTier,passNodes,passQueries,eventCount,rejectedEvents,passMemoHit);}catch(RuntimeException ignored){}
         }
     }
+    private boolean tryFast(AccessibilityNodeInfo root,Rect window,String pkg,Config c){
+        int[] candidates={0};
+        for(RuleMemo memo:memos.hints(pkg,currentActivity,appVersion,window.width(),window.height())){
+            if(passQueries>=8)break;
+            if(!memo.context(pkg,currentActivity,appVersion,window.width(),window.height()))continue;
+            if(query(root,window,pkg,c,memo.viewId,true,memo,candidates)){passMemoHit=true;return true;}
+        }
+        RuleIndex ix=index(c,pkg);
+        for(String id:ix.ids){if(passQueries>=8)break;if(query(root,window,pkg,c,id,true,null,candidates))return true;}
+        for(String text:ix.texts){if(passQueries>=8)break;if(query(root,window,pkg,c,text,false,null,candidates))return true;}
+        if(c.builtin)for(String text:new String[]{"跳过","Skip"})if(passQueries<10 && query(root,window,pkg,c,text,false,null,candidates))return true;
+        return false;
+    }
+    private boolean query(AccessibilityNodeInfo root,Rect window,String pkg,Config c,String value,boolean id,RuleMemo memo,int[] count){
+        passQueries++;
+        List<AccessibilityNodeInfo> results=id?root.findAccessibilityNodeInfosByViewId(value):root.findAccessibilityNodeInfosByText(value);
+        if(results==null)return false;
+        try{
+            for(AccessibilityNodeInfo node:results){
+                if(count[0]++>=16)break;passNodes++;
+                if(!safeLineage(node,root,pkg))continue;
+                if(memo!=null){
+                    Rect r=new Rect();node.getBoundsInScreen(r);
+                    if(!memo.geometry(relative(r.left,window.left,window.width()),relative(r.top,window.top,window.height()),
+                            relative(r.right,window.left,window.width()),relative(r.bottom,window.top,window.height())))continue;
+                }
+                if(tryNode(node,pkg,window,c,false,1))return true;
+            }
+            return false;
+        }finally{for(AccessibilityNodeInfo node:results)node.recycle();}
+    }
+    private boolean safeLineage(AccessibilityNodeInfo node,AccessibilityNodeInfo root,String pkg){
+        AccessibilityNodeInfo current=AccessibilityNodeInfo.obtain(node);
+        try{
+            for(int depth=0;depth<32;depth++){
+                if(current==null || !current.isVisibleToUser() || current.isPassword() || current.isEditable()
+                        || current.getWindowId()!=root.getWindowId() || current.getPackageName()==null || !pkg.contentEquals(current.getPackageName()))return false;
+                if(current.equals(root))return true;
+                AccessibilityNodeInfo parent=current.getParent();current.recycle();current=parent;
+            }
+            return false;
+        }finally{if(current!=null)current.recycle();}
+    }
+    private static int relative(int value,int origin,int size){return size<=0?-1:(int)(((long)value-origin)*10000/size);}
 
     private boolean tryPause(AccessibilityNodeInfo root, Rect window, String pkg, Config config) {
         long now = SystemClock.elapsedRealtime();
@@ -213,6 +288,7 @@ public final class NodeEngine {
                             || now - lastAction < 1500 || !environment.mayClick(pkg, latest)) return false;
                     lastAction = now;
                     pauseGate.attempt(fresh.kind, now);
+                    passAttempted=true;
                     boolean accepted = fresh.target.performAction(AccessibilityNodeInfo.ACTION_CLICK);
                     beginVerification(fresh.target, pkg, latest, accepted);
                     return true;
@@ -221,14 +297,14 @@ public final class NodeEngine {
         }
     }
 
-    private boolean tryNode(AccessibilityNodeInfo node, String pkg, Rect window, Config config, boolean videoMode) {
+    private boolean tryNode(AccessibilityNodeInfo node, String pkg, Rect window, Config config, boolean videoMode,int tier) {
         if (!node.isVisibleToUser() || !node.isEnabled() || node.isPassword() || node.isEditable()
                 || node.isCheckable() || node.isScrollable() || node.getPackageName() == null
                 || !pkg.contentEquals(node.getPackageName())) return false;
         String text = node.getText() == null ? "" : node.getText().toString().trim();
         if (text.isEmpty() && node.getContentDescription() != null) text = node.getContentDescription().toString().trim();
         if (videoMode ? !VideoPolicy.label(text) || !videoGate.mayAttempt("video", lastScan)
-                : nodeRule(node, pkg, config) == null) return false;
+                : nodeRule(node, pkg, config,tier) == null) return false;
         Rect bounds = new Rect();
         node.getBoundsInScreen(bounds);
         if (!safeNode(node,pkg,bounds,window,videoMode)) return false;
@@ -255,14 +331,21 @@ public final class NodeEngine {
         long now = SystemClock.elapsedRealtime();
         if (!latest.master || !environment.consented() || locked() || (videoMode ? !video(latest) || !videoGate.mayAttempt("video", now) : !gate.canAttempt(pkg, now))
                 || !Policy.allowedPackage(pkg, OWN_PACKAGE, latest.enabledApps, latest.whitelist)
-                || (videoMode ? !VideoPolicy.label(text) : nodeRule(node, pkg, latest) == null)
+                || (videoMode ? !VideoPolicy.label(text) : nodeRule(node, pkg, latest,tier) == null)
                 || now - lastAction < 1500 || !environment.mayClick(pkg, latest)) return false;
         lastAction = now;
         if (videoMode) videoGate.attempt("video", now);
         else gate.recordAttempt(now); // Even a failed action consumes the session budget.
+        RuleMemo memo=null;
+        if(tier==1 && !videoMode)try{
+            memo=new RuleMemo(pkg,currentActivity,appVersion,node.getViewIdResourceName(),text,window.width(),window.height(),
+                    relative(bounds.left,window.left,window.width()),relative(bounds.top,window.top,window.height()),
+                    relative(bounds.right,window.left,window.width()),relative(bounds.bottom,window.top,window.height()));
+        }catch(IllegalArgumentException invalid){ /* Unknown activity/version/ID is not memorized. */ }
+        passAttempted=true;
         boolean success = node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
-        beginVerification(node, pkg, latest, success);
-        stopContentEvents();
+        beginVerification(node, pkg, latest, success);verifyingMemo=success?memo:null;
+        finishWindowScans();
         return true;
     }
 
@@ -273,7 +356,7 @@ public final class NodeEngine {
     }
     private void cancelVerification() {
         handler.removeCallbacks(verifyTask);
-        if(verifying!=null)verifying.recycle();verifying=null;verifyingPackage=null;outcome=null;
+        if(verifying!=null)verifying.recycle();verifying=null;verifyingPackage=null;outcome=null;verifyingMemo=null;
     }
     private void verifyOutcome() {
         if(verifying==null)return;
@@ -288,14 +371,18 @@ public final class NodeEngine {
         finally {if(root!=null)root.recycle();}
         boolean confirmed=outcome.observe(valid,present);
         if(confirmed || ++verificationReads>=3) {
+            RuleMemo memo=verifyingMemo;long revision=verifyingRevision;
             cancelVerification();environment.onAttempt(pkg,confirmed);
+            if(confirmed && memo!=null && revision==environment.config().localRevision)memos.remember(memo);
         } else handler.postDelayed(verifyTask,200);
     }
 
-    private String nodeRule(AccessibilityNodeInfo node, String pkg, Config c) {
+    private String nodeRule(AccessibilityNodeInfo node, String pkg, Config c,int tier) {
         String text = node.getText() == null ? null : node.getText().toString();
         String desc = node.getContentDescription() == null ? null : node.getContentDescription().toString();
         String label = text == null || text.trim().isEmpty() ? desc : text;
+        RuleIndex ix=index(c,pkg);
+        if(tier==1)return ix.local(pkg,text,desc,node.getViewIdResourceName(),c.builtin);
         // Added invariant for imported selectors: even ID/class conditions cannot click an arbitrary close/reward control.
         if (Policy.builtInMatches(label)) {
             NodeSelector.Node data = new NodeSelector.Node();
@@ -303,11 +390,10 @@ public final class NodeEngine {
             data.name=node.getClassName()==null?null:node.getClassName().toString();
             data.clickable=node.isClickable(); data.visible=node.isVisibleToUser(); data.childCount=node.getChildCount();
             Rect r=new Rect(); node.getBoundsInScreen(r); data.width=r.width(); data.height=r.height();
-            for(Rule rule:c.rules) if(rule.enabled && rule.packageName.equals(pkg) && rule.gkd!=null
+            for(Rule rule:ix.subscriptionRules) if(rule.gkd!=null
                     && rule.gkd.matches(data,pkg,currentActivity,appVersion,SystemClock.elapsedRealtime()-foregroundSince)) return rule.id;
         }
-        return Policy.matchingNodeRule(pkg, node.getText() == null ? null : node.getText().toString(),
-                node.getContentDescription() == null ? null : node.getContentDescription().toString(), node.getViewIdResourceName(), c.builtin, c.rules);
+        return null;
     }
 
     private boolean safeNode(AccessibilityNodeInfo node,String pkg,Rect bounds,Rect window,boolean videoMode) {

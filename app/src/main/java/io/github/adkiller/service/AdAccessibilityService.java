@@ -20,6 +20,9 @@ import io.github.adkiller.ui.MainActivity;
 
 public final class AdAccessibilityService extends AccessibilityService {
     private static volatile AdAccessibilityService instance;
+    private static final io.github.adkiller.core.PerformanceWindow performance=new io.github.adkiller.core.PerformanceWindow();
+    public static String performanceReport(){try{return performance.json().toString(2);}catch(org.json.JSONException invalid){return "诊断不可用";}}
+    public static void clearPerformance(){performance.clear();}
     private ExitOverlay overlay;
     private volatile io.github.adkiller.learning.LearningController learning;
     private boolean screenReceiverRegistered;
@@ -125,6 +128,7 @@ public final class AdAccessibilityService extends AccessibilityService {
         config = store.load();
 
         alive = true;
+        performance.clear();
         instance = this;
         overlay = new ExitOverlay(this);
         if (!thread.isAlive()) thread.start();
@@ -136,7 +140,13 @@ public final class AdAccessibilityService extends AccessibilityService {
                 return getSystemService(KeyguardManager.class).isKeyguardLocked()
                         || !getSystemService(PowerManager.class).isInteractive();
             }
-            public AccessibilityNodeInfo root() { return getRootInActiveWindow(); }
+            public AccessibilityNodeInfo root() {
+                return android.os.Build.VERSION.SDK_INT>=33
+                    ? getRootInActiveWindow(AccessibilityNodeInfo.FLAG_PREFETCH_DESCENDANTS_HYBRID) : getRootInActiveWindow();
+            }
+            public void performance(long cpu,long wall,int tier,int nodes,int queries,long events,long rejected,boolean memoHit){
+                performance.record(cpu,wall,tier,nodes,queries,events,rejected,memoHit);
+            }
             public void onAttempt(String pkg, boolean success) { store.record(pkg, success); }
             public boolean mayClick(String pkg, Config candidate) {
                 Config latest = store.load();
@@ -151,12 +161,15 @@ public final class AdAccessibilityService extends AccessibilityService {
                     } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException missing) { return -1; }
                 }
                 public boolean back() { return performGlobalAction(GLOBAL_ACTION_BACK); }
-            public void contentEvents(boolean enabled) {
+            public void windowEvents() {
                 android.accessibilityservice.AccessibilityServiceInfo info = getServiceInfo();
                 if (info == null) return;
-                info.eventTypes = (config.master && !config.privileged ? AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
-                        | (enabled ? AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED : 0) : 0)
+                info.eventTypes = (config.master && !config.privileged ? AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED | AccessibilityEvent.TYPE_WINDOWS_CHANGED : 0)
                         | (learning != null && learning.listening() ? AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED : 0);
+                info.notificationTimeout=150;
+                // Interactive window metadata only; never opt into unimportant views or touch exploration.
+                info.flags=android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+                        | android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
                 setServiceInfo(info);
             }
         });
@@ -188,9 +201,10 @@ public final class AdAccessibilityService extends AccessibilityService {
         try { manager.notify(1, builder.build()); } catch (SecurityException ignored) { /* Optional notification permission. */ }
     }
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {
-        if (engine != null && event.getPackageName() != null) {
+        if (engine != null && io.github.adkiller.core.WindowGate.relevant(event.getEventType(),event.getWindowChanges())) {
             int type = event.getEventType();
-            String pkg = event.getPackageName().toString();
+            String pkg = event.getPackageName()==null?null:event.getPackageName().toString();
+            int windowId=event.getWindowId(),changes=event.getWindowChanges();
             String activity = event.getClassName() == null ? null : event.getClassName().toString();
             if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && overlay != null) {
                 boolean show = config.master && !config.privileged && config.manualExit && store.consented()
@@ -199,7 +213,7 @@ public final class AdAccessibilityService extends AccessibilityService {
                         && io.github.adkiller.core.Policy.allowedPackage(pkg, getPackageName(), config.enabledApps, config.whitelist);
                 if (show) overlay.show(this, AdAccessibilityService::requestBack, () -> store.setMaster(false)); else overlay.hide();
             }
-            handler.post(() -> { if (alive) { toolsEvent(type, pkg); if (learning != null) learning.onWindowEvent(type, pkg); engine.event(type, pkg, activity); } });
+            handler.post(() -> { if (alive) { toolsEvent(type, pkg); if (learning != null) learning.onWindowEvent(type, pkg); engine.event(type, pkg, activity, windowId, changes); } });
         }
     }
     @Override public void onInterrupt() {
