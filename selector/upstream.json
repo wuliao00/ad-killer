@@ -145,7 +145,7 @@
       "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/property/RegexCompiler.kt",
       "sha256": "e4ad6256563b44d3efccfa533e3c674fd369b1dff07c55aeaa0bbdd0b822284b",
       "localPath": "selector/src/main/kotlin/li/gkd/selector/property/RegexCompiler.kt",
-      "localSha256": "89e4c57017119184fe8f35dc951711d65f6ad684dec88e87cef1e5defc0b8361"
+      "localSha256": "b3126a548eb986ec6d65aa453d6dc96a1ec4d396ca48d5364672b784136d6763"
     },
     {
       "upstreamPath": "gkd-selector/src/commonMain/kotlin/li/gkd/selector/property/ValueEvaluator.kt",

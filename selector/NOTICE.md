@@ -26,3 +26,6 @@ Kotlin 2.1 compatibility adaptations (upstream uses Kotlin 2.4): `BuiltinMembers
 and `ValueEvaluator.finishCall` use equivalent block bodies; `TypeCheckCollector` uses an explicit
 private mutable list/read-only getter; inline-lambda break/continue sites use equivalent null-checked
 local variables. These avoid upgrading the Android build toolchain merely for compiler syntax.
+
+The upstream simple-regex optimization also enforces the same 4096-character input bound as the
+RE2/J hook; optimization may not bypass resource limits.

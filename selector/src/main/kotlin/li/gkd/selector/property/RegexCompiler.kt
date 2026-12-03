@@ -24,6 +24,7 @@ internal fun String.compileRegex(): RegexCompileResult {
     }
 
     return RegexCompileResult.Success { input ->
+        if (input.length > 4096) return@Success false
         when (simpleRegex.match(input)) {
             SimpleRegexMatch.Matched -> true
             SimpleRegexMatch.NotMatched -> false

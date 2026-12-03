@@ -28,6 +28,17 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             check(report.rules.size()==1 && report.rules.get(0).gkd!=null,"Android JSON5/compiler regression");
             io.github.adkiller.data.Config snapshot=new io.github.adkiller.data.Config();snapshot.rules.add(report.rules.get(0));
             check(io.github.adkiller.data.Config.fromJson(snapshot.toJson().toString()).rules.get(0).gkd!=null,"Android structured-rule serialization regression");
+            check(io.github.adkiller.selector.SelectorSyntax.validate(
+                    "@TextView[text='跳过'] < FrameLayout[childCount>1]").contains("TextView"),
+                    "Android reference GKD relation compiler regression");
+            check(io.github.adkiller.selector.SelectorSyntax.validate("[text~='(?is).*skip.*']").contains("text"),
+                    "Android RE2/J compile regression");
+            android.content.pm.ActivityInfo control = getTargetContext().getPackageManager().getActivityInfo(
+                    new android.content.ComponentName(getTargetContext(), io.github.adkiller.ui.ControlActivity.class), 0);
+            check(control.exported, "External pause/manage Activity not exported");
+            android.content.pm.ActivityInfo exit = getTargetContext().getPackageManager().getActivityInfo(
+                    new android.content.ComponentName(getTargetContext(), io.github.adkiller.ui.ExitAdActivity.class), 0);
+            check(!exit.exported, "Private BACK Activity must not be public");
             getTargetContext().getSharedPreferences("local", 0).edit().clear()
                     .putInt("themeMode", scenario.startsWith("dark") ? 2 : 1)
                     .putBoolean("dynamicColors", scenario.equals("dark-dynamic")).commit();
@@ -62,7 +73,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                     screenshot.compress(Bitmap.CompressFormat.PNG, 100, out);
                 } finally { screenshot.recycle(); }
             }
-            String[] methods = {"residencyDialog", "appearanceDialog", "toolsDialog", "videoDialog"};
+            String[] methods = {"residencyDialog", "appearanceDialog", "toolsDialog", "videoDialog", "selectorDiagnosticDialog", "subscriptionDialog"};
             for (String method : methods) {
                 runOnMainSync(() -> {
                     try {
