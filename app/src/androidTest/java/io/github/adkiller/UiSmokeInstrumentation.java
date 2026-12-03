@@ -166,6 +166,18 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 android.widget.Button save=findButton(learning.getWindow().getDecorView(),"保存禁用草稿");
                 check(next!=null && save!=null,"Learning controls missing");
                 check(!save.isEnabled(),"Draft saving enabled without a selected target");
+                io.github.adkiller.ui.LearningPreviewView image=findLearningImage(learning.getWindow().getDecorView());
+                check(image!=null && image.getWidth()>0 && image.getHeight()>0,"Learning image did not lay out");
+                float scale=Math.min(image.getWidth()/1000f,image.getHeight()/2000f);
+                float x=(image.getWidth()-1000*scale)/2+875*scale;
+                float y=(image.getHeight()-2000*scale)/2+130*scale;
+                long time=android.os.SystemClock.uptimeMillis();
+                android.view.MotionEvent touch=android.view.MotionEvent.obtain(time,time,android.view.MotionEvent.ACTION_DOWN,x,y,0);
+                image.dispatchTouchEvent(touch);touch.recycle();
+                check(save.isEnabled(),"Touch coordinate did not select the safe screenshot target");
+                touch=android.view.MotionEvent.obtain(time,time,android.view.MotionEvent.ACTION_CANCEL,x,y,0);
+                image.dispatchTouchEvent(touch);touch.recycle();
+                check(!save.isEnabled(),"Canceled preview touch left a stale draft target");
                 next.performClick();check(save.isEnabled(),"Safe candidate did not enable disabled-draft creation");
                 save.performClick();
             });
@@ -182,6 +194,13 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             io.github.adkiller.learning.LearningBuffer.clear();
             check(discard.isRecycled() && !io.github.adkiller.learning.LearningBuffer.available(),"Unconsumed screenshot was not cleared");
         });
+    }
+    private static io.github.adkiller.ui.LearningPreviewView findLearningImage(View view) {
+        if(view instanceof io.github.adkiller.ui.LearningPreviewView)return (io.github.adkiller.ui.LearningPreviewView)view;
+        if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++){
+            io.github.adkiller.ui.LearningPreviewView found=findLearningImage(((ViewGroup)view).getChildAt(i));if(found!=null)return found;
+        }
+        return null;
     }
     private static android.widget.Button findButton(View view,String prefix) {
         if(view instanceof android.widget.Button && ((android.widget.Button)view).getText().toString().startsWith(prefix))return (android.widget.Button)view;

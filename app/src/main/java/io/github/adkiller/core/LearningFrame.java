@@ -66,6 +66,6 @@ public final class LearningFrame {
         return new Rule(id,packageName,target.label,target.viewId,false,target.textOnly);
     }
     public static boolean fresh(long now,long capturedAt) {
-        return now>=capturedAt && now-capturedAt<KEEP_MS;
+        return capturedAt>=0 && now>=capturedAt && now-capturedAt<KEEP_MS;
     }
 }

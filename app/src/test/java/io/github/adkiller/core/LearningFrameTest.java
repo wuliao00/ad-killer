@@ -56,5 +56,6 @@ public final class LearningFrameTest {
         assertSame(small,f.hit(new LearningFrame.Point(870,120)));assertNull(f.hit(new LearningFrame.Point(0,0)));
         assertTrue(LearningFrame.fresh(100,100));assertTrue(LearningFrame.fresh(60099,100));
         assertFalse(LearningFrame.fresh(60100,100));assertFalse(LearningFrame.fresh(99,100));
+        assertFalse(LearningFrame.fresh(Long.MAX_VALUE,-1));assertFalse(LearningFrame.fresh(-1,-1));
     }
 }
