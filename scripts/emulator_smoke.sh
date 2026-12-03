@@ -25,3 +25,6 @@ adb shell settings put global animator_duration_scale 1.0
 adb shell wm size 2560x1600
 run_case tablet
 adb pull /sdcard/Android/data/io.github.adkiller/files/screenshots .test-screenshots/
+
+# Seven scenarios, four pages and four functional dialogs each.
+test "$(find .test-screenshots/screenshots -name '*.png' | wc -l)" -eq 56
