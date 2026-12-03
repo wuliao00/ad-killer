@@ -684,9 +684,10 @@ public final class MainActivity extends Activity {
     }
     private void applyAppearance() {
         boolean dark = isDark();
-        setTheme(dark ? R.style.AppThemeDark : R.style.AppTheme);
+        boolean dynamic = Build.VERSION.SDK_INT >= 31 && local().getBoolean("dynamicColors", false);
+        setTheme(dynamic ? (dark ? R.style.AppThemeDarkDynamic : R.style.AppThemeDynamic) : (dark ? R.style.AppThemeDark : R.style.AppTheme));
         if (dark) { BG=0xFF111916; INK=0xFFE5EEE8; MUTED=0xFFAFBFB6; GREEN=0xFF8FD6BA; PALE=0xFF203B30; LINE=0xFF35483E; SURFACE=0xFF1A2520; ON_ACCENT=0xFF10271D; }
-        if (Build.VERSION.SDK_INT >= 31 && local().getBoolean("dynamicColors", false)) {
+        if (Build.VERSION.SDK_INT >= 31 && dynamic) {
             GREEN=getColor(dark ? android.R.color.system_accent1_200 : android.R.color.system_accent1_700);
             PALE=getColor(dark ? android.R.color.system_accent1_800 : android.R.color.system_accent1_50);
         }
