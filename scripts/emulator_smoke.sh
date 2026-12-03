@@ -31,7 +31,13 @@ adb shell settings put global animator_duration_scale 0
 run_case reduced-motion
 adb shell settings put system font_scale 1.0
 adb shell settings put global animator_duration_scale 1.0
-adb shell wm size 2560x1600
+# Android 8's emulator screenshot pipeline cannot reliably capture a 2560px virtual width.
+# Keep a genuine 960x600dp tablet viewport there; newer APIs exercise 1280x800dp.
+if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -lt 34 ]; then
+  adb shell wm size 1920x1200
+else
+  adb shell wm size 2560x1600
+fi
 run_case tablet
 adb pull /sdcard/Android/data/io.github.adkiller/files/screenshots .test-screenshots/
 
