@@ -1,0 +1,160 @@
+package io.github.adkiller.privileged;
+
+import android.accessibilityservice.AccessibilityServiceInfo;
+import android.app.KeyguardManager;
+import android.app.UiAutomation;
+import android.content.Context;
+import android.os.Binder;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.os.RemoteException;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+import io.github.adkiller.data.Config;
+import io.github.adkiller.service.NodeEngine;
+import java.util.concurrent.atomic.AtomicLong;
+
+/** Runs ONLY in the Shizuku UserService process (shell/root), never in the ordinary app UID. */
+public final class PrivilegedEngineService extends IPrivilegedEngine.Stub {
+    private final Context context;
+    private final int appUid;
+    private final HandlerThread thread = new HandlerThread("jingqi-privileged-events");
+    private final HandlerThread callbacks = new HandlerThread("jingqi-ui-callbacks");
+    private final Handler handler;
+    private final AtomicLong revision = new AtomicLong();
+    private final Config disabled = new Config();
+    private volatile boolean active;
+    private Config config = new Config();
+    private UiAutomation automation;
+    private NodeEngine engine;
+    private IEngineCallback callback;
+    private IBinder.DeathRecipient clientDeath;
+
+    // Shizuku API 13 supplies a package context belonging to the connecting app/user.
+    public PrivilegedEngineService(Context context) {
+        this.context = context;
+        this.appUid = context.getApplicationInfo().uid;
+        thread.start();
+        callbacks.start();
+        handler = new Handler(thread.getLooper());
+    }
+
+    private void requireApp() {
+        if (Binder.getCallingUid() != appUid) throw new SecurityException("Only the owning app may control this engine");
+    }
+
+    @Override public void configure(String json, IEngineCallback next) {
+        requireApp();
+        active = false;
+        long token = revision.incrementAndGet();
+        handler.post(() -> start(json, next, token));
+    }
+
+    private void start(String json, IEngineCallback next, long token) {
+        if (token != revision.get()) return;
+        close();
+        try {
+            config = Config.fromJson(json);
+            if (!config.master || !config.privileged || next == null) return;
+            callback = next;
+            clientDeath = () -> {
+                if (revision.compareAndSet(token, token + 1)) {
+                    active = false;
+                    handler.post(this::close);
+                }
+            };
+            callback.asBinder().linkToDeath(clientDeath, 0);
+            // Hidden constructors are deliberately isolated to the privileged app_process UID.
+            // Never call connect(0): that would suppress the user's other accessibility services.
+            Class<?> connectionType = Class.forName("android.app.IUiAutomationConnection");
+            Object connection = Class.forName("android.app.UiAutomationConnection").getDeclaredConstructor().newInstance();
+            automation = (UiAutomation) UiAutomation.class.getDeclaredConstructor(Looper.class, connectionType)
+                    .newInstance(callbacks.getLooper(), connection);
+            UiAutomation.class.getMethod("connect", int.class).invoke(automation, 1 /* DONT_SUPPRESS_ACCESSIBILITY_SERVICES */);
+            if (token != revision.get()) { close(); return; }
+            engine = new NodeEngine(handler, new NodeEngine.Environment() {
+                public Config config() { return active && revision.get() == token ? config : disabled; }
+                public boolean consented() { return active && revision.get() == token; }
+                public boolean locked() {
+                    return context.getSystemService(KeyguardManager.class).isKeyguardLocked()
+                            || !context.getSystemService(PowerManager.class).isInteractive();
+                }
+                public AccessibilityNodeInfo root() { return automation == null ? null : automation.getRootInActiveWindow(); }
+                public void onAttempt(String pkg, boolean success) {
+                    try { if (callback != null) callback.onAttempt(pkg, success); }
+                    catch (RemoteException dead) { active = false; handler.post(PrivilegedEngineService.this::close); }
+                }
+                public void contentEvents(boolean enabled) { setEvents(enabled); }
+            });
+            active = true;
+            engine.reset();
+            automation.setOnAccessibilityEventListener(event -> {
+                int type = event.getEventType();
+                String pkg = event.getPackageName() == null ? null : event.getPackageName().toString();
+                // Only immutable minimal event metadata crosses threads. Never retain a pooled event.
+                handler.post(() -> {
+                    if (active && token == revision.get() && engine != null) {
+                        try { engine.event(type, pkg); }
+                        catch (RuntimeException unavailable) { fail(); }
+                    }
+                });
+            });
+            callback.onState("运行中 · Shizuku 特权引擎");
+        } catch (Exception | LinkageError unsupported) { fail(); }
+    }
+
+    private void setEvents(boolean content) {
+        if (automation == null) return;
+        AccessibilityServiceInfo info = automation.getServiceInfo();
+        if (info == null) return;
+        info.eventTypes = active ? AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                | (content ? AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED : 0) : 0;
+        info.flags = AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
+        info.notificationTimeout = 180;
+        automation.setServiceInfo(info);
+    }
+
+    private void fail() {
+        active = false;
+        try { if (callback != null) callback.onState("连接失败 · 系统不兼容或其他 UI 自动化工具占用，请手动切换无障碍引擎"); }
+        catch (RemoteException ignored) { /* Client already gone. */ }
+        close();
+    }
+
+    private void close() {
+        active = false;
+        if (engine != null) {
+            try { engine.reset(); } catch (RuntimeException ignored) { /* Connection may already be dead. */ }
+            engine = null;
+        }
+        if (automation != null) {
+            try {
+                automation.setOnAccessibilityEventListener(null);
+                UiAutomation.class.getMethod("disconnect").invoke(automation);
+            } catch (Exception ignored) { /* No reconnection loop or coordinate fallback. */ }
+            automation = null;
+        }
+        if (callback != null && clientDeath != null) try { callback.asBinder().unlinkToDeath(clientDeath, 0); }
+        catch (RuntimeException ignored) { /* Binder may already have unlinked a dead recipient. */ }
+        callback = null;
+        clientDeath = null;
+    }
+
+    @Override public void stop() {
+        requireApp();
+        active = false;
+        revision.incrementAndGet();
+        handler.post(this::close);
+    }
+
+    @Override public void destroy() {
+        int caller = Binder.getCallingUid();
+        if (caller != appUid && caller != 2000 && caller != 0) throw new SecurityException("Not an engine owner");
+        active = false;
+        revision.incrementAndGet();
+        handler.post(() -> { close(); thread.quitSafely(); callbacks.quitSafely(); System.exit(0); });
+    }
+}

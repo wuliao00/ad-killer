@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""Check source or AGP's merged manifest for privacy-critical regressions."""
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ANDROID = "{http://schemas.android.com/apk/res/android}"
+path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("app/src/main/AndroidManifest.xml")
+root = ET.parse(path).getroot()
+permissions = {p.get(ANDROID + "name") for p in root.findall("uses-permission")}
+forbidden = {
+    "android.permission.INTERNET",
+    "android.permission.QUERY_ALL_PACKAGES",
+    "android.permission.SYSTEM_ALERT_WINDOW",
+    "android.permission.PACKAGE_USAGE_STATS",
+    "android.permission.READ_EXTERNAL_STORAGE",
+    "android.permission.WRITE_EXTERNAL_STORAGE",
+    "android.permission.MANAGE_EXTERNAL_STORAGE",
+    "android.permission.REQUEST_INSTALL_PACKAGES",
+}
+assert not permissions & forbidden, f"Forbidden permissions: {permissions & forbidden}"
+app = root.find("application")
+assert app is not None
+assert app.get(ANDROID + "allowBackup") == "false", "Cloud backup must be disabled"
+assert app.get(ANDROID + "usesCleartextTraffic") == "false", "Cleartext traffic must be disabled"
+assert not any(s.get(ANDROID + "permission") == "android.permission.BIND_VPN_SERVICE" for s in app.findall("service")), "No VPN service allowed"
+services = [s for s in app.findall("service") if s.get(ANDROID + "name", "").endswith("AdAccessibilityService")]
+assert len(services) == 1
+assert services[0].get(ANDROID + "permission") == "android.permission.BIND_ACCESSIBILITY_SERVICE"
+for service in app.findall("service"):
+    if service.get(ANDROID + "exported") == "true":
+        assert service.get(ANDROID + "permission"), "Exported services must require a system permission"
+xml = ET.parse("app/src/main/res/xml/accessibility_service.xml").getroot()
+assert xml.get(ANDROID + "canPerformGestures") == "false", "Coordinate gestures must remain disabled"
+assert "flagRequestTouchExplorationMode" not in xml.get(ANDROID + "accessibilityFlags", "")
+for resource in Path("app/src/main/res").rglob("*.xml"):
+    ET.parse(resource)
+print(f"PASS: privacy manifest invariants and XML resources ({path})")

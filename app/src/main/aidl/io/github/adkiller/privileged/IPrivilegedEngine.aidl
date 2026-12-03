@@ -1,0 +1,9 @@
+package io.github.adkiller.privileged;
+import io.github.adkiller.privileged.IEngineCallback;
+
+interface IPrivilegedEngine {
+    // Shizuku's documented reserved destroy transaction (MIT-licensed API demo).
+    void destroy() = 16777114;
+    oneway void configure(String json, IEngineCallback callback) = 1;
+    oneway void stop() = 2;
+}

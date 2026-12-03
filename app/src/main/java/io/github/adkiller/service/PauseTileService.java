@@ -1,0 +1,19 @@
+package io.github.adkiller.service;
+
+import android.service.quicksettings.Tile;
+import android.service.quicksettings.TileService;
+import io.github.adkiller.data.Store;
+
+/** A deliberately one-way emergency control: cannot silently enable accessibility. */
+public final class PauseTileService extends TileService {
+    @Override public void onStartListening() { update(); }
+    @Override public void onClick() { new Store(this).setMaster(false); update(); }
+    private void update() {
+        Tile tile = getQsTile();
+        if (tile == null) return;
+        boolean running = new Store(this).load().master;
+        tile.setState(running ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
+        tile.setLabel(running ? "净启 · 点按暂停" : "净启 · 已暂停");
+        tile.updateTile();
+    }
+}

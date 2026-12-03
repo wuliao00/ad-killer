@@ -1,0 +1,71 @@
+package io.github.adkiller.data;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+/** Private preferences only. No node text, resource ID or screenshots in logs. */
+public final class Store {
+    private final SharedPreferences prefs;
+    public Store(Context context) { prefs = context.getSharedPreferences("local", Context.MODE_PRIVATE); }
+
+    public Config load() {
+        try { return Config.fromJson(prefs.getString("config", "")); }
+        catch (Exception invalid) { return new Config(); }
+    }
+
+    public void save(Config config) {
+        try { prefs.edit().putString("config", config.toJson().toString()).apply(); }
+        catch (Exception invalid) { throw new IllegalArgumentException("配置无效", invalid); }
+    }
+
+    public String engineStatus() { return prefs.getString("engineStatus", "尚未启动"); }
+    public void engineStatus(String status) { prefs.edit().putString("engineStatus", status).apply(); }
+    public void refreshStatus() { prefs.edit().putLong("notificationRefresh", System.nanoTime()).apply(); }
+    public void setMaster(boolean enabled) { Config c = load(); c.master = enabled; save(c); }
+    public boolean consented() { return prefs.getBoolean("consent_v2", false); }
+    public void consent() { prefs.edit().putBoolean("consent_v2", true).apply(); }
+    public int total() { return prefs.getInt("total", 0); }
+    public int today() {
+        return day().equals(prefs.getString("day", "")) ? prefs.getInt("today", 0) : 0;
+    }
+    private String day() { return new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new Date()); }
+
+    public void record(String pkg, boolean success) {
+        SharedPreferences.Editor edit = prefs.edit();
+        if (success) edit.putInt("total", total() + 1).putInt("today", today() + 1).putString("day", day());
+        if (load().logging) {
+            JSONArray next = new JSONArray();
+            try {
+                next.put(new JSONObject().put("time", System.currentTimeMillis()).put("package", pkg).put("success", success));
+                JSONArray old = new JSONArray(prefs.getString("events", "[]"));
+                for (int i = 0; i < Math.min(99, old.length()); i++) next.put(old.get(i));
+            } catch (Exception ignored) { /* A corrupt log is discarded, never acted upon. */ }
+            edit.putString("events", next.toString());
+        }
+        edit.apply();
+    }
+
+    public List<String> events() {
+        List<String> lines = new ArrayList<>();
+        try {
+            JSONArray data = new JSONArray(prefs.getString("events", "[]"));
+            SimpleDateFormat format = new SimpleDateFormat("MM-dd HH:mm:ss", Locale.getDefault());
+            for (int i = 0; i < data.length(); i++) {
+                JSONObject e = data.getJSONObject(i);
+                lines.add(format.format(new Date(e.getLong("time"))) + "  ·  "
+                        + (e.getBoolean("success") ? "已发送跳过操作" : "未执行成功") + "\n" + e.getString("package"));
+            }
+        } catch (Exception ignored) { /* Empty history if invalid. */ }
+        return lines;
+    }
+
+    public void clearHistory() { prefs.edit().remove("events").remove("total").remove("today").remove("day").apply(); }
+    public void reset() { prefs.edit().clear().apply(); }
+}

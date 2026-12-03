@@ -1,0 +1,44 @@
+# 开源调研与特权引擎设计（2026-12-03）
+
+## 已审阅的上游
+
+### GKD — GPL-3.0
+
+- 仓库：https://github.com/gkd-kit/gkd
+- 调研快照：`301e7e0a2aeb6ede954dcb93dbf53e56ae45a57d`
+- 阅读：`gkd-app/src/androidMain/kotlin/li/gkd/app/priv/UserService.kt`、`CompatTaskStackListener.kt`、`priv/shizuku/PrivilegeShizukuStartService.kt`。
+- 观察：将需要额外权限的系统交互放入独立 UserService，通过 Binder 管理生命周期；采用系统回调而不是不断启动 shell 轮询。
+- **未复制 GKD 代码或规则**。本项目的节点匹配与事件引擎独立实现；提及架构不是对 GPL 代码的重新授权。如果以后复制其实现，应先按 GPL 要求审查本项目整体许可与源码交付。
+
+### Shizuku API / Demo — MIT
+
+- 仓库：https://github.com/RikkaApps/Shizuku-API
+- 调研快照：`5ab1d6f844ca6d24fff691bdaa3bc44c308ce1ca`
+- 阅读：`api/src/main/java/rikka/shizuku/Shizuku.java`、`demo/src/main/java/rikka/shizuku/demo/service/UserService.java`、`demo/src/main/aidl/rikka/shizuku/demo/IUserService.aidl`。
+- 采用/适配官方协议：`UserService(Context)` 构造、`bindUserService` / `unbindUserService(remove=true)`、`.daemon(false)`、保留 `destroy = 16777114` 事务号。MIT 许可全文保存在 `licenses/Shizuku-API-MIT.txt`。
+- `.daemon(false)` 避免用户关闭应用进程后遗留无限存活的高权限自动操作进程。后台存活交给可见的 Android 前台服务，不绕过用户强行停止。
+
+### AOSP UI Automation — API 行为核对
+
+- https://github.com/aosp-mirror/platform_frameworks_base/blob/master/core/java/android/app/UiAutomation.java
+- https://github.com/aosp-mirror/platform_frameworks_base/blob/android-8.0.0_r1/core/java/android/app/UiAutomation.java
+- https://github.com/aosp-mirror/platform_frameworks_base/blob/master/core/java/android/app/UiAutomationConnection.java
+- 未复制实现。核对隐藏构造器与 `connect(int)` 的行为，尤其是旧版本初始化回调依赖传入 Looper，不能在同一个 Looper 上阻塞连接。
+- 因此连接/引擎与 UI Automation 回调使用独立 HandlerThread；使用 `DONT_SUPPRESS_ACCESSIBILITY_SERVICES = 1`，不调用会压制其他无障碍服务的 `connect(0)`。
+
+## 本项目实现
+
+1. **两种互斥引擎**：普通无障碍 UID，或 Shizuku 授权的 shell/root UserService。两者复用 `NodeEngine`，特权模式不会再启动第二套普通扫描。
+2. **真实特权操作**：授权进程建立 UI Automation 连接，读取当前可访问控件，并调用节点 `ACTION_CLICK`；不是只有授权按钮，也不依赖用户开启普通无障碍。不给应用常驻 root shell，不执行命令字符串、`input tap`、改 DNS、禁组件或改系统设置。
+3. **安全生命周期**：默认关闭；切换/导入规则后暂停；Binder UID 校验；每次配置有 revision；暂停/客户端死亡立即作废旧 revision；连接超时或死亡暂停，不自动反复重连；Host 退出销毁用户服务。
+4. **有限查询**：只监听前台窗口切换；仅在已选应用的 10 秒会话内临时订阅内容变化；点击后、预算耗尽、切走或超时撤回内容订阅；扫描最短间隔 350ms，每会话最多 20 次，每次最多检查 300 个节点。
+5. **后台常驻**：用户在前台手动开启带通知的 `specialUse` 前台服务。无 boot receiver、唤醒锁、闹钟、定时保活或隐藏复活；进程/系统被强停后需手动重开。Android 14+ 已声明对应权限与子类型说明。商店分发仍需平台审批。
+6. **最小数据**：IPC 传递本地配置与包名/点击请求结果，不传完整节点树、界面文字、截图。默认不记历史，不联网。
+
+## 不夸大的边界
+
+- 特权模式为 **beta 实验功能**，依赖隐藏 API，厂商 ROM 或未来 Android 版本可能不兼容。
+- 同一系统可能只允许一个 UI Automation 客户端。与 adb/uiautomator/Appium 等并用可能连接失败；会给出暂停状态，用户可手动切回无障碍，不静默降级。
+- 当前仅支持主用户；工作资料、多用户场景不作为已支持功能。
+- shell/root 权限更大不意味着能删除没有可访问跳过控件的广告，更不意味着一定比普通无障碍更省电。需要按 `TESTING.md` 的方案测量后才能给出功耗结论。
+- 高权限进程可读屏且可操作界面，请只使用可信构建。防误触限制降低风险但不是零误触保证。

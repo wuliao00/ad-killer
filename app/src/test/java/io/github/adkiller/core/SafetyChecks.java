@@ -1,0 +1,160 @@
+package io.github.adkiller.core;
+
+import io.github.adkiller.data.Config;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+
+/** Also executable without JUnit: java ... io.github.adkiller.core.SafetyChecks. */
+public final class SafetyChecks {
+    private static int assertions;
+    private static final String PKG = "com.example.reader";
+    private static final String OWN = "io.github.adkiller";
+    private static void check(boolean condition, String name) {
+        assertions++;
+        if (!condition) throw new AssertionError(name);
+    }
+    private interface Throwing { void run() throws Exception; }
+    private static void rejects(Throwing action, String name) {
+        boolean rejected = false;
+        try { action.run(); } catch (Exception expected) { rejected = true; }
+        check(rejected, name);
+    }
+    private static Set<String> set(String... values) { return new HashSet<>(Arrays.asList(values)); }
+
+    public static void labels() {
+        for (String label : new String[]{"跳过", "跳过广告", "跳过 5", "跳过广告(3秒)", "跳过（5）", "Skip", "Skip ad", "Skip ad 5s", "  跳过  "}) {
+            check(Policy.builtInMatches(label), "accept exact skip: " + label);
+        }
+        for (String label : new String[]{"跳过并下载", "点击跳过", "不可跳过", "跳过广告立即购买", "skip ahead", "跳过1000", "跳过-5", "", "跳过\n购买", "跳过.*"}) {
+            check(!Policy.builtInMatches(label), "reject ambiguous skip: " + label);
+        }
+        check(!Policy.builtInMatches(null), "null label");
+        for (String label : new String[]{"确认", "允许", "付款", "跳过并支付", "Install", "BUY", "Accept", "Download"}) {
+            check(!Policy.isSafeLabel(label), "reject sensitive action " + label);
+        }
+    }
+
+    public static void packageScope() {
+        check(!Policy.allowedPackage(PKG, OWN, set(), set()), "new apps off");
+        check(Policy.allowedPackage(PKG, OWN, set(PKG), set()), "explicit opt in");
+        check(!Policy.allowedPackage(PKG, OWN, set(PKG), set(PKG)), "whitelist always wins");
+        for (String pkg : new String[]{OWN, "com.android.systemui", "com.android.settings", "com.android.permissioncontroller", "com.google.android.permissioncontroller", "com.android.packageinstaller", "com.google.android.packageinstaller"}) {
+            check(!Policy.allowedPackage(pkg, OWN, set(pkg), set()), "protected package: " + pkg);
+        }
+        check(!Policy.allowedPackage(null, OWN, set(), set()), "null package");
+        check(!Policy.allowedPackage("*", OWN, set("*"), set()), "wildcard package");
+    }
+
+    public static void literalRules() {
+        Rule text = new Rule("one", PKG, "关闭广告", "", true);
+        Rule id = new Rule("two", PKG, "跳过", PKG + ":id/skip", true);
+        Rule disabled = new Rule("three", PKG, "跳过", "", false);
+        check(text.matches(PKG, "关闭广告", null), "literal label");
+        check(!text.matches("com.other.app", "关闭广告", null), "package isolated");
+        check(!text.matches(PKG, "关闭广告并领取", null), "no substring match");
+        check(id.matches(PKG, "跳过", PKG + ":id/skip"), "id and text");
+        check(!id.matches(PKG, "购买", PKG + ":id/skip"), "id cannot bypass label");
+        check(!id.matches(PKG, "跳过", PKG + ":id/buy"), "text cannot bypass id");
+        check(!disabled.matches(PKG, "跳过", null), "disabled rule");
+        check(!text.matches(PKG, null, null), "null text fails closed");
+        check(Policy.matchingRule(PKG, "跳过", null, false, Collections.emptyList()) == null, "builtin disabled");
+        check("builtin.skip".equals(Policy.matchingRule(PKG, "跳过", null, true, Collections.emptyList())), "builtin on");
+        check("one".equals(Policy.matchingRule(PKG, "关闭广告", null, false, Arrays.asList(text))), "custom match");
+        rejects(() -> new Rule("one", "*", "跳过", "", true), "no all-app rules");
+        rejects(() -> new Rule("one", PKG, "允许", "", true), "no sensitive custom rule");
+        rejects(() -> new Rule("one", PKG, "跳过", "com.other.app:id/skip", true), "id must belong to package");
+        rejects(() -> new Rule("one", PKG, "跳过", PKG + ":id/.*", true), "no id regex");
+        rejects(() -> new Rule("", PKG, "跳过", "", true), "blank rule id");
+        rejects(() -> new Rule("one", PKG, "", "", true), "blank text");
+    }
+
+    public static void geometry() {
+        check(Policy.safeBounds(820, 80, 980, 160, 0, 0, 1080, 1920), "small upper right");
+        check(!Policy.safeBounds(0, 0, 1080, 1920, 0, 0, 1080, 1920), "never full-screen ad container");
+        check(!Policy.safeBounds(0, 80, 180, 160, 0, 0, 1080, 1920), "never upper-left back button");
+        check(!Policy.safeBounds(820, 1500, 980, 1600, 0, 0, 1080, 1920), "never bottom purchase button");
+        check(!Policy.safeBounds(820, -10, 980, 160, 0, 0, 1080, 1920), "outside window");
+        check(!Policy.safeBounds(980, 80, 820, 160, 0, 0, 1080, 1920), "inverted bounds");
+        check(!Policy.safeBounds(820, 80, 980, 80, 0, 0, 1080, 1920), "zero-sized bounds");
+        check(!Policy.safeBounds(820, 80, 980, 160, 0, 0, 0, 0), "empty window");
+        check(!Policy.safeBounds(820, 80, 980, 160, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE), "overflow-sized window");
+        check(Policy.safeBounds(720, 280, 880, 360, 100, 200, 1000, 1800), "window offset supported");
+    }
+
+    public static void sessions() {
+        SessionGate gate = new SessionGate();
+        check(!gate.canAttempt(PKG, 0), "no session before window event");
+        gate.foreground(PKG, 100);
+        check(gate.canAttempt(PKG, 100), "foreground opens budget");
+        check(!gate.canAttempt("com.other.app", 100), "wrong foreground");
+        check(!gate.canAttempt(PKG, 99), "non-monotonic time rejected");
+        gate.foreground(PKG, 9000);
+        check(!gate.canAttempt(PKG, 10100), "same-app window changes do not extend 10s");
+        gate.foreground("com.other.app", 11000);
+        gate.foreground(PKG, 12000);
+        gate.recordAttempt(12000);
+        check(!gate.canAttempt(PKG, 13000), "failure/success both consume budget");
+        gate.foreground("com.other.app", 12100);
+        check(!gate.canAttempt("com.other.app", 12100), "cross-app rate limit");
+        check(gate.canAttempt("com.other.app", 13500), "rate limit expires");
+        gate.reset();
+        check(!gate.canAttempt("com.other.app", 14000), "pause invalidates session");
+        gate.foreground(PKG, 15000);
+        check(gate.canAttempt(PKG, 24999), "last millisecond in window");
+        check(!gate.canAttempt(PKG, 25000), "strict expiry");
+    }
+
+    public static void configuration() throws Exception {
+        Config blank = new Config();
+        check(!blank.master && !blank.logging && blank.enabledApps.isEmpty(), "safe initial state");
+        blank.enabledApps.add(PKG); blank.whitelist.add(PKG);
+        blank.master = true; blank.logging = true; blank.privileged = true;
+        blank.rules.add(new Rule("first", PKG, "跳过", PKG + ":id/skip", true));
+        String json = blank.toJson().toString();
+        Config roundTrip = Config.fromJson(json);
+        check(roundTrip.master && roundTrip.logging, "private config retains local state");
+        check(roundTrip.whitelist.contains(PKG) && roundTrip.enabledApps.contains(PKG), "whitelist conflict preserved for deny-first decision");
+        check(roundTrip.rules.get(0).viewId.equals(PKG + ":id/skip"), "rule round trip");
+        Config imported = Config.fromImport(json);
+        check(!imported.master && !imported.logging && !imported.privileged, "import always paused, logs off, ordinary engine");
+        check(roundTrip.privileged, "local privileged choice persists");
+        check(!Config.fromJson("{\"version\":1,\"builtin\":true,\"enabledApps\":[],\"whitelist\":[],\"rules\":[]}").privileged, "v0.1 files remain ordinary");
+        check(imported.rules.size() == 1, "import preserves rules");
+        rejects(() -> Config.fromJson("not json"), "non JSON");
+        rejects(() -> Config.fromJson(json.replace("\"version\":1", "\"version\":2")), "unsupported version");
+        rejects(() -> Config.fromJson(json.replace("\"master\":true", "\"master\":\"true\"")), "boolean type strict");
+        rejects(() -> Config.fromJson(json.replace("\"label\":\"跳过\"", "\"label\":12")), "label type strict");
+        String duplicate = new Config().toJson().toString().replace("\"rules\":[]", "\"rules\":[" + blank.toJson().getJSONArray("rules").get(0) + "," + blank.toJson().getJSONArray("rules").get(0) + "]");
+        rejects(() -> Config.fromJson(duplicate), "duplicate rule IDs");
+        rejects(() -> Config.fromJson(json.replace(PKG, "*")), "invalid imported package");
+        rejects(() -> Config.fromJson("{\"x\":" + String.join("", Collections.nCopies(25, "[")) + "0" + String.join("", Collections.nCopies(25, "]")) + "}"), "deeply nested input");
+        rejects(() -> Config.fromJson(String.join("", Collections.nCopies(262145, " "))), "oversized input");
+        rejects(() -> Config.fromJson("{\"version\":1"), "truncated input");
+        rejects(() -> Config.fromJson(json.replace("\"whitelist\":[\"" + PKG + "\"]", "\"whitelist\":[\"" + PKG + "\",\"" + PKG + "\"]")), "duplicate packages");
+        Config many = new Config();
+        for (int i = 0; i < 501; i++) many.rules.add(new Rule("rule" + i, PKG, "跳过", "", true));
+        rejects(() -> Config.fromJson(many.toJson().toString()), "rule count cap");
+        Config tooManyApps = new Config();
+        for (int i = 0; i < 1001; i++) tooManyApps.enabledApps.add("com.example.app" + i);
+        rejects(() -> Config.fromJson(tooManyApps.toJson().toString()), "package count cap");
+    }
+
+    public static void scanBudgets() {
+        ScanBudget budget = new ScanBudget();
+        check(budget.tryScan(0), "first event may scan");
+        check(!budget.tryScan(349), "burst content events throttled");
+        check(!budget.tryScan(-1), "backward clock rejected");
+        for (int i = 1; i < ScanBudget.MAX_SCANS; i++) check(budget.tryScan(i * 350L), "bounded scan " + i);
+        check(!budget.tryScan(10000), "hard per-session query budget");
+        check(!budget.tryScan(50000), "idle time does not replenish budget");
+        budget.reset();
+        check(budget.tryScan(50000), "new foreground replenishes budget");
+    }
+
+    public static void main(String[] args) throws Exception {
+        labels(); packageScope(); literalRules(); geometry(); sessions(); configuration(); scanBudgets();
+        System.out.println("PASS: " + assertions + " safety assertions");
+    }
+}

@@ -1,0 +1,84 @@
+package io.github.adkiller.service;
+
+import android.accessibilityservice.AccessibilityService;
+import android.app.KeyguardManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+import io.github.adkiller.R;
+import io.github.adkiller.data.Config;
+import io.github.adkiller.data.Store;
+import io.github.adkiller.ui.MainActivity;
+
+public final class AdAccessibilityService extends AccessibilityService {
+    private Store store;
+    private SharedPreferences preferences;
+    private Config config;
+    private NodeEngine engine;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final SharedPreferences.OnSharedPreferenceChangeListener listener = (prefs, key) -> {
+        if (key == null || "config".equals(key)) { config = store.load(); engine.reset(); updateNotification(); }
+        else if ("notificationRefresh".equals(key)) updateNotification();
+    };
+
+    @Override protected void onServiceConnected() {
+        store = new Store(this);
+        config = store.load();
+        engine = new NodeEngine(handler, new NodeEngine.Environment() {
+            public Config config() { return config; }
+            public boolean consented() { return store.consented() && !config.privileged; }
+            public boolean locked() {
+                return getSystemService(KeyguardManager.class).isKeyguardLocked()
+                        || !getSystemService(PowerManager.class).isInteractive();
+            }
+            public AccessibilityNodeInfo root() { return getRootInActiveWindow(); }
+            public void onAttempt(String pkg, boolean success) { store.record(pkg, success); }
+            public void contentEvents(boolean enabled) {
+                android.accessibilityservice.AccessibilityServiceInfo info = getServiceInfo();
+                if (info == null) return;
+                info.eventTypes = config.master && !config.privileged ? AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                        | (enabled ? AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED : 0) : 0;
+                setServiceInfo(info);
+            }
+        });
+        preferences = getSharedPreferences("local", MODE_PRIVATE);
+        preferences.registerOnSharedPreferenceChangeListener(listener);
+        getSystemService(NotificationManager.class).createNotificationChannel(
+                new NotificationChannel("service", "运行状态与紧急暂停", NotificationManager.IMPORTANCE_LOW));
+        engine.reset();
+        updateNotification();
+    }
+
+    private void updateNotification() {
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        if (!config.master || config.privileged) { manager.cancel(1); return; }
+        PendingIntent pause = PendingIntent.getBroadcast(this, 1, new Intent(this, PauseReceiver.class),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent open = PendingIntent.getActivity(this, 2, new Intent(this, MainActivity.class),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Notification notification = new Notification.Builder(this, "service").setSmallIcon(R.drawable.ic_shield)
+                .setContentTitle("净启 · 无障碍引擎").setContentText("仅处理已选应用 · 点击管理或立即暂停")
+                .setContentIntent(open).addAction(new Notification.Action.Builder(null, "立即暂停", pause).build())
+                .setOngoing(true).setShowWhen(false).build();
+        try { manager.notify(1, notification); } catch (SecurityException ignored) { /* Optional notification permission. */ }
+    }
+    @Override public void onAccessibilityEvent(AccessibilityEvent event) {
+        if (engine != null && event.getPackageName() != null) engine.event(event.getEventType(), event.getPackageName().toString());
+    }
+    @Override public void onInterrupt() { if (engine != null) engine.reset(); }
+    @Override public void onDestroy() {
+        if (engine != null) engine.reset();
+        handler.removeCallbacksAndMessages(null);
+        if (preferences != null) preferences.unregisterOnSharedPreferenceChangeListener(listener);
+        getSystemService(NotificationManager.class).cancel(1);
+        super.onDestroy();
+    }
+}

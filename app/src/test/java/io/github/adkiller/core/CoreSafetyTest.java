@@ -1,0 +1,13 @@
+package io.github.adkiller.core;
+
+import org.junit.Test;
+
+public final class CoreSafetyTest {
+    @Test public void exactLabelsAndSensitiveActions() { SafetyChecks.labels(); }
+    @Test public void explicitOptInAndWhitelist() { SafetyChecks.packageScope(); }
+    @Test public void packageScopedLiteralRules() { SafetyChecks.literalRules(); }
+    @Test public void smallUpperRightOnly() { SafetyChecks.geometry(); }
+    @Test public void oneAttemptPerForegroundWindow() { SafetyChecks.sessions(); }
+    @Test public void eventDrivenScanBudget() { SafetyChecks.scanBudgets(); }
+    @Test public void boundedAtomicImports() throws Exception { SafetyChecks.configuration(); }
+}
