@@ -36,6 +36,14 @@ hosts = [s for s in app.findall("service") if s.get(ANDROID + "name", "").endswi
 assert len(hosts) == 1 and hosts[0].get(ANDROID + "exported") == "false"
 assert hosts[0].get(ANDROID + "foregroundServiceType") == "specialUse"
 assert "android.permission.FOREGROUND_SERVICE_SPECIAL_USE" in permissions
+activities = {a.get(ANDROID + "name"): a for a in app.findall("activity")}
+control = next(a for name, a in activities.items() if name.endswith("ControlActivity"))
+assert control.get(ANDROID + "exported") == "true"
+actions = {a.get(ANDROID + "name") for a in control.findall("intent-filter/action")}
+assert actions == {"io.github.adkiller.action.PAUSE", "io.github.adkiller.action.OPEN"}
+assert not control.findall("intent-filter/data"), "No public control URI parser"
+exit_activity = next(a for name, a in activities.items() if name.endswith("ExitAdActivity"))
+assert exit_activity.get(ANDROID + "exported") == "false", "Reward BACK must remain private"
 receivers = app.findall("receiver")
 assert all(r.get(ANDROID + "exported") == "false" for r in receivers), "No public control receiver"
 xml = ET.parse("app/src/main/res/xml/accessibility_service.xml").getroot()

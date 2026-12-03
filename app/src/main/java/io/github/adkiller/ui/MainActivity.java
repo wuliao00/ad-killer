@@ -854,6 +854,8 @@ public final class MainActivity extends Activity {
         LinearLayout body=column();
         action(body,"≡","GKD 选择器语法检查","GPL-3.0 参考编译器；仅诊断，不代表完整订阅可执行","检查",this::selectorDiagnosticDialog);
         divider(body);
+        action(body,"i","外部调用接口","仅暂停 / 打开管理页；不接受规则、坐标、返回或启用命令","说明",()->message("外部调用 · 安全边界", "支持显式 Activity Intent，组件 io.github.adkiller/.ui.ControlActivity\n\n暂停：io.github.adkiller.action.PAUSE\n打开管理页：io.github.adkiller.action.OPEN\n\n不读取附加参数，不接受 URI，不返回配置或历史。暂停接口可被其他应用调用，因此其他应用可能使净启暂停；只有你在本应用中手动操作才能重新开启。不提供远程点击、奖励退出或规则导入接口。"));
+        divider(body);
         action(body,"≡","最近导入兼容性报告","只保存来源元数据、数量和跳过原因，不保存整份订阅","查看",()->message("导入报告",local().getString("lastImportReport","尚无报告")));
         divider(body);
         action(body,"i","诊断","只显示本机权限与计数，不上传","查看",()->{
@@ -872,7 +874,7 @@ public final class MainActivity extends Activity {
         action(body,"≡","查看窗口日志","没有页面文字或所有内容事件流","查看",()->message("窗口事件日志",local().getString("windowEvents","[]")));
         divider(body);
         action(body,"×","清除工具数据","删除结构快照与窗口日志，不清除规则","清除",()->{local().edit().remove("structureSnapshot").remove("windowEvents").remove("lastImportReport").apply();toast("已清除");});
-        marginAdd(body,text("网络调试服务、Cookie 上传、界面/事件信息悬浮窗、触摸轨迹、多语言与公开外部调用接口尚未实现。本版不增加联网权限或收集 GitHub Cookie，不用占位开关冒充能力。",13,MUTED,false),20);
+        marginAdd(body,text("网络调试服务、Cookie 上传、界面/事件信息悬浮窗、触摸轨迹与完整多语言尚未实现。外部调用仅支持安全暂停/打开管理页，不允许静默启用或执行动作。本版不增加联网权限或收集 GitHub Cookie，不用占位开关冒充能力。",13,MUTED,false),20);
         new AlertDialog.Builder(this).setTitle("工具").setView(dialogBody(body)).setPositiveButton("完成",null).show();
     }
 

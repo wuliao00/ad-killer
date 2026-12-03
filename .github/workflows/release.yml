@@ -83,7 +83,7 @@ jobs:
           actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/signature.txt" | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$(cat "$RUNNER_TEMP/expected-cert")" || { echo 'Unexpected signing certificate'; exit 1; }
           ! grep -q 'CN=Android Debug' "$RUNNER_TEMP/signature.txt" || { echo 'Debug signer forbidden'; exit 1; }
-          "$sdk_tools/aapt" dump badging "$apk" | head -1 > "$RUNNER_TEMP/badging"
+          "$sdk_tools/aapt" dump badging "$apk" | sed -n '1p' > "$RUNNER_TEMP/badging"
           grep -F "versionName='$VERSION'" "$RUNNER_TEMP/badging"
           mkdir -p release-output
           cp "$apk" "release-output/jingqi-$VERSION.apk"

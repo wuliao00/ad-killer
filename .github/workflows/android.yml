@@ -22,6 +22,13 @@ jobs:
           set -o pipefail
           echo "Android SDK: $ANDROID_HOME"
           ./gradlew :selector:test testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest --stacktrace 2>&1 | tee build.log
+      - name: Release signing must fail closed without secrets
+        run: |
+          set -euo pipefail
+          if ./gradlew assembleRelease > release-negative.log 2>&1; then
+            echo 'Unsigned release build unexpectedly succeeded'; exit 1
+          fi
+          grep -F 'Formal release signing input missing:' release-negative.log
       - name: SDK-free core safety assertions
         env:
           GH_TOKEN: ${{ github.token }}
@@ -52,6 +59,7 @@ jobs:
         run: |
           python3 scripts/check_manifest.py
           python3 scripts/check_design.py
+          python3 scripts/check_selector_inventory.py
           manifest=$(find app/build/intermediates/merged_manifests/debug -name AndroidManifest.xml -print -quit)
           test -n "$manifest"
           python3 scripts/check_manifest.py "$manifest"
@@ -83,8 +91,9 @@ jobs:
           import json, os, pathlib
           log = pathlib.Path('build.log')
           text = ((log.read_text(errors='replace') if log.exists() else '') + (pathlib.Path('core-checks.log').read_text(errors='replace') if pathlib.Path('core-checks.log').exists() else ''))[-48000:] if log.exists() else 'Build did not start; inspect the failed setup step.'
-          for result in pathlib.Path('app/build/test-results').rglob('TEST-*.xml'):
-              text += '\n' + result.read_text(errors='replace')[:8000]
+          for root in ['app/build/test-results', 'selector/build/test-results']:
+              for result in pathlib.Path(root).rglob('TEST-*.xml'):
+                  text += '\n' + result.read_text(errors='replace')[:8000]
           text=text[-58000:]
           payload = {'name':'Android build diagnostics', 'head_sha':os.environ['GITHUB_SHA'], 'status':'completed', 'conclusion':'failure', 'output':{'title':'Build failure details', 'summary':'```text\n' + text + '\n```'}}
           pathlib.Path('/tmp/check.json').write_text(json.dumps(payload))

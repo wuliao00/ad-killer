@@ -29,6 +29,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".ui.ControlActivity" android:exported="true"
+            android:excludeFromRecents="true" android:taskAffinity="" android:noHistory="true">
+            <intent-filter>
+                <action android:name="io.github.adkiller.action.PAUSE" />
+                <action android:name="io.github.adkiller.action.OPEN" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
         <activity android:name=".ui.ExitAdActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <service
