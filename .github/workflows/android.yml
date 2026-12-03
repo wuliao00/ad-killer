@@ -35,6 +35,7 @@ jobs:
       - name: Verify merged manifest privacy invariants
         run: |
           python3 scripts/check_manifest.py
+          python3 scripts/check_design.py
           manifest=$(find app/build/intermediates/merged_manifests/debug -name AndroidManifest.xml -print -quit)
           test -n "$manifest"
           python3 scripts/check_manifest.py "$manifest"

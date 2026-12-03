@@ -177,6 +177,7 @@ public final class SafetyChecks {
         check(gate.mayAttempt(PausePolicy.COUNTDOWN, 0), "first pause action");
         gate.attempt(PausePolicy.COUNTDOWN, 0);
         check(!gate.mayAttempt(PausePolicy.COUNTDOWN, 3000), "persistent control never re-clicked");
+        check(gate.mayAttempt(PausePolicy.CLOSE, 3000), "different pause stage can be closed after cooldown");
         gate.observed(false, 1000); gate.observed(false, 2500);
         check(!gate.mayAttempt(PausePolicy.CLOSE, 2999), "global scene cooldown");
         check(gate.mayAttempt(PausePolicy.CLOSE, 3000), "stable absence rearms");

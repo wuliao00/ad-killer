@@ -60,6 +60,7 @@ public final class MainActivity extends Activity {
     private LinearLayout shell, content, nav, appRows;
     private ScrollView scroll;
     private int displayedPage = -1;
+    private int page;
     private final List<LinearLayout> tabs = new ArrayList<>();
     private final List<ImageView> tabIcons = new ArrayList<>();
     private final List<TextView> tabLabels = new ArrayList<>();
@@ -68,7 +69,6 @@ public final class MainActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final List<AppEntry> apps = new ArrayList<>();
     private boolean appsLoaded;
-    private int page;
     private String appFilter = "";
     private boolean shizukuListeners;
     private boolean pendingPrivileged;
