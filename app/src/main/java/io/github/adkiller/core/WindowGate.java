@@ -18,6 +18,11 @@ public final class WindowGate {
         if(index<0 || index>=DELAYS.length)throw new IllegalArgumentException("Invalid pass");
         return DELAYS[index];
     }
+    /** A delayed Binder read must not cause back-to-back catch-up passes and exhaust ScanBudget. */
+    public static long followupDelay(int index,long epoch,long previousStart,long now){
+        if(index<1 || index>=DELAYS.length)throw new IllegalArgumentException("Invalid followup pass");
+        return Math.max(1,Math.max(epoch+delay(index),previousStart+ScanBudget.INTERVAL_MS)-now);
+    }
     public static int passes(){return DELAYS.length;}
     public void foreground(String pkg,long configRevision) {
         if(!java.util.Objects.equals(pkg,foreground) || revision!=configRevision){windows.clear();foreground=pkg;revision=configRevision;}

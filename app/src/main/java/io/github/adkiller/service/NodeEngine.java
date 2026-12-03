@@ -137,6 +137,7 @@ public final class NodeEngine {
             if(active==null){rejectedEvents++;return;}
             try{if(active.getPackageName()==null || !pkg.contentEquals(active.getPackageName()) || active.getWindowId()!=windowId){rejectedEvents++;return;}}
             finally{active.recycle();}
+            now=SystemClock.elapsedRealtime(); // The active-window Binder read may have blocked.
             cancelVerification();handler.removeCallbacks(scanTask);handler.removeCallbacks(expireTask);
             foreground=pkg;currentActivity=null;startupOpen=allowed;foregroundSince=now;
             appVersion=-1;
@@ -151,7 +152,7 @@ public final class NodeEngine {
         appVersion=environment.versionCode(pkg);
         // A new window invalidates pending reads/verification; duplicate events do not reset its timers.
         cancelVerification();handler.removeCallbacks(scanTask);
-        pendingPackage=pkg;activeWindow=windowId;windowStarted=now;passIndex=0;
+        pendingPackage=pkg;activeWindow=windowId;windowStarted=SystemClock.elapsedRealtime();passIndex=0;
         handler.postDelayed(scanTask,WindowGate.delay(0));
         environment.windowEvents();
     }
@@ -164,7 +165,7 @@ public final class NodeEngine {
         if(passAttempted || verifying!=null || !c.master || !environment.consented() || locked() || pendingPackage==null
                 || !pendingPackage.equals(foreground) || !(startupOpen && gate.canAttempt(pendingPackage,now) || contextual(c) || video(c)))return;
         if(++passIndex<WindowGate.passes()){
-            handler.postDelayed(scanTask,Math.max(1,windowStarted+WindowGate.delay(passIndex)-now));
+            handler.postDelayed(scanTask,WindowGate.followupDelay(passIndex,windowStarted,lastScan,now));
         }
     }
     private void finishWindowScans() {

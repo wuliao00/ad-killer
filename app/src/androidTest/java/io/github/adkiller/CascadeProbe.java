@@ -34,13 +34,18 @@ final class CascadeProbe {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
         final int id=waitWindow(automation,PKG);
         Config config=new Config();config.master=true;config.builtin=false;config.enabledApps.add(PKG);
-        PerformanceWindow stats=new PerformanceWindow();AtomicInteger attempts=new AtomicInteger();
+        PerformanceWindow stats=new PerformanceWindow();AtomicInteger attempts=new AtomicInteger(),rootReads=new AtomicInteger();
         HandlerThread thread=new HandlerThread("cascade-test");thread.start();Handler handler=new Handler(thread.getLooper());
         NodeEngine engine=new NodeEngine(handler,new NodeEngine.Environment(){
             public Config config(){return config;}
             public boolean consented(){return true;}
             public boolean locked(){return false;}
-            public AccessibilityNodeInfo root(){return automation.getRootInActiveWindow();}
+            public AccessibilityNodeInfo root(){
+                // Regression: L0 Binder work used to consume the 150/600ms epoch, provoking a
+                // catch-up pass before the 350ms scan budget allowed it, then abandoning the window.
+                if(rootReads.getAndIncrement()==0)SystemClock.sleep(700);
+                return automation.getRootInActiveWindow();
+            }
             public boolean mayClick(String pkg,Config candidate){return config.master && PKG.equals(pkg);}
             public void onAttempt(String pkg,boolean success){attempts.incrementAndGet();}
             public void windowEvents(){}

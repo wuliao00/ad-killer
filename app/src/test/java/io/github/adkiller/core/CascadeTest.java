@@ -15,6 +15,9 @@ public final class CascadeTest {
         g.foreground("com.test.app",2);assertTrue(g.admit(1));
         assertTrue(g.admit(1,"com.test.app.NextActivity"));assertFalse(g.admit(1,"com.test.app.NextActivity"));
         assertEquals(3,WindowGate.passes());assertEquals(150,WindowGate.delay(0));assertEquals(600,WindowGate.delay(1));assertEquals(1500,WindowGate.delay(2));
+        assertEquals(430,WindowGate.followupDelay(1,1000,1150,1170));
+        assertEquals(320,WindowGate.followupDelay(1,1000,1550,1580));
+        assertEquals(1,WindowGate.followupDelay(1,1000,1550,2000));
     }
     @Test public void nativeIndexDoesNotEnableOrBroadenRules() {
         Rule first=new Rule("first","com.test.app","跳过","com.test.app:id/skip",true,true);

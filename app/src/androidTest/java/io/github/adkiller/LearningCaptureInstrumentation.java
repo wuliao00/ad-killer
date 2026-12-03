@@ -58,13 +58,16 @@ public class LearningCaptureInstrumentation extends Instrumentation {
     private void runCapture(boolean editable,boolean secure,boolean expectImage) throws Exception {
         // Build the exact test window before arming. A cold task transition can legitimately
         // change candidate geometry across capture, which the production guard must reject.
+        android.view.accessibility.AccessibilityNodeInfo oldRoot=automation.getRootInActiveWindow();
+        final int oldWindow;
+        try{oldWindow=oldRoot==null?-1:oldRoot.getWindowId();}finally{if(oldRoot!=null)oldRoot.recycle();}
         Intent fixture=new Intent().setComponent(new ComponentName("io.github.adkiller.fixture","io.github.adkiller.fixture.FixtureActivity"))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK)
                 .putExtra("editable",editable).putExtra("secure",secure);
         getTargetContext().startActivity(fixture);
         waitUntil(()->{
             android.view.accessibility.AccessibilityNodeInfo root=automation.getRootInActiveWindow();
-            try{return root!=null && "io.github.adkiller.fixture".contentEquals(root.getPackageName());}
+            try{return root!=null && root.getWindowId()!=oldWindow && "io.github.adkiller.fixture".contentEquals(root.getPackageName());}
             finally{if(root!=null)root.recycle();}
         },10000,"Fixture did not become active before arming");
         SystemClock.sleep(1000);
