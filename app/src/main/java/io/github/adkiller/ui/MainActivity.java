@@ -277,7 +277,7 @@ public final class MainActivity extends Activity {
 
     private void consentDialog(Runnable next) {
         new AlertDialog.Builder(this).setTitle("请先了解界面自动操作权限")
-                .setMessage("用途：通过无障碍服务或你自愿授权的 Shizuku UI Automation，在你选择的应用进入前台后的 10 秒内，读取当前界面控件的文字、ID 与位置，并尝试点击明确的跳过按钮。\n\n能力：无障碍与 Shizuku 特权模式可以读取屏幕并操作界面，属于敏感授权。特权模式不需开启普通无障碍，但可能与其他 UI 自动化工具冲突，采用通知前台服务常驻。请只安装可信构建。\n\n保护：本应用不联网、不截屏、不保存界面文字；不读取密码或输入框。默认不记录历史；开启后仅保存最多 100 条包名、时间与点击结果。\n\n你可以关闭总开关、使用通知/快捷设置暂停，或在系统撤销权限。白名单优先。默认只在开屏 10 秒内工作；可另行确认开启实验性 B 站暂停场景，在对应视频页持续接收内容事件。无障碍并不保证支持所有应用。")
+                .setMessage("用途：通过无障碍服务或你自愿授权的 Shizuku UI Automation，在你选择的应用进入前台后的 10 秒内，读取当前界面控件的文字、ID 与位置，并尝试点击明确的跳过按钮。\n\n能力：无障碍与 Shizuku 特权模式可以读取屏幕并操作界面，属于敏感授权。特权模式不需开启普通无障碍，但可能与其他 UI 自动化工具冲突，采用通知前台服务常驻。请只安装可信构建。\n\n保护：本应用不联网、不截屏、不保存界面文字；不读取密码或输入框。默认不记录历史；开启后仅保存最多 100 条包名、时间与点击结果。\n\n你可以关闭总开关、使用通知/快捷设置暂停，或在系统撤销权限。白名单优先。默认只在开屏 10 秒内工作；可另行确认开启视频持续规则或实验性 B 站暂停场景，持续接收内容事件；也可明确启用用户触发的一次返回。退出可能放弃奖励，不保证回原位置。无障碍并不保证支持所有应用。")
                 .setNegativeButton("不同意", (d, w) -> { store.setMaster(false); render(); })
                 .setPositiveButton("了解并同意", (d, w) -> { store.consent(); next.run(); }).show();
     }
@@ -454,7 +454,7 @@ public final class MainActivity extends Activity {
         }
         for (Rule rule : c.rules) {
             LinearLayout item = card();
-            toggleRow(item, rule.label, rule.packageName, rule.enabled, checked -> {
+            toggleRow(item, rule.label, rule.packageName + (rule.textOnly ? " · 仅文字 text" : " · 文字/空文字时描述"), rule.enabled, checked -> {
                 Config latest = store.load();
                 for (int i = 0; i < latest.rules.size(); i++) if (latest.rules.get(i).id.equals(rule.id)) {
                     latest.rules.set(i, new Rule(rule.id, rule.packageName, rule.label, rule.viewId, checked, rule.textOnly)); break;
@@ -705,18 +705,19 @@ public final class MainActivity extends Activity {
     }
     private void appDetails() { openSetting(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:"+getPackageName()))); }
     private void appearanceDialog() {
+        final AlertDialog[] current = new AlertDialog[1];
         LinearLayout body=column();
         action(body,"i","主题模式",new String[]{"跟随系统","浅色","深色"}[Math.max(0,Math.min(2,local().getInt("themeMode",0)))],"选择",() ->
                 new AlertDialog.Builder(this).setTitle("主题模式").setSingleChoiceItems(new String[]{"跟随系统","浅色","深色"},local().getInt("themeMode",0),(d,w)->{
-                    local().edit().putInt("themeMode",w).apply(); d.dismiss(); recreate();
+                    local().edit().putInt("themeMode",w).apply(); d.dismiss(); if(current[0]!=null) current[0].dismiss(); recreate();
                 }).setNegativeButton("取消",null).show());
         divider(body);
         toggleRow(body,"动态配色",Build.VERSION.SDK_INT>=31?"使用系统壁纸调色板；不读取壁纸图片":"需要 Android 12+，当前不可用",local().getBoolean("dynamicColors",false), value -> {
             if(Build.VERSION.SDK_INT<31) { toast("需要 Android 12+"); return; }
-            local().edit().putBoolean("dynamicColors",value).apply(); recreate();
+            local().edit().putBoolean("dynamicColors",value).apply(); if(current[0]!=null) current[0].dismiss(); recreate();
         });
         marginAdd(body,text("语言：当前界面仅简体中文。尚未加入完整翻译，不提供无效的多语言开关。字体与动画跟随系统。",13,MUTED,false),20);
-        new AlertDialog.Builder(this).setTitle("界面设置").setView(dialogBody(body)).setPositiveButton("完成",null).show();
+        current[0] = new AlertDialog.Builder(this).setTitle("界面设置").setView(dialogBody(body)).setPositiveButton("完成",null).show();
     }
     private void residencyDialog() {
         LinearLayout body=column();
