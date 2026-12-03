@@ -60,6 +60,7 @@ jobs:
           python3 scripts/check_manifest.py
           python3 scripts/check_design.py
           python3 scripts/check_selector_inventory.py
+          python3 scripts/check_learning_privacy.py
           manifest=$(find app/build/intermediates/merged_manifests/debug -name AndroidManifest.xml -print -quit)
           test -n "$manifest"
           python3 scripts/check_manifest.py "$manifest"
@@ -101,6 +102,10 @@ jobs:
           gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" --input /tmp/check.json
   ui-smoke:
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 35]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -117,7 +122,7 @@ jobs:
         run: sudo chmod 666 /dev/kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ matrix.api }}
           arch: x86_64
           target: default
           profile: pixel_2
@@ -129,7 +134,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ui-screenshots-api35
+          name: ui-screenshots-api${{ matrix.api }}
           include-hidden-files: true
           path: .test-screenshots/
       - name: Prepare lightweight screenshot previews
@@ -140,17 +145,18 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
+          API_LEVEL: ${{ matrix.api }}
         run: |
           python3 - <<'PY'
           import json, os, pathlib, io, base64
           logs = list(pathlib.Path('.test-screenshots').glob('*.txt'))
           text = '\n'.join(p.name + '\n' + p.read_text(errors='replace') for p in logs)
           ok = len(logs) == 7 and all('PASS: launcher/icon' in p.read_text() and 'FAIL:' not in p.read_text() for p in logs)
-          payload = {'name':'Emulator UI diagnostics', 'head_sha':os.environ['GITHUB_SHA'], 'status':'completed', 'conclusion':'success' if ok else 'failure', 'output':{'title':'Android 15 UI smoke results', 'summary':text[-45000:] or 'Emulator did not reach instrumentation; inspect setup step.'}}
+          payload = {'name':'Emulator UI diagnostics API '+os.environ['API_LEVEL'], 'head_sha':os.environ['GITHUB_SHA'], 'status':'completed', 'conclusion':'success' if ok else 'failure', 'output':{'title':'Android API '+os.environ['API_LEVEL']+' UI smoke results', 'summary':text[-45000:] or 'Emulator did not reach instrumentation; inspect setup step.'}}
           previews = {}
           try:
               from PIL import Image
-              for name in ['default-residencyDialog.png', 'default-videoDialog.png', 'dark-page-3.png', 'compact-large-page-2.png']:
+              for name in ['default-learningDialog.png', 'default-videoDialog.png', 'dark-page-3.png', 'compact-large-page-2.png']:
                   files = list(pathlib.Path('.test-screenshots').rglob(name))
                   if files:
                       image = Image.open(files[0]).convert('RGB')
