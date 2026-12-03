@@ -72,9 +72,24 @@ public class LearningCaptureInstrumentation extends Instrumentation {
         },10000,"Fixture did not become active before arming");
         SystemClock.sleep(1000);
         getTargetContext().startActivity(new Intent(getTargetContext(),io.github.adkiller.ui.MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        waitForIdleSync();SystemClock.sleep(400);
+        waitForIdleSync();
+        waitUntil(()->{
+            android.view.accessibility.AccessibilityNodeInfo root=automation.getRootInActiveWindow();
+            try{return root!=null && getTargetContext().getPackageName().contentEquals(root.getPackageName());}
+            finally{if(root!=null)root.recycle();}
+        },10000,"App did not become active before arming");
         String[] armed={null};runOnMainSync(()->armed[0]=AdAccessibilityService.armLearningCapture());
         check(armed[0]!=null && armed[0].contains("15 秒"),"Learning did not arm: "+armed[0]);
+        // arm() enqueues engine reconfiguration. Wait for the system's actual dynamic event
+        // subscription, not a fixed sleep, or a fast task switch can precede STATE delivery.
+        waitUntil(()->{
+            android.view.accessibility.AccessibilityManager manager=getTargetContext().getSystemService(android.view.accessibility.AccessibilityManager.class);
+            for(android.accessibilityservice.AccessibilityServiceInfo info:manager.getEnabledAccessibilityServiceList(android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK)){
+                if(info.getResolveInfo()!=null && getTargetContext().getPackageName().equals(info.getResolveInfo().serviceInfo.packageName)
+                        && (info.eventTypes & android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)!=0)return true;
+            }
+            return false;
+        },5000,"Learning window-event subscription did not become ready");
         // Bring back the existing, already laid-out fixture task; do not replace it after arming.
         getTargetContext().startActivity(new Intent().setComponent(new ComponentName("io.github.adkiller.fixture","io.github.adkiller.fixture.FixtureActivity"))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
