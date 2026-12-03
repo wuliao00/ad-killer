@@ -81,6 +81,15 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 check(getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK), "Cannot dismiss dialog");
                 waitForIdleSync(); Thread.sleep(180);
             }
+            // A full-size local catalog must render only a bounded rule page, not thousands of Views.
+            runOnMainSync(() -> {
+                io.github.adkiller.data.Config many=new io.github.adkiller.data.Config();
+                for(int i=0;i<500;i++) many.rules.add(new io.github.adkiller.core.Rule("stress-"+i,"com.example.video","跳过广告","",false));
+                new io.github.adkiller.data.Store(shown).save(many);
+                shown.findViewById(R.id.nav_rules).performClick();
+                check(((ViewGroup)shown.findViewById(R.id.main_content)).getChildCount()<45,"Unbounded rule catalog rendering");
+            });
+            waitForIdleSync();
             result.putString("stream", "PASS: launcher/icon + four pages, insets, 48dp targets, content width, default and large-font scenarios\n");
             outcome = Activity.RESULT_OK;
         } catch (Throwable error) {

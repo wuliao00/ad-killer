@@ -63,6 +63,7 @@ public final class MainActivity extends Activity {
     private ScrollView scroll;
     private int displayedPage = -1;
     private int page;
+    private int rulePage;
     private final List<LinearLayout> tabs = new ArrayList<>();
     private final List<ImageView> tabIcons = new ArrayList<>();
     private final List<TextView> tabLabels = new ArrayList<>();
@@ -452,7 +453,18 @@ public final class MainActivity extends Activity {
             TextView hint = text("指定应用、精确文字，可选控件 ID。\n不支持脚本、坐标点击或全局通配符。", 12, MUTED, false); hint.setGravity(Gravity.CENTER);
             marginAdd(empty, hint, 10); content.addView(empty);
         }
-        for (Rule rule : c.rules) {
+        final int pageSize=25;
+        rulePage=Math.max(0,Math.min(rulePage,Math.max(0,(c.rules.size()-1)/pageSize)));
+        int from=rulePage*pageSize, until=Math.min(c.rules.size(),from+pageSize);
+        if(!c.rules.isEmpty()) {
+            LinearLayout pages=row();
+            pages.addView(button("上一页",false,()->{rulePage=Math.max(0,rulePage-1);render();scroll.post(()->scroll.scrollTo(0,0));}),weighted(0,1));
+            TextView index=text((rulePage+1)+" / "+Math.max(1,(c.rules.size()+pageSize-1)/pageSize),13,MUTED,false);index.setGravity(Gravity.CENTER);pages.addView(index,weighted(0,1));
+            pages.addView(button("下一页",false,()->{rulePage++;render();scroll.post(()->scroll.scrollTo(0,0));}),weighted(0,1));
+            marginAdd(content,pages,12);
+        }
+        for (int ruleIndex=from;ruleIndex<until;ruleIndex++) {
+            Rule rule=c.rules.get(ruleIndex);
             LinearLayout item = card();
             toggleRow(item, rule.label, rule.packageName + (rule.gkd != null ? " · GKD 条件（需明确跳过文字）" : rule.textOnly ? " · 仅文字 text" : " · 文字/空文字时描述"), rule.enabled, checked -> {
                 Config latest = store.load();
@@ -634,6 +646,7 @@ public final class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("本地规则备份")
                 .setItems(new String[]{"一键选择规则文件 · 净启 / GKD JSON5 / 李跳跳", "导出净启 JSON · 包含应用选择和白名单"}, (d, which) -> {
                     try {
+                        if (which == 0 && !appsLoaded) { toast("应用列表仍在加载，请稍后再导入"); return; }
                         if (which == 0) startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
                                 .addCategory(Intent.CATEGORY_OPENABLE), IMPORT);
                         else startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json")
@@ -672,7 +685,7 @@ public final class MainActivity extends Activity {
                         if (bytes.size() + count > io.github.adkiller.core.Json5.MAX_BYTES) throw new IllegalArgumentException("文件超过 4 MiB（净启备份受本地容量限制） 限制");
                         bytes.write(buffer, 0, count);
                     }
-                    RuleImport.Report imported = RuleImport.parse(new String(bytes.toByteArray(), StandardCharsets.UTF_8), installed);
+                    RuleImport.Report imported = RuleImport.parseForApps(new String(bytes.toByteArray(), StandardCharsets.UTF_8), installed, installed);
                     postUi(() -> { if (imported.nativeConfig != null) confirmImport(imported.nativeConfig); else confirmExternalImport(imported); });
                 } catch (Exception error) {
                     // Do not echo arbitrary parser/file-provider messages (may contain file contents).

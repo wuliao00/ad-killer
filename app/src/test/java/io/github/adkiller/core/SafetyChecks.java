@@ -190,6 +190,8 @@ public final class SafetyChecks {
     public static void externalImports() throws Exception {
         String simple="{\"apps\":[{\"id\":\"com.example.video\",\"groups\":[{\"key\":1,\"name\":\"ad\",\"rules\":[\"[text='跳过广告']\"]}]}]}";
         RuleImport.Report good=RuleImport.parse(simple, java.util.Collections.emptyList());
+        RuleImport.Report filtered=RuleImport.parseForApps(simple,Collections.emptyList(),Collections.singleton("com.other.app"));
+        check(filtered.rules.isEmpty() && filtered.considered==1 && filtered.skipped==1,"installed-package filter retains source inventory and explicit rejection");
         check(good.rules.size()==1 && !good.rules.get(0).enabled && good.rules.get(0).textOnly,"GKD exact text imported disabled without losing field");
         check(Policy.matchingNodeRule("com.example.video",null,"跳过广告","",false,java.util.Arrays.asList(new Rule("g","com.example.video","跳过广告","",true,true)))==null,"GKD text is not widened to content-description");
         NodeSelector.Node node = new NodeSelector.Node(); node.text="跳过广告"; node.name="android.widget.TextView"; node.visible=true;node.clickable=true;

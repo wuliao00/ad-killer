@@ -12,11 +12,11 @@ public final class RuleImport {
         public int skipped, considered, apps, totalGroups;
         public final Map<String,Integer> reasons = new LinkedHashMap<>();
         public final Map<String,Integer> packageRules = new TreeMap<>();
-        public String sourceName = "", decodedUtf8Sha256 = "";
+        public String sourceName = "", decodedUtf8Sha256 = "", packageFilter = "不筛选应用（静态兼容性评估）";
         public long sourceVersion;
         public JSONObject summary() throws JSONException {
             return new JSONObject().put("format",format).put("sourceName",sourceName).put("sourceVersion",sourceVersion)
-                .put("apps",apps).put("groups",totalGroups).put("considered",considered).put("converted",rules.size())
+                .put("packageFilter",packageFilter).put("apps",apps).put("groups",totalGroups).put("considered",considered).put("converted",rules.size())
                 .put("decodedUtf8Sha256",decodedUtf8Sha256).put("skipped",skipped).put("reasons",new JSONObject(reasons)).put("packages",new JSONObject(packageRules));
         }
         public String format;
@@ -26,6 +26,9 @@ public final class RuleImport {
     private static final Set<String> LABELS = new HashSet<>(Arrays.asList("跳过", "跳过广告", "Skip", "Skip ad", "Skip Ad"));
     private RuleImport() {}
     public static Report parse(String input, Collection<String> installed) throws JSONException {
+        return parseForApps(input, installed, null);
+    }
+    public static Report parseForApps(String input, Collection<String> installed, Collection<String> packageFilter) throws JSONException {
         Object parsed=Json5.parse(input);
         Report r = new Report();
         try {
@@ -42,7 +45,8 @@ public final class RuleImport {
                 r.format = "净启备份"; r.nativeConfig = Config.fromImport(object.toString()); return r;
             }
             if (!object.has("apps")) throw new IllegalArgumentException("未知规则格式");
-            gkd(object,r);
+            if(packageFilter!=null)r.packageFilter="仅本机可启动应用，仍需手动选择启用";
+            gkd(object,r,packageFilter==null?null:new HashSet<>(packageFilter));
         }
         return r;
     }
@@ -72,7 +76,7 @@ public final class RuleImport {
         }
         return new GkdSpec(new JSONObject().put("selector",selector).put("contexts",contexts).put("windowMs",window));
     }
-    private static void gkd(JSONObject object,Report r)throws JSONException {
+    private static void gkd(JSONObject object,Report r,Set<String> packageFilter)throws JSONException {
         r.format="GKD JSON/JSON5（有界单节点条件子集）";
         r.sourceName=object.optString("name","");if(r.sourceName.length()>120)r.sourceName=r.sourceName.substring(0,120);
         r.sourceVersion=object.optLong("version",0);
@@ -82,10 +86,10 @@ public final class RuleImport {
             JSONObject app=apps.getJSONObject(i);String pkg=app.getString("id");
             JSONArray groups=app.optJSONArray("groups");if(groups==null)continue; // Exclusion-only app entries are valid GKD data.
             r.totalGroups+=groups.length();
-            if(!Rule.validPackage(pkg)){
+            if(!Rule.validPackage(pkg) || packageFilter!=null && !packageFilter.contains(pkg)){
                 // Count rejected source rules as well: source inventory must not silently omit protected android entries.
                 for(int j=0;j<groups.length();j++) for(int k=0;k<array(groups.getJSONObject(j).opt("rules")).length();k++){
-                    r.considered++;r.skip("无效或非普通应用包名");
+                    r.considered++;r.skip(!Rule.validPackage(pkg)?"无效或非普通应用包名":"不在本机可启动应用列表，未转换");
                 }
                 continue;
             }
