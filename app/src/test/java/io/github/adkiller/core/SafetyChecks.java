@@ -126,7 +126,7 @@ public final class SafetyChecks {
         check(!Config.fromJson("{\"version\":1,\"builtin\":true,\"enabledApps\":[],\"whitelist\":[],\"rules\":[]}").privileged, "v0.1 files remain ordinary");
         check(imported.rules.size() == 1, "import preserves rules");
         rejects(() -> Config.fromJson("not json"), "non JSON");
-        rejects(() -> Config.fromJson(json.replace("\"version\":1", "\"version\":2")), "unsupported version");
+        rejects(() -> Config.fromJson(json.replace("\"version\":1", "\"version\":99")), "unsupported version");
         rejects(() -> Config.fromJson(json.replace("\"master\":true", "\"master\":\"true\"")), "boolean type strict");
         rejects(() -> Config.fromJson(json.replace("\"label\":\"跳过\"", "\"label\":12")), "label type strict");
         String duplicate = new Config().toJson().toString().replace("\"rules\":[]", "\"rules\":[" + blank.toJson().getJSONArray("rules").get(0) + "," + blank.toJson().getJSONArray("rules").get(0) + "]");
