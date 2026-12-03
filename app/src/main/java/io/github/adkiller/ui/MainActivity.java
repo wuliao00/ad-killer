@@ -273,7 +273,7 @@ public final class MainActivity extends Activity {
 
     private void consentDialog(Runnable next) {
         new AlertDialog.Builder(this).setTitle("请先了解界面自动操作权限")
-                .setMessage("用途：通过无障碍服务或你自愿授权的 Shizuku UI Automation，在你选择的应用进入前台后的 10 秒内，读取当前界面控件的文字、ID 与位置，并尝试点击明确的跳过按钮。\n\n能力：无障碍与 Shizuku 特权模式可以读取屏幕并操作界面，属于敏感授权。特权模式不需开启普通无障碍，但可能与其他 UI 自动化工具冲突，采用通知前台服务常驻。请只安装可信构建。\n\n保护：本应用不联网、不截屏、不保存界面文字；不读取密码或输入框。默认不记录历史；开启后仅保存最多 100 条包名、时间与点击结果。\n\n你可以关闭总开关、使用通知/快捷设置暂停，或在系统撤销权限。白名单优先。无障碍并不保证支持所有应用。")
+                .setMessage("用途：通过无障碍服务或你自愿授权的 Shizuku UI Automation，在你选择的应用进入前台后的 10 秒内，读取当前界面控件的文字、ID 与位置，并尝试点击明确的跳过按钮。\n\n能力：无障碍与 Shizuku 特权模式可以读取屏幕并操作界面，属于敏感授权。特权模式不需开启普通无障碍，但可能与其他 UI 自动化工具冲突，采用通知前台服务常驻。请只安装可信构建。\n\n保护：本应用不联网、不截屏、不保存界面文字；不读取密码或输入框。默认不记录历史；开启后仅保存最多 100 条包名、时间与点击结果。\n\n你可以关闭总开关、使用通知/快捷设置暂停，或在系统撤销权限。白名单优先。默认只在开屏 10 秒内工作；可另行确认开启实验性 B 站暂停场景，在对应视频页持续接收内容事件。无障碍并不保证支持所有应用。")
                 .setNegativeButton("不同意", (d, w) -> { store.setMaster(false); render(); })
                 .setPositiveButton("了解并同意", (d, w) -> { store.consent(); next.run(); }).show();
     }
@@ -438,8 +438,9 @@ public final class MainActivity extends Activity {
         section("我的规则", c.rules.size() + " 条 · 仅本地");
         if (c.rules.isEmpty()) {
             LinearLayout empty = card();
-            TextView symbol = text("≡", 38, GREEN, false); symbol.setGravity(Gravity.CENTER);
-            empty.addView(symbol);
+            ImageView symbol = icon(R.drawable.ic_rules, GREEN);
+            LinearLayout.LayoutParams illustration = new LinearLayout.LayoutParams(dp(36), dp(36)); illustration.gravity = Gravity.CENTER_HORIZONTAL;
+            empty.addView(symbol, illustration);
             TextView title = text("从一条明确的规则开始", 16, INK, true); title.setGravity(Gravity.CENTER); empty.addView(title);
             TextView hint = text("指定应用、精确文字，可选控件 ID。\n不支持脚本、坐标点击或全局通配符。", 12, MUTED, false); hint.setGravity(Gravity.CENTER);
             marginAdd(empty, hint, 10); content.addView(empty);
@@ -569,14 +570,14 @@ public final class MainActivity extends Activity {
     }
 
     private void safetyDialog() {
-        new AlertDialog.Builder(this).setTitle("宁可漏跳，不冒险误触")
-                .setMessage("1. 总开关默认关闭，应用必须单独启用，白名单始终优先。\n\n2. 仅在应用进入前台后的 10 秒内生效；同一前台会话最多尝试一次，失败也不重试。连续两次尝试至少间隔 1.5 秒。\n\n3. 仅匹配可见、可用、非输入框的小控件，完整落在窗口右上区域（右侧 45%、顶部 40%）。面积不超过窗口的 6%。\n\n4. 只点击文字所在控件本身，不点父容器，不模拟坐标，不滑动、不关闭应用。\n\n5. 精确匹配文字；指定 ID 时必须同时匹配。拒绝明显涉及支付、安装、授权的文字。\n\n任何自动点击都无法保证零误触。应用布局可能变化，请不要为金融、支付或其他敏感应用启用。遇到异常立即暂停，并加入白名单。")
+        new AlertDialog.Builder(this).setTitle("宁可漏过，不盲目点击")
+                .setMessage("共同保护\n总开关默认关闭，应用必须明确启用，白名单始终优先。只处理可见、可用、非密码/输入控件；执行前刷新节点、窗口与配置授权。不模拟坐标，不执行支付、安装或授权操作。\n\n开屏规则\n进入前台后 10 秒内，每次会话最多尝试一次，失败也不重试。仅屏幕右上方小控件，只点击控件自身，不点击父容器。\n\nB 站暂停场景（需另行确认）\n仅在精确的视频 Activity 里监听内容变化，每次查询至少间隔 750ms。验证广告倒计时和同组“取消”，或明确“关闭暂停页”且附近有广告控制语义。后者仅允许一层、很小且内容无歧义的关闭容器，不点击整张广告卡片。不同动作有冷却，最多 10 次/10 分钟；没有轮询。\n\n任何自动操作都无法保证零误触或零漏杀。规则可能因版本变化失效，不建议为金融、支付等敏感应用启用。异常时立即暂停并加入白名单。")
                 .setPositiveButton("了解", null).show();
     }
 
     private void privacyDialog() {
         new AlertDialog.Builder(this).setTitle("隐私与能力边界")
-                .setMessage("• 未声明 INTERNET 或 VPN 权限，没有分析、广告 SDK，无账户。\n• 当前界面文字与控件 ID 仅在内存中用于匹配，不写日志或文件。密码与输入控件不参与遍历。\n• 配置和计数保存在应用私有目录，禁用系统备份与设备迁移。\n• 可选历史只存包名、时间与点击请求结果，最多 100 条；默认不记录。\n• 导出 JSON 包含你的应用选择和规则，不含历史；目标位置由你选择。第三方文件提供器可能上传到云盘，请自行选择可信位置。\n• 导入仅支持本项目的 JSON 格式，最多 256 KiB / 500 条规则，不执行代码。导入后强制暂停、关闭日志并切回普通无障碍模式。\n• 无障碍不能去除所有广告，不能解锁会员、修改应用、拦截网络请求或移除视频/信息流内嵌广告。\n• Shizuku 特权模式在授权进程通过 UI Automation 操作真实控件；不执行 shell、坐标点击或系统设置修改。前台服务会显示常驻通知，不持有唤醒锁。\n• 可通过系统设置撤销无障碍权限；卸载将删除应用私有数据，不会删除你自己导出的文件。")
+                .setMessage("• 未声明 INTERNET 或 VPN 权限，没有分析、广告 SDK，无账户。\n• 当前界面文字与控件 ID 仅在内存中用于匹配，不写日志或文件。密码与输入控件不参与遍历。\n• 配置和计数保存在应用私有目录，禁用系统备份与设备迁移。\n• 可选历史只存包名、时间与点击请求结果，最多 100 条；默认不记录。\n• 导出 JSON 包含你的应用选择和规则，不含历史；目标位置由你选择。第三方文件提供器可能上传到云盘，请自行选择可信位置。\n• 导入仅支持本项目的 JSON 格式，最多 256 KiB / 500 条规则，不执行代码。导入后强制暂停、关闭日志与 B 站暂停场景，并切回普通无障碍模式。\n• 无障碍不能去除所有广告，不能解锁会员、修改应用、拦截网络请求或移除视频/信息流内嵌广告。\n• Shizuku 特权模式在授权进程通过 UI Automation 操作真实控件；不执行 shell、坐标点击或系统设置修改。前台服务会显示常驻通知，不持有唤醒锁。\n• 可通过系统设置撤销无障碍权限；卸载将删除应用私有数据，不会删除你自己导出的文件。")
                 .setPositiveButton("了解", null).show();
     }
 

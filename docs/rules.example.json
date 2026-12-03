@@ -2,6 +2,7 @@
   "version": 1,
   "master": false,
   "privileged": false,
+  "biliPause": false,
   "builtin": true,
   "logging": false,
   "enabledApps": [],

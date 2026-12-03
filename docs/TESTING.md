@@ -1,5 +1,11 @@
 # 验证记录与真机验收
 
+## 0.3 界面、图标与暂停场景阶段
+
+新增源级图标/对比度检查、B 站暂停语义与防重复动作纯 Java 断言，以及 Android 15 原生 Instrumentation UI 检查。模拟器覆盖默认、1.6 倍字体、320dp 窄屏大字体、关闭动画与平板尺寸，每种四页并截图。检查 Launcher、图标非透明/单色资源、导航触控尺寸、正文宽度与结构不重叠。**尚未完成的检查不能描述为已通过**，以本次 SHA 的 Actions `build` / `ui-smoke` 为准；截图不等于人工视觉复核。
+
+B 站真实版本测试仍待完成，参见 [BILIBILI_EVIDENCE.md](BILIBILI_EVIDENCE.md)。自动化策略合成测试不是实机广告适配结论。
+
 ## 0.2 特权引擎阶段
 
 Shizuku 特权引擎、共享节点执行器与事件预算已提交 [PR #1](https://github.com/wuliao00/ad-killer/pull/1)。提交 `33032eb` 的 [完整 CI](https://github.com/wuliao00/ad-killer/actions/runs/47034727071) 已通过单元测试、Lint、Debug APK 打包和源/合并清单检查。之后补强了点击前的实时权限/私有配置版本复核，最终测试版必须再次通过完整 CI 才允许上传 APK；以 Release tag 对应 SHA 的 Actions 结果为准。历史 0.1 桩检查不是 0.2 的真机结论。
@@ -35,7 +41,7 @@ Shizuku 特权引擎、共享节点执行器与事件预算已提交 [PR #1](htt
 
 **未执行**：完整 Gradle/AGP 资源与依赖合并、Android Lint、D8/APK 打包、安装、UI 截图、无障碍真机点击或 Shizuku 真机测试。初始沙箱没有 Android SDK / 完整 JDK，且 Google Maven / Gradle 分发域名不在网络允许范围内。上述 Java 桩检查不是完整 Android 构建，不能证明 APK 已成功生成或服务已在真机正常工作。
 
-JUnit 入口是 `CoreSafetyTest`（现已扩展为 7 组），复用 `SafetyChecks` 中的断言。纯 Java 检查也可在具备编译器与 `org.json` 的环境执行 `SafetyChecks.main()`。不要将临时编译器、Android 桩、运行时或其下载文件提交到仓库。
+JUnit 入口是 `CoreSafetyTest`（现已扩展为 8 组），复用 `SafetyChecks` 中的断言。纯 Java 检查也可在具备编译器与 `org.json` 的环境执行 `SafetyChecks.main()`。不要将临时编译器、Android 桩、运行时或其下载文件提交到仓库。
 
 在已安装 JDK 17+、本地已有 JSON-java JAR 的环境，也可以不依赖 Android SDK 执行相同核心断言：
 
