@@ -1,0 +1,18 @@
+#!/bin/bash
+set -euo pipefail
+mkdir -p .test-screenshots
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+run_case() {
+  adb shell am instrument -w -e scenario "$1" io.github.adkiller.test/io.github.adkiller.UiSmokeInstrumentation | tee ".test-screenshots/$1.txt"
+  grep -q 'PASS: launcher/icon' ".test-screenshots/$1.txt"
+  ! grep -q 'FAIL:' ".test-screenshots/$1.txt"
+}
+trap 'adb shell settings put system font_scale 1.0; adb shell settings put global animator_duration_scale 1.0' EXIT
+adb shell settings put system font_scale 1.0
+run_case default
+adb shell settings put system font_scale 1.6
+run_case large-font
+adb shell settings put global animator_duration_scale 0
+run_case reduced-motion
+adb pull /sdcard/Android/data/io.github.adkiller/files/screenshots .test-screenshots/

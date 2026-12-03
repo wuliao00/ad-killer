@@ -23,6 +23,10 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.accessibility.AccessibilityManager;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.graphics.drawable.Drawable;
+import io.github.adkiller.R;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
@@ -49,11 +53,17 @@ import java.util.concurrent.Executors;
 
 /** Native, offline UI. No WebView, analytics SDK, ad SDK or account. */
 public final class MainActivity extends Activity {
-    private static final int BG = 0xFFF5F6F2, INK = 0xFF1E3029, MUTED = 0xFF748078;
-    private static final int GREEN = 0xFF176D59, PALE = 0xFFE7EEE5, LINE = 0xFFE3E7DF, WHITE = Color.WHITE;
+    private static final int BG = 0xFFF6F7F9, INK = 0xFF17221E, MUTED = 0xFF52645D;
+    private static final int GREEN = 0xFF176D59, PALE = 0xFFEBF3EF, LINE = 0xFFE5EAE7, WHITE = Color.WHITE;
     private static final int IMPORT = 100, EXPORT = 101;
     private Store store;
     private LinearLayout shell, content, nav, appRows;
+    private ScrollView scroll;
+    private int displayedPage = -1;
+    private final List<LinearLayout> tabs = new ArrayList<>();
+    private final List<ImageView> tabIcons = new ArrayList<>();
+    private final List<TextView> tabLabels = new ArrayList<>();
+    private final Runnable refreshUi = () -> { if (!isDestroyed() && (page == 0 || page == 3)) render(); };
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private final List<AppEntry> apps = new ArrayList<>();
@@ -63,9 +73,9 @@ public final class MainActivity extends Activity {
     private boolean shizukuListeners;
     private boolean pendingPrivileged;
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener statusListener = (prefs, key) -> {
-        if ("config".equals(key) || "engineStatus".equals(key)) main.post(() -> {
-            if (!isDestroyed() && (page == 0 || page == 3)) render();
-        });
+        if ("config".equals(key) || "engineStatus".equals(key)) {
+            main.removeCallbacks(refreshUi); main.postDelayed(refreshUi, 48);
+        }
     };
     private final Shizuku.OnBinderReceivedListener binderReceived = () -> refreshSettings();
     private final Shizuku.OnBinderDeadListener binderDead = () -> refreshSettings();
@@ -120,120 +130,118 @@ public final class MainActivity extends Activity {
 
     private void refreshSettings() { main.post(() -> { if (!isDestroyed() && page == 3) render(); }); }
 
-    private void render() {
-        if (isDestroyed()) return;
-        shell = column();
-        shell.setBackgroundColor(BG);
-        shell.setFitsSystemWindows(true);
-        setContentView(shell);
-        // Target 35 uses edge-to-edge: explicitly apply system bar insets on every supported API.
+    private void buildShell() {
+        shell = column(); shell.setBackgroundColor(BG); setContentView(shell);
         shell.setOnApplyWindowInsetsListener((v, insets) -> {
-            v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets bars = insets.getInsets(android.view.WindowInsets.Type.systemBars()
+                        | android.view.WindowInsets.Type.displayCutout());
+                android.graphics.Insets ime = insets.getInsets(android.view.WindowInsets.Type.ime());
+                v.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
+            } else v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
                     insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
-            return insets.consumeSystemWindowInsets();
+            return insets;
         });
         shell.requestApplyInsets();
-        LinearLayout header = row();
-        header.setPadding(dp(24), dp(20), dp(24), dp(12));
-        TextView mark = text("净", 20, WHITE, true);
-        mark.setGravity(Gravity.CENTER);
-        mark.setBackground(round(GREEN, 13));
-        header.addView(mark, new LinearLayout.LayoutParams(dp(42), dp(42)));
-        LinearLayout brand = column();
-        brand.setPadding(dp(12), 0, 0, 0);
-        brand.addView(text("净启", 22, INK, true));
-        brand.addView(text("少一点打扰，多一点专注", 11, MUTED, false));
+        LinearLayout header = row(); header.setId(R.id.main_header);
+        header.setPadding(dp(20), dp(12), dp(20), dp(12));
+        ImageView mark = new ImageView(this); mark.setImageResource(R.mipmap.ic_launcher);
+        mark.setContentDescription("净启应用图标");
+        header.addView(mark, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        TextView brand = text("净启", 21, INK, true); brand.setPadding(dp(10), 0, dp(8), 0);
         header.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView badge = text("本地 · 无 VPN", 11, GREEN, true);
-        badge.setPadding(dp(10), dp(7), dp(10), dp(7));
-        badge.setBackground(round(PALE, 20));
-        header.addView(badge);
-        shell.addView(header);
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setClipToPadding(false);
-        content = column();
-        content.setPadding(dp(22), dp(12), dp(22), dp(24));
-        scroll.addView(content);
-        shell.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        if (page == 0) home(); else if (page == 1) applicationPage(); else if (page == 2) rulesPage(); else settingsPage();
-        nav = row();
-        nav.setPadding(dp(12), dp(8), dp(12), dp(10));
-        nav.setBackgroundColor(WHITE);
+        TextView badge = text("本地运行", 12, GREEN, false);
+        badge.setPadding(dp(10), dp(6), dp(10), dp(6)); badge.setBackground(round(PALE, 12)); header.addView(badge);
+        shell.addView(header, new LinearLayout.LayoutParams(-1, -2));
+        scroll = new ScrollView(this); scroll.setId(R.id.main_scroll); scroll.setFillViewport(false);
+        scroll.setClipToPadding(false); scroll.setVerticalScrollBarEnabled(false);
+        content = new LinearLayout(this) {
+            @Override protected void onMeasure(int width, int height) {
+                super.onMeasure(View.MeasureSpec.makeMeasureSpec(Math.min(View.MeasureSpec.getSize(width), dp(680)), View.MeasureSpec.EXACTLY), height);
+            }
+        };
+        content.setOrientation(LinearLayout.VERTICAL); content.setId(R.id.main_content);
+        content.setPadding(dp(20), dp(14), dp(20), dp(28));
+        FrameLayout.LayoutParams body = new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_HORIZONTAL);
+        scroll.addView(content, body); shell.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        nav = row(); nav.setId(R.id.main_nav); nav.setBackgroundColor(WHITE);
+        nav.setPadding(dp(8), dp(6), dp(8), dp(6)); nav.setElevation(dp(3)); nav.setBaselineAligned(false);
         String[] labels = {"概览", "应用", "规则", "设置"};
-        String[] glyphs = {"◈", "▦", "≡", "⚙"};
+        int[] icons = {R.drawable.ic_home, R.drawable.ic_apps, R.drawable.ic_rules, R.drawable.ic_settings};
+        int[] ids = {R.id.nav_home, R.id.nav_apps, R.id.nav_rules, R.id.nav_settings};
         for (int i = 0; i < labels.length; i++) {
             int target = i;
-            LinearLayout tab = column();
-            tab.setGravity(Gravity.CENTER);
-            tab.setPadding(0, dp(7), 0, dp(7));
-            if (page == i) tab.setBackground(round(PALE, 16));
-            TextView icon = text(glyphs[i], 23, page == i ? GREEN : MUTED, true);
-            icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            tab.addView(icon);
-            tab.addView(text(labels[i], 11, page == i ? GREEN : MUTED, page == i));
-            tab.setContentDescription(labels[i] + (page == i ? "，当前页" : ""));
-            tab.setOnClickListener(v -> { page = target; render(); });
-            nav.addView(tab, new LinearLayout.LayoutParams(0, dp(64), 1));
+            LinearLayout tab = column(); tab.setId(ids[i]); tab.setGravity(Gravity.CENTER);
+            tab.setMinimumHeight(dp(64)); tab.setPadding(dp(4), dp(8), dp(4), dp(8));
+            ImageView icon = icon(icons[i], MUTED); tab.addView(icon, new LinearLayout.LayoutParams(dp(23), dp(23)));
+            TextView label = text(labels[i], 12, MUTED, false); marginAdd(tab, label, 4); label.setGravity(Gravity.CENTER);
+            tab.setOnClickListener(v -> { if (page != target) { page = target; render(); } });
+            UiMotion.touch(tab); tabs.add(tab); tabIcons.add(icon); tabLabels.add(label);
+            nav.addView(tab, new LinearLayout.LayoutParams(0, -2, 1));
         }
-        shell.addView(nav);
+        shell.addView(nav, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private void render() {
+        if (isDestroyed()) return;
+        if (shell == null) buildShell();
+        boolean changed = displayedPage != page;
+        int oldScroll = changed ? 0 : scroll.getScrollY();
+        content.animate().cancel(); content.setAlpha(1); content.setTranslationY(0);
+        content.removeAllViews(); appRows = null;
+        if (page == 0) home(); else if (page == 1) applicationPage(); else if (page == 2) rulesPage(); else settingsPage();
+        for (int i = 0; i < tabs.size(); i++) {
+            boolean selected = page == i;
+            tabs.get(i).setSelected(selected); tabs.get(i).setBackground(round(selected ? PALE : WHITE, 16));
+            tabIcons.get(i).setImageTintList(android.content.res.ColorStateList.valueOf(selected ? GREEN : MUTED));
+            tabLabels.get(i).setTextColor(selected ? GREEN : MUTED);
+            tabs.get(i).setContentDescription(tabLabels.get(i).getText() + (selected ? "，当前页" : ""));
+        }
+        displayedPage = page;
+        scroll.post(() -> scroll.scrollTo(0, oldScroll));
+        if (changed) UiMotion.enter(content, dp(8));
     }
 
     private void home() {
         Config config = store.load();
-        heading("把清净，还给每一次打开", "DASHBOARD  /  运行概览");
+        heading("概览", "清楚知道，正在发生什么。");
         boolean authorized = config.privileged ? shizukuAuthorized() : accessibilityEnabled();
-        boolean active = config.master && authorized && store.consented()
-                && (!config.privileged || EngineHostService.running);
-        LinearLayout hero = column();
-        hero.setPadding(dp(22), dp(22), dp(22), dp(22));
-        hero.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF174D40, 0xFF237960}));
-        ((GradientDrawable) hero.getBackground()).setCornerRadius(dp(24));
-        TextView eyebrow = text(active ? "●  安全跳过 · 已就绪" : "○  安全跳过 · " + (config.master ? "等待授权" : "已暂停"), 12, 0xFFD2E4D7, true);
-        hero.addView(eyebrow);
+        boolean active = config.master && authorized && store.consented() && (!config.privileged || EngineHostService.running);
+        LinearLayout hero = card();
         LinearLayout control = row();
-        TextView title = text(active ? "让广告，轻轻跳过。" : "少等几秒，\n自在开启。", 28, WHITE, true);
-        title.setLineSpacing(dp(3), 1);
-        control.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        Switch toggle = new Switch(this);
-        toggle.setContentDescription("安全跳过总开关");
-        toggle.setChecked(config.master);
-        toggle.setMinHeight(dp(56));
+        LinearLayout labels = column(); labels.addView(text("自动跳过", 23, INK, true));
+        marginAdd(labels, text(active ? "已开启 · 仅处理你选择的应用" : config.master ? "正在准备引擎" : "已暂停 · 由你决定何时开启", 14, MUTED, false), 8);
+        control.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
+        Switch toggle = new Switch(this); toggle.setId(R.id.master_toggle); toggle.setContentDescription("自动跳过总开关");
+        toggle.setMinHeight(dp(48)); toggle.setChecked(config.master);
         toggle.setOnCheckedChangeListener((button, checked) -> {
             if (!checked) { store.setMaster(false); render(); }
-            else {
-                toggle.setOnCheckedChangeListener(null);
-                toggle.setChecked(false);
-                render();
-                enableMaster();
-            }
+            else { toggle.setOnCheckedChangeListener(null); toggle.setChecked(false); enableMaster(); }
         });
-        control.addView(toggle);
-        marginAdd(hero, control, 18);
-        marginAdd(hero, text("不接管网络，不打扰正常操作。\n只在已选应用的启动短窗口内，尝试点击明确的跳过按钮。", 12, 0xFFD2E4D7, false), 16);
+        control.addView(toggle); hero.addView(control);
+        divider(hero);
+        hero.addView(text(config.privileged ? "Shizuku 特权引擎 · " + store.engineStatus() : "无障碍引擎 · " + (authorized ? "已授权" : "尚未授权"), 13, GREEN, false));
         content.addView(hero);
-        LinearLayout stats = row();
+        LinearLayout stats = row(); stats.setGravity(Gravity.TOP); stats.setBaselineAligned(false);
         stats.addView(stat(String.valueOf(store.today()), "今日操作"), weighted(0, 1));
-        LinearLayout.LayoutParams statGap = weighted(0, 1); statGap.leftMargin = dp(10);
-        stats.addView(stat(String.valueOf(effectiveCount(config)), "已选应用"), statGap);
-        LinearLayout.LayoutParams statGap2 = weighted(0, 1); statGap2.leftMargin = dp(10);
-        stats.addView(stat(String.valueOf(config.whitelist.size()), "白名单"), statGap2);
-        marginAdd(content, stats, 14);
-        section("开启前的三件小事", "只授权必要能力");
-        LinearLayout steps = card();
-        if (config.privileged) action(steps, "01", "Shizuku 特权引擎（实验）", store.engineStatus(), "管理", this::shizukuDialog);
-        else action(steps, "01", "无障碍引擎", authorized ? "已授权 · 也可在设置选择 Shizuku 特权模式" : "未授权 · 或在设置选择 Shizuku 模式", "管理", this::showConsent);
-        divider(steps);
-        action(steps, "02", "选择生效应用", effectiveCount(config) + " 个应用已选 · 新应用默认不处理", "选择", () -> { page = 1; render(); });
-        divider(steps);
-        action(steps, "03", "防误触保护", "精确匹配 / 右上小控件 / 每次前台最多一次", "查看", this::safetyDialog);
-        content.addView(steps);
-        section("为隐私，少做一点", "PRIVACY FIRST");
-        LinearLayout privacy = card();
-        privacy.addView(text("离线运行，数据只在你的设备", 15, INK, true));
-        marginAdd(privacy, text("没有账号、追踪或云端规则。白名单优先于任何规则，随时一键暂停。", 12, MUTED, false), 8);
-        content.addView(privacy);
-        footnote("操作次数仅表示系统接受了点击请求，不保证广告已消失。\n本工具不是网络广告拦截器，无法移除信息流与视频内嵌广告。");
+        LinearLayout.LayoutParams gap = weighted(0, 1); gap.leftMargin = dp(8);
+        stats.addView(stat(String.valueOf(effectiveCount(config)), "生效应用"), gap);
+        LinearLayout.LayoutParams gap2 = weighted(0, 1); gap2.leftMargin = dp(8);
+        stats.addView(stat(String.valueOf(config.whitelist.size()), "白名单"), gap2);
+        marginAdd(content, stats, 12);
+        section("快速设置", "");
+        LinearLayout setup = card();
+        action(setup, "S", "执行引擎", config.privileged ? "Shizuku · 可手动切换回无障碍" : "无障碍 · 可选择 Shizuku 特权模式", "管理", () -> { page = 3; render(); });
+        divider(setup);
+        action(setup, "02", "生效应用", "只处理已选应用，白名单始终优先", "选择", () -> { page = 1; render(); });
+        divider(setup);
+        action(setup, "≡", "本地规则", "开屏规则与视频暂停场景分开管理", "查看", () -> { page = 2; render(); });
+        content.addView(setup);
+        section("安全边界", "");
+        LinearLayout safety = card();
+        action(safety, "✓", "宁可不点，也不盲点", "不使用坐标，不点击支付或授权按钮。可随时通过通知和快捷磁贴暂停。", "了解", this::safetyDialog);
+        content.addView(safety);
+        footnote("统计表示系统接受了点击请求，不保证广告已消失。无法承诺零漏杀或零误触。");
     }
 
     private int effectiveCount(Config c) { HashSet<String> enabled = new HashSet<>(c.enabledApps); enabled.removeAll(c.whitelist); return enabled.size(); }
@@ -317,7 +325,7 @@ public final class MainActivity extends Activity {
                 HashSet<String> seen = new HashSet<>();
                 for (ResolveInfo info : getPackageManager().queryIntentActivities(launcher, 0)) {
                     String pkg = info.activityInfo.packageName;
-                    if (!pkg.equals(getPackageName()) && seen.add(pkg)) loaded.add(new AppEntry(info.loadLabel(getPackageManager()).toString(), pkg));
+                    if (!pkg.equals(getPackageName()) && seen.add(pkg)) loaded.add(new AppEntry(info.loadLabel(getPackageManager()).toString(), pkg, info.loadIcon(getPackageManager())));
                 }
                 loaded.sort(Comparator.comparing(a -> a.label, java.text.Collator.getInstance(Locale.CHINA)));
             } catch (RuntimeException ignored) { /* Manual package entry remains available. */ }
@@ -346,16 +354,21 @@ public final class MainActivity extends Activity {
             LinearLayout row = row();
             TextView avatar = text(app.label.substring(0, 1).toUpperCase(Locale.ROOT), 18, GREEN, true);
             avatar.setBackground(round(PALE, 12)); avatar.setGravity(Gravity.CENTER);
-            row.addView(avatar, new LinearLayout.LayoutParams(dp(42), dp(42)));
+            if (app.icon != null) {
+                ImageView image = new ImageView(this); image.setImageDrawable(app.icon);
+                image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                row.addView(image, new LinearLayout.LayoutParams(dp(40), dp(40)));
+            } else row.addView(avatar, new LinearLayout.LayoutParams(dp(40), dp(40)));
             LinearLayout names = column(); names.setPadding(dp(12), 0, dp(6), 0);
-            names.addView(text(app.label, 14, INK, true));
-            TextView pkg = text(app.pkg, 10, MUTED, false); pkg.setMaxLines(2); names.addView(pkg);
+            names.addView(text(app.label, 16, INK, true));
+            TextView pkg = text(app.pkg, 12, MUTED, false); pkg.setMaxLines(2); names.addView(pkg);
             row.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
             String status = c.whitelist.contains(app.pkg) ? "白名单" : c.enabledApps.contains(app.pkg) ? "已启用" : "未启用";
             TextView state = text(status + "  ›", 12, c.enabledApps.contains(app.pkg) && !c.whitelist.contains(app.pkg) ? GREEN : MUTED, true);
             row.addView(state);
             item.addView(row);
             item.setOnClickListener(v -> packageDialog(app.pkg, app.label));
+            UiMotion.touch(item);
             item.setContentDescription(app.label + "，" + status + "，点按设置");
             marginAdd(appRows, item, 8);
             count++;
@@ -402,6 +415,21 @@ public final class MainActivity extends Activity {
         divider(builtin);
         builtin.addView(text("仅限右上方小型可点击控件；应用进入前台 10 秒内，每次最多尝试一次。内置规则同样需要你先选择应用。", 12, MUTED, false));
         content.addView(builtin);
+        LinearLayout pause = card();
+        toggleRow(pause, "B 站视频暂停广告", "实验规则 · 倒计时取消 / 明确的关闭暂停页控件", c.biliPause, checked -> {
+            if (!checked) { Config latest = store.load(); latest.biliPause = false; store.save(latest); return; }
+            new AlertDialog.Builder(this).setTitle("启用 B 站暂停场景？")
+                    .setMessage("依据 GitHub 社区反馈与 B 站用户页面交叉调研，独立实现两条语义规则：\n\n• 播放器内出现“后将展示广告”，只点击同组“取消”。\n• 明确标注“关闭暂停页”，且附近有广告控制入口时才尝试关闭。\n\n社区报告包括 9.12.0 的失配情况；本项目尚未在真实 B 站版本验证，不保证全覆盖。无可访问控件时不盲点。\n\n开启后会为 B 站显式启用应用规则并暂停总开关，白名单仍优先。B 站视频页将持续监听内容事件（无轮询），可能比仅开屏模式更耗电。确认后需到概览手动开启。")
+                    .setNegativeButton("取消", (d, w) -> render())
+                    .setOnCancelListener(d -> render())
+                    .setPositiveButton("启用规则并暂停", (d, w) -> {
+                        Config latest = store.load(); latest.biliPause = true; latest.master = false;
+                        latest.enabledApps.add(io.github.adkiller.core.PausePolicy.PACKAGE); store.save(latest); render();
+                        toast("规则已启用，总开关已暂停；请先用非敏感场景验证");
+                    }).show();
+        });
+        marginAdd(pause, button("来源与覆盖范围", false, this::pauseEvidenceDialog), 12);
+        marginAdd(content, pause, 14);
         LinearLayout tools = row();
         tools.addView(button("＋ 新建规则", true, () -> ruleEditor(null)), weighted(0, 1));
         LinearLayout.LayoutParams gap = weighted(0, 1); gap.leftMargin = dp(10);
@@ -430,6 +458,13 @@ public final class MainActivity extends Activity {
             marginAdd(content, item, 10);
         }
         footnote("自定义文字是完全相等匹配（去除首尾空格）。填写控件 ID 后需同时匹配 ID 和文字；所有规则均受白名单和安全区域限制。关闭单条自定义规则不会关闭独立的内置规则。");
+    }
+
+    private void pauseEvidenceDialog() {
+        TextView evidence = text("证据不是覆盖率保证\n\n① GitHub Lin-arm #212：用户反馈倒计时“取消”有效。\n② GitHub Lin-arm #378：9.12.0 快照反馈，固定层级/先序位置因定位提示失配。本项目不用固定子节点序号。\n③ 社区独立订阅报告“关闭暂停页”语义；可能共享上游快照，不能当作独立真机复测。\n④ B 站 BV1Ubaa6sECw 页面与用户讨论反映暂停广告问题；只读取了页面，没有实际观看或验证教程。\n\n本机尚未验证。仅适配 tv.danmaku.bili 的 UnitedBizDetailsActivity，不包括所有版本、分身、播放器、信息流。无明确控件时不执行。已出现的暂停广告卡片若无明确关闭语义，仍可能漏过。\n\n完整链接、日期、事实与推断区分见仓库 docs/BILIBILI_EVIDENCE.md。", 14, INK, false);
+        evidence.setPadding(dp(24), dp(14), dp(24), dp(20)); evidence.setTextIsSelectable(true);
+        ScrollView scroll = new ScrollView(this); scroll.addView(evidence);
+        new AlertDialog.Builder(this).setTitle("社区证据与限制").setView(scroll).setPositiveButton("了解", null).show();
     }
 
     private void ruleEditor(Rule original) {
@@ -494,7 +529,7 @@ public final class MainActivity extends Activity {
         divider(about);
         action(about, "×", "停用并重置", "暂停操作，清除规则、记录与授权同意", "重置", this::resetDialog);
         content.addView(about);
-        footnote("净启 0.2.0-beta.1 · 原生 Android / 本地优先\n未复制李跳跳或 GKD 的代码与规则，不是其官方或衍生发行版。");
+        footnote("净启 0.3.0-beta.1 · 原生 Android / 本地优先\n未复制李跳跳或 GKD 的代码与规则，不是其官方或衍生发行版。");
     }
 
     private String shizukuStatus() {
@@ -578,7 +613,7 @@ public final class MainActivity extends Activity {
         if (result != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
         if (request == EXPORT) {
-            Config snapshot = store.load(); snapshot.master = false; snapshot.logging = false; snapshot.privileged = false;
+            Config snapshot = store.load(); snapshot.master = false; snapshot.logging = false; snapshot.privileged = false; snapshot.biliPause = false;
             toast("正在导出…");
             worker.execute(() -> {
                 try {
@@ -618,7 +653,7 @@ public final class MainActivity extends Activity {
     private void confirmImport(Config imported) {
         new AlertDialog.Builder(this).setTitle("确认替换本地配置？")
                 .setMessage("已校验文件：\n" + imported.rules.size() + " 条规则\n" + imported.enabledApps.size()
-                        + " 个已选应用\n" + imported.whitelist.size() + " 个白名单应用\n\n将覆盖现有规则和应用选择，无法撤销。导入后总开关与记录功能保持关闭，操作历史不变。")
+                        + " 个已选应用\n" + imported.whitelist.size() + " 个白名单应用\n\n将覆盖现有规则和应用选择，无法撤销。导入后总开关、暂停场景与记录功能关闭，切回普通引擎；操作历史不变。")
                 .setNegativeButton("取消", null).setPositiveButton("替换并暂停", (d, w) -> {
                     store.save(imported); render(); toast("已导入，当前已暂停，请先检查配置");
                 }).show();
@@ -626,32 +661,35 @@ public final class MainActivity extends Activity {
 
     // Small native UI toolkit: consistent spacing, large touch targets, no external resources.
     private LinearLayout column() { LinearLayout v = new LinearLayout(this); v.setOrientation(LinearLayout.VERTICAL); return v; }
-    private LinearLayout row() { LinearLayout v = new LinearLayout(this); v.setOrientation(LinearLayout.HORIZONTAL); v.setGravity(Gravity.CENTER_VERTICAL); return v; }
+    private LinearLayout row() { LinearLayout v = new LinearLayout(this); v.setBaselineAligned(false); v.setOrientation(LinearLayout.HORIZONTAL); v.setGravity(Gravity.CENTER_VERTICAL); return v; }
     private int dp(float value) { return (int) (value * getResources().getDisplayMetrics().density + 0.5f); }
     private TextView text(String value, int size, int color, boolean bold) {
         TextView view = new TextView(this); view.setText(value); view.setTextSize(size); view.setTextColor(color);
-        view.setLineSpacing(dp(3), 1); if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD); return view;
+        view.setIncludeFontPadding(false); view.setLineSpacing(dp(3), 1); if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD); return view;
     }
     private GradientDrawable round(int color, int radius) { GradientDrawable bg = new GradientDrawable(); bg.setColor(color); bg.setCornerRadius(dp(radius)); return bg; }
-    private LinearLayout card() { LinearLayout c = column(); c.setPadding(dp(18), dp(18), dp(18), dp(18)); c.setBackground(round(WHITE, 20)); return c; }
+    private LinearLayout card() { LinearLayout c = column(); c.setPadding(dp(18), dp(18), dp(18), dp(18)); c.setBackground(round(WHITE, 20)); c.setElevation(dp(1)); return c; }
     private void heading(String title, String subtitle) {
-        content.addView(text(subtitle, 10, MUTED, true));
-        TextView heading = text(title, 23, INK, true); marginAdd(content, heading, 9);
-        View gap = new View(this); content.addView(gap, new LinearLayout.LayoutParams(1, dp(22)));
+        String label = page == 0 ? "概览" : page == 1 ? "应用" : page == 2 ? "规则" : "设置";
+        String detail = page == 0 ? "少一点打扰，多一点专注。" : page == 1 ? "只在你允许的地方生效。" : page == 2 ? "规则透明，行为可控。" : "权限、隐私与执行方式。";
+        content.addView(text(label, 28, INK, true));
+        marginAdd(content, text(detail, 14, MUTED, false), 8);
+        View gap = new View(this); content.addView(gap, new LinearLayout.LayoutParams(1, dp(24)));
     }
     private void section(String title, String subtitle) {
-        LinearLayout row = row(); row.addView(text(title, 15, INK, true), new LinearLayout.LayoutParams(0, -2, 1));
-        row.addView(text(subtitle, 10, MUTED, false)); marginAdd(content, row, 24);
+        LinearLayout group = column(); group.addView(text(title, 17, INK, true));
+        if (!subtitle.isEmpty()) marginAdd(group, text(subtitle, 12, MUTED, false), 5);
+        marginAdd(content, group, 24);
         View gap = new View(this); content.addView(gap, new LinearLayout.LayoutParams(1, dp(12)));
     }
-    private void footnote(String value) { TextView note = text(value, 11, MUTED, false); note.setLineSpacing(dp(4), 1); marginAdd(content, note, 20); }
+    private void footnote(String value) { TextView note = text(value, 13, MUTED, false); note.setLineSpacing(dp(4), 1); marginAdd(content, note, 20); }
     private void divider(LinearLayout parent) {
         View line = new View(this); line.setBackgroundColor(LINE); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(1));
         lp.topMargin = dp(15); lp.bottomMargin = dp(15); parent.addView(line, lp);
     }
     private LinearLayout stat(String value, String label) {
         LinearLayout v = card(); v.setPadding(dp(12), dp(18), dp(12), dp(18));
-        v.addView(text(value, 26, GREEN, true)); marginAdd(v, text(label, 11, MUTED, false), 6); return v;
+        v.addView(text(value, 24, INK, true)); marginAdd(v, text(label, 12, MUTED, false), 6); return v;
     }
     private LinearLayout.LayoutParams weighted(int width, float weight) { return new LinearLayout.LayoutParams(width, -2, weight); }
     private void marginAdd(LinearLayout parent, View child, int top) {
@@ -660,23 +698,30 @@ public final class MainActivity extends Activity {
     private TextView button(String label, boolean primary, Runnable click) {
         TextView b = text(label, 13, primary ? WHITE : GREEN, true); b.setGravity(Gravity.CENTER);
         b.setPadding(dp(12), dp(13), dp(12), dp(13)); b.setMinHeight(dp(48)); b.setBackground(round(primary ? GREEN : PALE, 13));
-        b.setOnClickListener(v -> click.run()); return b;
+        b.setOnClickListener(v -> click.run()); UiMotion.touch(b); return b;
+    }
+    private ImageView icon(int resource, int color) {
+        ImageView image = new ImageView(this); image.setImageResource(resource);
+        image.setImageTintList(android.content.res.ColorStateList.valueOf(color));
+        image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); return image;
     }
     private void action(LinearLayout parent, String symbol, String title, String subtitle, String verb, Runnable click) {
-        LinearLayout row = row(); row.setMinimumHeight(dp(54));
-        TextView icon = text(symbol, 16, GREEN, true); icon.setGravity(Gravity.CENTER); icon.setBackground(round(PALE, 10));
-        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        row.addView(icon, new LinearLayout.LayoutParams(dp(34), dp(34)));
-        LinearLayout labels = column(); labels.setPadding(dp(12), 0, dp(8), 0);
-        labels.addView(text(title, 14, INK, true)); marginAdd(labels, text(subtitle, 11, MUTED, false), 4);
-        row.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
-        row.addView(text(verb + " ›", 12, GREEN, true)); row.setOnClickListener(v -> click.run());
-        row.setContentDescription(title + "，" + subtitle + "，" + verb); parent.addView(row);
+        LinearLayout item = row(); item.setMinimumHeight(dp(56));
+        int resource = symbol.equals("S") || symbol.equals("A") ? R.drawable.ic_bolt : symbol.equals("02") ? R.drawable.ic_apps
+                : symbol.equals("≡") ? R.drawable.ic_rules : R.drawable.ic_info;
+        ImageView leading = icon(resource, GREEN);
+        item.addView(leading, new LinearLayout.LayoutParams(dp(24), dp(24)));
+        LinearLayout labels = column(); labels.setPadding(dp(14), dp(4), dp(10), dp(4));
+        labels.addView(text(title, 16, INK, true)); marginAdd(labels, text(subtitle, 13, MUTED, false), 6);
+        item.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
+        item.addView(icon(R.drawable.ic_chevron, MUTED), new LinearLayout.LayoutParams(dp(16), dp(20)));
+        item.setOnClickListener(v -> click.run()); UiMotion.touch(item);
+        item.setContentDescription(title + "，" + subtitle + "，" + verb); parent.addView(item);
     }
     private interface OnToggle { void change(boolean checked); }
     private void toggleRow(LinearLayout parent, String title, String subtitle, boolean checked, OnToggle action) {
         LinearLayout row = row(); LinearLayout labels = column(); labels.setPadding(0, 0, dp(10), 0);
-        labels.addView(text(title, 14, INK, true)); marginAdd(labels, text(subtitle, 11, MUTED, false), 5);
+        labels.addView(text(title, 16, INK, true)); marginAdd(labels, text(subtitle, 13, MUTED, false), 5);
         row.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
         Switch toggle = new Switch(this); toggle.setMinHeight(dp(48)); toggle.setContentDescription(title); toggle.setChecked(checked);
         toggle.setOnCheckedChangeListener((v, value) -> action.change(value)); row.addView(toggle); parent.addView(row);
@@ -693,6 +738,8 @@ public final class MainActivity extends Activity {
     private void toast(String text) { Toast.makeText(this, text, Toast.LENGTH_LONG).show(); }
     private static final class AppEntry {
         final String label, pkg;
-        AppEntry(String label, String pkg) { this.label = label.isEmpty() ? pkg : label; this.pkg = pkg; }
+        final Drawable icon;
+        AppEntry(String label, String pkg) { this(label, pkg, null); }
+        AppEntry(String label, String pkg, Drawable icon) { this.label = label.isEmpty() ? pkg : label; this.pkg = pkg; this.icon = icon; }
     }
 }

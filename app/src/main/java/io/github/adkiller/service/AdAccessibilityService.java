@@ -90,7 +90,8 @@ public final class AdAccessibilityService extends AccessibilityService {
         if (engine != null && event.getPackageName() != null) {
             int type = event.getEventType();
             String pkg = event.getPackageName().toString();
-            handler.post(() -> { if (alive) engine.event(type, pkg); });
+            String activity = event.getClassName() == null ? null : event.getClassName().toString();
+            handler.post(() -> { if (alive) engine.event(type, pkg, activity); });
         }
     }
     @Override public void onInterrupt() { if (store != null) store.setMaster(false); }

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_beta:
-        description: 'Upload the tested debug APK to the existing v0.2.0-beta.1 prerelease'
+        description: 'Upload the tested debug APK to the existing v0.3.0-beta.1 prerelease'
         type: boolean
         default: false
 permissions:
@@ -25,7 +25,7 @@ jobs:
         run: |
           set -o pipefail
           echo "Android SDK: $ANDROID_HOME"
-          ./gradlew testDebugUnitTest lintDebug assembleDebug --stacktrace 2>&1 | tee build.log
+          ./gradlew testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest --stacktrace 2>&1 | tee build.log
       - name: SDK-free core safety assertions
         run: |
           json_jar=$(find "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1/org.json/json/20240303" -name '*.jar' -print -quit)
@@ -49,6 +49,12 @@ jobs:
           path: |
             app/build/reports/tests/
             app/build/reports/lint-results-debug.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ui-test-apks
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
       - name: Publish failure diagnostics as a check
         if: failure()
         env:
@@ -62,9 +68,55 @@ jobs:
           pathlib.Path('/tmp/check.json').write_text(json.dumps(payload))
           PY
           gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" --input /tmp/check.json
+  ui-smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ui-test-apks
+          path: app/build/outputs/apk
+      - name: Enable KVM
+        run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          profile: pixel_2
+          ram-size: 2048M
+          heap-size: 256M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: ./scripts/emulator_smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-screenshots-api35
+          path: .test-screenshots/
+      - name: Report UI test results
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          logs = list(pathlib.Path('.test-screenshots').glob('*.txt'))
+          text = '\n'.join(p.name + '\n' + p.read_text(errors='replace') for p in logs)
+          ok = len(logs) == 3 and all('PASS: launcher/icon' in p.read_text() and 'FAIL:' not in p.read_text() for p in logs)
+          payload = {'name':'Emulator UI diagnostics', 'head_sha':os.environ['GITHUB_SHA'], 'status':'completed', 'conclusion':'success' if ok else 'failure', 'output':{'title':'Android 15 UI smoke results', 'summary':text[-45000:] or 'Emulator did not reach instrumentation; inspect setup step.'}}
+          pathlib.Path('/tmp/ui-check.json').write_text(json.dumps(payload))
+          PY
+          gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" --input /tmp/ui-check.json
   publish-beta:
     if: github.event_name == 'workflow_dispatch' && inputs.publish_beta
-    needs: build
+    needs: [build, ui-smoke]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -78,9 +130,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          tag=v0.2.0-beta.1
+          tag=v0.3.0-beta.1
           target=$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)
           test "$target" = "$GITHUB_SHA"
-          mv apk/app-debug.apk jingqi-0.2.0-beta.1-test.apk
-          sha256sum jingqi-0.2.0-beta.1-test.apk > SHA256SUMS.txt
-          gh release upload "$tag" jingqi-0.2.0-beta.1-test.apk SHA256SUMS.txt --clobber
+          mv apk/app-debug.apk jingqi-0.3.0-beta.1-test.apk
+          sha256sum jingqi-0.3.0-beta.1-test.apk > SHA256SUMS.txt
+          gh release upload "$tag" jingqi-0.3.0-beta.1-test.apk SHA256SUMS.txt --clobber

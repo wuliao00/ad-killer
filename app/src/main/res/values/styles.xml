@@ -3,10 +3,10 @@
         <item name="android:fontFamily">sans</item>
         <item name="android:colorAccent">#176D59</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:statusBarColor">#F5F6F2</item>
-        <item name="android:navigationBarColor">#F5F6F2</item>
+        <item name="android:statusBarColor">#F6F7F9</item>
+        <item name="android:navigationBarColor">#F6F7F9</item>
         <item name="android:windowActionModeOverlay">true</item>
-        <item name="android:windowBackground">#F5F6F2</item>
+        <item name="android:windowBackground">#F6F7F9</item>
     </style>
-    <string name="accessibility_description">仅在您开启总开关并明确授权的应用中，于启动短时间内查找明确的“跳过”控件并点击。读取当前界面控件文字和控件 ID，不截屏、不联网、不保存界面文字。白名单始终优先。可随时从净启或快捷设置暂停。</string>
+    <string name="accessibility_description">仅在您开启总开关并明确授权的应用中，于启动短时间内查找明确的“跳过”控件并点击。另可自愿开启实验性 B 站视频暂停广告语义规则，在视频页持续监听内容变化，仅处理明确广告控件。读取当前界面控件文字和控件 ID，不截屏、不联网、不保存界面文字。白名单始终优先。可随时从净启或快捷设置暂停。</string>
 </resources>

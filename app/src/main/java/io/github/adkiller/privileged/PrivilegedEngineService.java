@@ -102,10 +102,11 @@ public final class PrivilegedEngineService extends IPrivilegedEngine.Stub {
             automation.setOnAccessibilityEventListener(event -> {
                 int type = event.getEventType();
                 String pkg = event.getPackageName() == null ? null : event.getPackageName().toString();
+                String activity = event.getClassName() == null ? null : event.getClassName().toString();
                 // Only immutable minimal event metadata crosses threads. Never retain a pooled event.
                 handler.post(() -> {
                     if (active && token == revision.get() && engine != null) {
-                        try { engine.event(type, pkg); }
+                        try { engine.event(type, pkg, activity); }
                         catch (RuntimeException unavailable) { fail(); }
                     }
                 });

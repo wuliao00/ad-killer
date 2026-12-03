@@ -6,6 +6,8 @@ import android.os.SystemClock;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import io.github.adkiller.core.Policy;
+import io.github.adkiller.core.PausePolicy;
+import io.github.adkiller.core.PauseGate;
 import io.github.adkiller.core.ScanBudget;
 import io.github.adkiller.core.SessionGate;
 import io.github.adkiller.data.Config;
@@ -27,7 +29,9 @@ public final class NodeEngine {
     private final Handler handler;
     private final SessionGate gate = new SessionGate();
     private final ScanBudget budget = new ScanBudget();
-    private String foreground, pendingPackage;
+    private final PauseGate pauseGate = new PauseGate();
+    private String foreground, pendingPackage, currentActivity;
+    private boolean startupOpen;
     private long lastScan;
     private boolean scheduled;
     private final Runnable scanTask = () -> scan(pendingPackage);
@@ -42,7 +46,8 @@ public final class NodeEngine {
         handler.removeCallbacks(scanTask);
         handler.removeCallbacks(expireTask);
         scheduled = false;
-        foreground = null;
+        foreground = null; currentActivity = null; startupOpen = false;
+        pauseGate.leave();
         gate.reset();
         budget.reset();
         environment.contentEvents(false);
@@ -50,43 +55,45 @@ public final class NodeEngine {
 
     private boolean locked() { return environment.locked(); }
 
-    public void event(int type, String pkg) {
+    private boolean contextual(Config config) {
+        return config.biliPause && PausePolicy.activity(foreground, currentActivity)
+                && Policy.allowedPackage(foreground, OWN_PACKAGE, config.enabledApps, config.whitelist);
+    }
+
+    public void event(int type, String pkg, String activity) {
         if (pkg == null) return;
         Config config = environment.config();
         if (!config.master || !environment.consented() || locked()) { reset(); return; }
         long now = SystemClock.elapsedRealtime();
         boolean allowed = Policy.allowedPackage(pkg, OWN_PACKAGE, config.enabledApps, config.whitelist);
         if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-            if (allowed) {
+            if (allowed && !pkg.equals(foreground)) {
                 AccessibilityNodeInfo root = environment.root();
                 if (root == null) return;
                 try { if (root.getPackageName() == null || !pkg.contentEquals(root.getPackageName())) return; }
                 finally { root.recycle(); }
             }
             if (!pkg.equals(foreground)) {
-                stopContentEvents();
-                foreground = pkg;
-                gate.foreground(pkg, now);
-                budget.reset();
-                if (allowed) {
-                    environment.contentEvents(true);
-                    handler.postDelayed(expireTask, SessionGate.WINDOW_MS);
-                }
-            }
+                handler.removeCallbacks(scanTask); handler.removeCallbacks(expireTask); scheduled = false;
+                foreground = pkg; currentActivity = activity; startupOpen = allowed;
+                gate.foreground(pkg, now); budget.reset(); pauseGate.leave();
+                if (allowed) handler.postDelayed(expireTask, SessionGate.WINDOW_MS);
+            } else currentActivity = activity;
+            environment.contentEvents(startupOpen || contextual(config));
         }
-        if (!allowed || !gate.canAttempt(pkg, now)) return;
+        if (!allowed || !pkg.equals(foreground)
+                || (!(startupOpen && gate.canAttempt(pkg, now)) && !contextual(config))) return;
         pendingPackage = pkg;
         if (!scheduled) {
             scheduled = true;
-            handler.postDelayed(scanTask, Math.max(120, ScanBudget.INTERVAL_MS - (now - lastScan)));
+            long interval = startupOpen && gate.canAttempt(pkg, now) ? ScanBudget.INTERVAL_MS : PauseGate.INTERVAL_MS;
+            handler.postDelayed(scanTask, Math.max(120, interval - (now - lastScan)));
         }
     }
 
     private void stopContentEvents() {
-        handler.removeCallbacks(scanTask);
-        handler.removeCallbacks(expireTask);
-        scheduled = false;
-        environment.contentEvents(false);
+        handler.removeCallbacks(scanTask); handler.removeCallbacks(expireTask); scheduled = false; startupOpen = false;
+        environment.contentEvents(contextual(environment.config()));
     }
 
     private void scan(String pkg) {
@@ -94,9 +101,11 @@ public final class NodeEngine {
         lastScan = SystemClock.elapsedRealtime();
         if (pkg == null) return;
         Config config = environment.config();
-        if (!config.master || !environment.consented() || locked() || !gate.canAttempt(pkg, lastScan)
+        if (!config.master || !environment.consented() || locked() || !pkg.equals(foreground)
                 || !Policy.allowedPackage(pkg, OWN_PACKAGE, config.enabledApps, config.whitelist)) return;
-        if (!budget.tryScan(lastScan)) { stopContentEvents(); return; }
+        boolean startup = startupOpen && gate.canAttempt(pkg, lastScan);
+        boolean scene = contextual(config) && pauseGate.scan(lastScan);
+        if (!startup && !scene) return;
         AccessibilityNodeInfo root = environment.root();
         if (root == null) return;
         ArrayDeque<AccessibilityNodeInfo> queue = new ArrayDeque<>();
@@ -104,6 +113,9 @@ public final class NodeEngine {
             if (root.getPackageName() == null || !pkg.contentEquals(root.getPackageName())) return;
             Rect window = new Rect();
             root.getBoundsInScreen(window);
+            if (scene && tryPause(root, window, pkg, config)) return;
+            if (!startup) return;
+            if (!budget.tryScan(lastScan)) { stopContentEvents(); return; }
             queue.add(AccessibilityNodeInfo.obtain(root));
             int visited = 0;
             while (!queue.isEmpty() && visited++ < 300) {
@@ -123,6 +135,31 @@ public final class NodeEngine {
         } finally {
             root.recycle();
             while (!queue.isEmpty()) queue.removeFirst().recycle();
+        }
+    }
+
+    private boolean tryPause(AccessibilityNodeInfo root, Rect window, String pkg, Config config) {
+        long now = SystemClock.elapsedRealtime();
+        try (BiliPauseMatcher.Candidate found = BiliPauseMatcher.find(root, currentActivity)) {
+            pauseGate.observed(found != null, now);
+            if (found == null || !pauseGate.mayAttempt(found.kind, now) || !BiliPauseMatcher.safe(found.target, window)) return false;
+            AccessibilityNodeInfo current = environment.root();
+            if (current == null) return false;
+            try {
+                if (current.getWindowId() != found.target.getWindowId() || current.getPackageName() == null || !pkg.contentEquals(current.getPackageName())) return false;
+                Rect freshWindow = new Rect(); current.getBoundsInScreen(freshWindow);
+                try (BiliPauseMatcher.Candidate fresh = BiliPauseMatcher.find(current, currentActivity)) {
+                    Config latest = environment.config();
+                    if (fresh == null || !fresh.kind.equals(found.kind) || !fresh.target.equals(found.target)
+                            || !fresh.target.refresh() || !BiliPauseMatcher.safe(fresh.target, freshWindow)
+                            || !latest.master || !contextual(latest) || locked() || !environment.consented()
+                            || !environment.mayClick(pkg, latest)) return false;
+                    pauseGate.attempt(fresh.kind, now);
+                    boolean accepted = fresh.target.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                    environment.onAttempt(pkg, accepted);
+                    return true;
+                }
+            } finally { current.recycle(); }
         }
     }
 

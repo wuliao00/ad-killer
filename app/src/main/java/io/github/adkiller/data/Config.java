@@ -14,6 +14,7 @@ public final class Config {
     public long localRevision;
     public boolean master;
     public boolean privileged;
+    public boolean biliPause;
     public boolean builtin = true;
     public boolean logging = false;
     public final Set<String> enabledApps = new HashSet<>();
@@ -22,7 +23,7 @@ public final class Config {
 
     public JSONObject toJson() throws JSONException {
         JSONObject json = new JSONObject().put("version", 1).put("master", master)
-                .put("privileged", privileged).put("builtin", builtin).put("logging", logging);
+                .put("biliPause", biliPause).put("privileged", privileged).put("builtin", builtin).put("logging", logging);
         json.put("enabledApps", new JSONArray(enabledApps.stream().sorted().toArray()));
         json.put("whitelist", new JSONArray(whitelist.stream().sorted().toArray()));
         JSONArray list = new JSONArray();
@@ -36,6 +37,7 @@ public final class Config {
         JSONObject json = new JSONObject(input);
         if (!Integer.valueOf(1).equals(json.get("version"))) throw new IllegalArgumentException("不支持的规则文件版本");
         Config result = new Config();
+        result.biliPause = json.has("biliPause") && bool(json, "biliPause");
         result.privileged = json.has("privileged") && bool(json, "privileged");
         result.master = json.has("master") && bool(json, "master");
         result.builtin = bool(json, "builtin");
@@ -60,6 +62,7 @@ public final class Config {
         Config config = fromJson(input);
         config.master = false;
         config.privileged = false;
+        config.biliPause = false;
         config.logging = false;
         return config;
     }

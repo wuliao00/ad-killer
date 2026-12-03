@@ -6,3 +6,5 @@ local.properties
 *.jks
 *.keystore
 captures/
+
+.test-screenshots/

@@ -111,7 +111,7 @@ public final class SafetyChecks {
         check(!blank.master && !blank.logging && blank.enabledApps.isEmpty(), "safe initial state");
         blank.enabledApps.add(PKG); blank.whitelist.add(PKG);
         blank.localRevision = 12345;
-        blank.master = true; blank.logging = true; blank.privileged = true;
+        blank.master = true; blank.logging = true; blank.privileged = true; blank.biliPause = true;
         blank.rules.add(new Rule("first", PKG, "跳过", PKG + ":id/skip", true));
         String json = blank.toJson().toString();
         check(!json.contains("localRevision"), "private revision never exported");
@@ -121,7 +121,7 @@ public final class SafetyChecks {
         check(roundTrip.whitelist.contains(PKG) && roundTrip.enabledApps.contains(PKG), "whitelist conflict preserved for deny-first decision");
         check(roundTrip.rules.get(0).viewId.equals(PKG + ":id/skip"), "rule round trip");
         Config imported = Config.fromImport(json);
-        check(!imported.master && !imported.logging && !imported.privileged, "import always paused, logs off, ordinary engine");
+        check(!imported.master && !imported.logging && !imported.privileged && !imported.biliPause, "import always paused, logs off, ordinary engine");
         check(roundTrip.privileged, "local privileged choice persists");
         check(!Config.fromJson("{\"version\":1,\"builtin\":true,\"enabledApps\":[],\"whitelist\":[],\"rules\":[]}").privileged, "v0.1 files remain ordinary");
         check(imported.rules.size() == 1, "import preserves rules");
@@ -156,8 +156,38 @@ public final class SafetyChecks {
         check(budget.tryScan(50000), "new foreground replenishes budget");
     }
 
+    public static void pauseScenes() throws Exception {
+        String pkg = PausePolicy.PACKAGE, activity = PausePolicy.ACTIVITY;
+        check(PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("2秒", "后将展示广告", "取消"), Arrays.asList(PausePolicy.VIDEO)), "pause countdown semantic guard");
+        check(!PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("取消"), Arrays.asList(PausePolicy.VIDEO)), "ordinary cancel never matches");
+        check(!PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("后将展示广告"), Collections.emptyList()), "must be in player ancestry");
+        check(!PausePolicy.countdown(pkg, "android.app.Dialog", "取消", Arrays.asList("后将展示广告"), Arrays.asList(PausePolicy.VIDEO)), "wrong activity rejected");
+        check(!PausePolicy.countdown("com.other.app", activity, "取消", Arrays.asList("后将展示广告"), Arrays.asList(PausePolicy.VIDEO)), "pause package isolated");
+        check(PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("已为您定位至 00:30", "后将展示广告", "取消"), Arrays.asList("other", PausePolicy.VIDEO)), "extra location prompt does not shift ordinal selector");
+        check(PausePolicy.close(pkg, activity, "关闭暂停页", true), "explicit close with ad control");
+        check(!PausePolicy.close(pkg, activity, "关闭", true), "ambiguous close rejected");
+        check(!PausePolicy.close(pkg, activity, "关闭暂停页", false), "close requires nearby ad control");
+        check(PausePolicy.safeBounds(500, 800, 580, 850, 0, 0, 1080, 1920), "small contextual control can be below startup zone");
+        check(!PausePolicy.safeBounds(0, 0, 1080, 1920, 0, 0, 1080, 1920), "context never clicks entire ad");
+        check(!PausePolicy.safeBounds(10, -5, 80, 20, 0, 0, 1080, 1920), "context inside window only");
+        PauseGate gate = new PauseGate();
+        check(gate.scan(0), "first contextual event");
+        check(!gate.scan(749), "context event burst throttled");
+        check(gate.scan(750), "context interval expires");
+        check(gate.mayAttempt(PausePolicy.COUNTDOWN, 0), "first pause action");
+        gate.attempt(PausePolicy.COUNTDOWN, 0);
+        check(!gate.mayAttempt(PausePolicy.COUNTDOWN, 3000), "persistent control never re-clicked");
+        gate.observed(false, 1000); gate.observed(false, 2500);
+        check(!gate.mayAttempt(PausePolicy.CLOSE, 2999), "global scene cooldown");
+        check(gate.mayAttempt(PausePolicy.CLOSE, 3000), "stable absence rearms");
+        for (int i = 1; i < 10; i++) { gate.leave(); gate.attempt(PausePolicy.CLOSE, i * 3000); }
+        gate.leave(); check(!gate.mayAttempt(PausePolicy.CLOSE, 50000), "context safety attempt cap");
+        check(gate.mayAttempt(PausePolicy.CLOSE, 600000), "context cap resets after ten minutes");
+        check(!Config.fromImport("{\"version\":1,\"builtin\":true,\"biliPause\":true,\"enabledApps\":[],\"whitelist\":[],\"rules\":[]}").biliPause, "files cannot opt into persistent content monitoring");
+    }
+
     public static void main(String[] args) throws Exception {
-        labels(); packageScope(); literalRules(); geometry(); sessions(); configuration(); scanBudgets();
+        labels(); packageScope(); literalRules(); geometry(); sessions(); configuration(); scanBudgets(); pauseScenes();
         System.out.println("PASS: " + assertions + " safety assertions");
     }
 }
