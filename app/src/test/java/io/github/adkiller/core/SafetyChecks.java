@@ -245,6 +245,8 @@ public final class SafetyChecks {
         check(!result.observe(true,false)&&result.observe(true,false),"two consecutive valid absences confirm");
         Config c=new Config();
         c.rules.add(new Rule("structured","com.test.app","GKD 条件","",false,true,new GkdSpec(new org.json.JSONObject().put("selector","[text='跳过广告']").put("windowMs",500).put("contexts",new org.json.JSONArray()))));
+        check(c.toJson().getInt("version")==2,"structured backups explicitly require schema 2 so older engines reject instead of erasing predicates");
+        rejects(()->Config.fromJson(c.toJson().put("version",1).toString()),"structured schema downgrade rejected");
         Config round=Config.fromJson(c.toJson().toString());check(round.rules.get(0).gkd!=null && round.rules.get(0).gkd.windowMs==500,"structured predicates survive native backup");
         check(!round.rules.get(0).gkd.matches(n,"com.test.app",null,-1,501),"imported short match time enforced");
     }

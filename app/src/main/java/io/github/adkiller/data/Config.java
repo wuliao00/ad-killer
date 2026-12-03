@@ -25,7 +25,7 @@ public final class Config {
     public final List<Rule> rules = new ArrayList<>();
 
     public JSONObject toJson() throws JSONException {
-        JSONObject json = new JSONObject().put("version", 1).put("master", master)
+        JSONObject json = new JSONObject().put("version", rules.stream().anyMatch(r -> r.gkd != null) ? 2 : 1).put("master", master)
                 .put("manualExit", manualExit).put("biliPause", biliPause).put("privileged", privileged).put("builtin", builtin).put("logging", logging);
         json.put("videoApps", new JSONArray(videoApps.stream().sorted().toArray()));
         json.put("enabledApps", new JSONArray(enabledApps.stream().sorted().toArray()));
@@ -39,7 +39,8 @@ public final class Config {
     public static Config fromJson(String input) throws JSONException {
         validateEnvelope(input);
         JSONObject json = new JSONObject(input);
-        if (!Integer.valueOf(1).equals(json.get("version"))) throw new IllegalArgumentException("不支持的规则文件版本");
+        Object schema=json.get("version");
+        if (!Integer.valueOf(1).equals(schema) && !Integer.valueOf(2).equals(schema)) throw new IllegalArgumentException("不支持的规则文件版本");
         Config result = new Config();
         result.manualExit = json.has("manualExit") && bool(json, "manualExit");
         result.biliPause = json.has("biliPause") && bool(json, "biliPause");
@@ -57,6 +58,7 @@ public final class Config {
             JSONObject item = rules.getJSONObject(i);
             Rule r = new Rule(string(item, "id"), string(item, "package"), string(item, "label"),
                     string(item, "viewId"), bool(item, "enabled"), item.has("textOnly") && bool(item, "textOnly"), item.isNull("gkd") ? null : new io.github.adkiller.core.GkdSpec(item.getJSONObject("gkd")));
+            if (r.gkd != null && !Integer.valueOf(2).equals(schema)) throw new IllegalArgumentException("结构化规则需要 v2 配置，不能降级条件");
             if (!ids.add(r.id)) throw new IllegalArgumentException("规则 ID 重复");
             result.rules.add(r);
         }

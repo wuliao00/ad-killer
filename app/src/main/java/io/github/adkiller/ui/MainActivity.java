@@ -704,7 +704,8 @@ public final class MainActivity extends Activity {
                 .setMessage("已校验文件：\n" + imported.rules.size() + " 条规则\n" + imported.enabledApps.size()
                         + " 个已选应用\n" + imported.whitelist.size() + " 个白名单应用\n\n将覆盖现有规则和应用选择，无法撤销。导入后总开关、视频/手动退出/暂停场景与记录功能关闭，切回普通引擎；操作历史不变。")
                 .setNegativeButton("取消", null).setPositiveButton("替换并暂停", (d, w) -> {
-                    store.save(imported); render(); toast("已导入，当前已暂停，请先检查配置");
+                    try { store.save(imported); render(); toast("已导入，当前已暂停，请先检查配置"); }
+                    catch(IllegalArgumentException tooLarge) { toast("配置超过本地容量预算或无效，原配置未改变"); }
                 }).show();
     }
 
