@@ -31,10 +31,10 @@ adb shell settings put global animator_duration_scale 0
 run_case reduced-motion
 adb shell settings put system font_scale 1.0
 adb shell settings put global animator_duration_scale 1.0
-# This Android 8 image returns null screenshots at virtual pixel widths above its native panel.
-# Keep a genuine 960x720dp tablet viewport using mdpi, without exceeding native pixel bounds.
+# This Android 8 image cannot reliably switch to a landscape virtual framebuffer at runtime.
+# Exercise tablet dp in portrait using the native framebuffer; newer APIs cover landscape tablets.
 if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -lt 34 ]; then
-  adb shell wm size 960x720
+  adb shell wm size reset
   adb shell wm density 160
 else
   adb shell wm size 2560x1600
