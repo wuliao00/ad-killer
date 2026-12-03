@@ -27,7 +27,7 @@ GitHub 仓库 Settings → Secrets and variables → Actions（或 `formal-relea
 1. 完成未完成需求及真实设备验收，填写证据，不可为了过门禁勾选未测项。
 2. 更新 `versionCode`（严格递增）与稳定 `versionName`，撰写 `docs/releases/<版本>.md`，更新 README 和许可清单。
 3. 当前分支 PR 审核通过、全部检查成功后合并。**工作流不会代替人工审核或自动合并。**
-4. 在包含该工作流的目标分支手动运行 **Formal signed release**，输入与源码完全一致的稳定版本（无 `v`）。旧 Beta 会被拒绝。
+4. 在包含该工作流的默认分支手动运行 **Formal signed release**，输入与源码完全一致的稳定版本（无 `v`）。旧 Beta、非默认分支和未完成验收会被拒绝。
 5. 工作流在同一个 SHA 上重新运行完整 Android checks、模拟器检查，再经 Environment 审核，正式签名构建，核对 APK 证书/版本，附 APK、签名报告、精确对应源码、GPL/第三方说明及 SHA256SUMS 创建 Release。
 6. 下载后独立验证签名和哈希；在真机测试从上一正式版本升级，并核对 GitHub Release 不带 Prerelease 标志。
 

@@ -21,12 +21,13 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
           REF: ${{ github.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           python3 - <<'PY'
           import os, re, pathlib
           v = os.environ['VERSION']
           assert re.fullmatch(r'[1-9][0-9]*\.[0-9]+\.[0-9]+|0\.[0-9]+\.[0-9]+', v), 'Stable semantic version required'
-          assert os.environ['REF'].startswith('refs/heads/'), 'Dispatch from a branch, not an old tag'
+          assert os.environ['REF'] == 'refs/heads/' + os.environ['DEFAULT_BRANCH'], 'Only the merged default branch can publish'
           source = pathlib.Path('app/build.gradle.kts').read_text()
           assert f'versionName = "{v}"' in source, 'App version must match; beta cannot be published as stable'
           notes = pathlib.Path(f'docs/releases/{v}.md')
@@ -91,11 +92,12 @@ jobs:
           # Corresponding source is pinned to exactly the tested commit, including adapted GPL sources.
           git archive --format=tar.gz --prefix="ad-killer-$VERSION/" HEAD > "release-output/ad-killer-$VERSION-source.tar.gz"
           cp LICENSE THIRD_PARTY_NOTICES.md release-output/
-          (cd release-output && sha256sum *.apk *.tar.gz signature.txt LICENSE THIRD_PARTY_NOTICES.md > SHA256SUMS.txt)
       - uses: actions/download-artifact@v4
         with:
           name: gkd-compatibility-evidence
           path: release-output
+      - name: Hash every published artifact
+        run: (cd release-output && sha256sum *.apk *.tar.gz *.json signature.txt LICENSE THIRD_PARTY_NOTICES.md > SHA256SUMS.txt)
       - name: Publish stable release at tested commit
         env:
           GH_TOKEN: ${{ github.token }}

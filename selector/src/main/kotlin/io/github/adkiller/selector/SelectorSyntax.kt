@@ -13,7 +13,7 @@ object SelectorSyntax {
             if (quoted != null) {
                 if (escape) escape = false else if (c == '\\') escape = true else if (c == quoted) quoted = null
             } else when (c) {
-                '\'', '"' -> quoted = c
+                '\'', '"', '`' -> quoted = c
                 '[', '(' -> { depth++; units++; require(depth <= 24 && units <= 128) { "Selector complexity limit" } }
                 ']', ')' -> { depth--; require(depth >= 0) { "Unbalanced selector" } }
             }
