@@ -124,7 +124,8 @@ public final class LearningCapture implements LearningController {
             if(current==null){outcome="当前窗口已不可读取，截图未保留";return;}
             try {
                 if(current.getWindowId()!=windowId){outcome="活动窗口已替换，截图未保留";return;}
-                if(!sameFrame(frame,readFrame(current,pkg,revision,()->token==generation && listening()))){outcome="窗口几何或安全候选已变化，截图未保留";return;}
+                String difference=frameDifference(frame,readFrame(current,pkg,revision,()->token==generation && listening()));
+                if(difference!=null){outcome="截图前后"+difference+"变化，截图未保留";return;}
             }finally {current.recycle();}
             if(buffer.getWidth()!=frame.width || buffer.getHeight()!=frame.height
                     || (long)buffer.getWidth()*buffer.getHeight()>8000000L) {
@@ -192,13 +193,15 @@ public final class LearningCapture implements LearningController {
         }finally {while(!queue.isEmpty())queue.removeFirst().recycle();}
         return new LearningFrame(pkg,window.left,window.top,window.width(),window.height(),revision,targets);
     }
-    private static boolean sameFrame(LearningFrame a,LearningFrame b) {
-        if(a.left!=b.left || a.top!=b.top || a.width!=b.width || a.height!=b.height || a.targets.size()!=b.targets.size())return false;
+    /** Category-only failure diagnostics: never disclose target text, IDs or coordinates. */
+    private static String frameDifference(LearningFrame a,LearningFrame b) {
+        if(a.left!=b.left || a.top!=b.top || a.width!=b.width || a.height!=b.height)return "窗口边界";
+        if(a.targets.size()!=b.targets.size())return "安全候选数量";
         for(int i=0;i<a.targets.size();i++){
             LearningFrame.Target x=a.targets.get(i),y=b.targets.get(i);
-            if(x.left!=y.left || x.top!=y.top || x.right!=y.right || x.bottom!=y.bottom || !x.label.equals(y.label)
-                    || !x.viewId.equals(y.viewId) || x.textOnly!=y.textOnly)return false;
+            if(x.left!=y.left || x.top!=y.top || x.right!=y.right || x.bottom!=y.bottom)return "候选边界";
+            if(!x.label.equals(y.label) || !x.viewId.equals(y.viewId) || x.textOnly!=y.textOnly)return "候选身份";
         }
-        return true;
+        return null;
     }
 }

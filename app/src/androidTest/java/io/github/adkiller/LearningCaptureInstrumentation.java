@@ -56,15 +56,25 @@ public class LearningCaptureInstrumentation extends Instrumentation {
         finish(code,output);
     }
     private void runCapture(boolean editable,boolean secure,boolean expectImage) throws Exception {
-        // Return to our app before each explicit arm, then switch to a distinct test-package window.
-        getTargetContext().startActivity(new Intent(getTargetContext(),io.github.adkiller.ui.MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        waitForIdleSync();SystemClock.sleep(400);
-        String[] armed={null};runOnMainSync(()->armed[0]=AdAccessibilityService.armLearningCapture());
-        check(armed[0]!=null && armed[0].contains("15 秒"),"Learning did not arm: "+armed[0]);
+        // Build the exact test window before arming. A cold task transition can legitimately
+        // change candidate geometry across capture, which the production guard must reject.
         Intent fixture=new Intent().setComponent(new ComponentName("io.github.adkiller.fixture","io.github.adkiller.fixture.FixtureActivity"))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK)
                 .putExtra("editable",editable).putExtra("secure",secure);
         getTargetContext().startActivity(fixture);
+        waitUntil(()->{
+            android.view.accessibility.AccessibilityNodeInfo root=automation.getRootInActiveWindow();
+            try{return root!=null && "io.github.adkiller.fixture".contentEquals(root.getPackageName());}
+            finally{if(root!=null)root.recycle();}
+        },10000,"Fixture did not become active before arming");
+        SystemClock.sleep(1000);
+        getTargetContext().startActivity(new Intent(getTargetContext(),io.github.adkiller.ui.MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        waitForIdleSync();SystemClock.sleep(400);
+        String[] armed={null};runOnMainSync(()->armed[0]=AdAccessibilityService.armLearningCapture());
+        check(armed[0]!=null && armed[0].contains("15 秒"),"Learning did not arm: "+armed[0]);
+        // Bring back the existing, already laid-out fixture task; do not replace it after arming.
+        getTargetContext().startActivity(new Intent().setComponent(new ComponentName("io.github.adkiller.fixture","io.github.adkiller.fixture.FixtureActivity"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         waitUntil(()->LearningBuffer.available() || !AdAccessibilityService.learningStatus().contains("15 秒"),10000,"Screenshot callback timed out");
         check(LearningBuffer.available()==expectImage,"Unexpected capture result: "+AdAccessibilityService.learningStatus());
         if(expectImage){
