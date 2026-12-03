@@ -20,6 +20,7 @@ public final class NodeEngine {
         boolean locked();
         AccessibilityNodeInfo root();
         void onAttempt(String pkg, boolean success);
+        boolean mayClick(String pkg, Config candidate);
         void contentEvents(boolean enabled);
     }
     private final Environment environment;
@@ -117,7 +118,7 @@ public final class NodeEngine {
                     }
                 } finally { node.recycle(); }
             }
-        } catch (IllegalStateException | SecurityException ignored) {
+        } catch (RuntimeException ignored) {
             // A disappearing window must result in no click, never a coordinate fallback.
         } finally {
             root.recycle();
@@ -158,7 +159,8 @@ public final class NodeEngine {
         long now = SystemClock.elapsedRealtime();
         if (!latest.master || locked() || !gate.canAttempt(pkg, now)
                 || !Policy.allowedPackage(pkg, OWN_PACKAGE, latest.enabledApps, latest.whitelist)
-                || Policy.matchingRule(pkg, text, node.getViewIdResourceName(), latest.builtin, latest.rules) == null) return false;
+                || Policy.matchingRule(pkg, text, node.getViewIdResourceName(), latest.builtin, latest.rules) == null
+                || !environment.mayClick(pkg, latest)) return false;
         gate.recordAttempt(now); // Even a failed action consumes the session budget.
         boolean success = node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
         environment.onAttempt(pkg, success);

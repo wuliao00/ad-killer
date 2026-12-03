@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Set;
 
 public final class Config {
+    /** Private in-memory revision, never accepted from or written to rule files. */
+    public long localRevision;
     public boolean master;
     public boolean privileged;
     public boolean builtin = true;

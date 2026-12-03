@@ -28,6 +28,7 @@ public final class PrivilegedEngineService extends IPrivilegedEngine.Stub {
     private final Config disabled = new Config();
     private volatile boolean active;
     private Config config = new Config();
+    private java.lang.reflect.Method currentUser;
     private UiAutomation automation;
     private NodeEngine engine;
     private IEngineCallback callback;
@@ -46,19 +47,21 @@ public final class PrivilegedEngineService extends IPrivilegedEngine.Stub {
         if (Binder.getCallingUid() != appUid) throw new SecurityException("Only the owning app may control this engine");
     }
 
-    @Override public void configure(String json, IEngineCallback next) {
+    @Override public void configure(String json, long configVersion, IEngineCallback next) {
         requireApp();
         active = false;
         long token = revision.incrementAndGet();
-        handler.post(() -> start(json, next, token));
+        handler.post(() -> start(json, configVersion, next, token));
     }
 
-    private void start(String json, IEngineCallback next, long token) {
+    private void start(String json, long configVersion, IEngineCallback next, long token) {
         if (token != revision.get()) return;
         close();
         try {
             config = Config.fromJson(json);
             if (!config.master || !config.privileged || next == null) return;
+            currentUser = android.app.ActivityManager.class.getMethod("getCurrentUser");
+            if (!primaryUser()) throw new IllegalStateException("Primary user only");
             callback = next;
             clientDeath = () -> {
                 if (revision.compareAndSet(token, token + 1)) {
@@ -79,13 +82,18 @@ public final class PrivilegedEngineService extends IPrivilegedEngine.Stub {
                 public Config config() { return active && revision.get() == token ? config : disabled; }
                 public boolean consented() { return active && revision.get() == token; }
                 public boolean locked() {
-                    return context.getSystemService(KeyguardManager.class).isKeyguardLocked()
+                    return !primaryUser() || context.getSystemService(KeyguardManager.class).isKeyguardLocked()
                             || !context.getSystemService(PowerManager.class).isInteractive();
                 }
                 public AccessibilityNodeInfo root() { return automation == null ? null : automation.getRootInActiveWindow(); }
                 public void onAttempt(String pkg, boolean success) {
                     try { if (callback != null) callback.onAttempt(pkg, success); }
                     catch (RemoteException dead) { active = false; handler.post(PrivilegedEngineService.this::close); }
+                }
+                public boolean mayClick(String pkg, Config candidate) {
+                    if (!active || revision.get() != token || !primaryUser()) return false;
+                    try { return callback != null && callback.mayClick(pkg, configVersion); }
+                    catch (RemoteException dead) { active = false; handler.post(PrivilegedEngineService.this::close); return false; }
                 }
                 public void contentEvents(boolean enabled) { setEvents(enabled); }
             });
@@ -104,6 +112,11 @@ public final class PrivilegedEngineService extends IPrivilegedEngine.Stub {
             });
             callback.onState("运行中 · Shizuku 特权引擎");
         } catch (Exception | LinkageError unsupported) { fail(); }
+    }
+
+    private boolean primaryUser() {
+        try { return currentUser != null && Integer.valueOf(0).equals(currentUser.invoke(null)); }
+        catch (Exception unavailable) { return false; }
     }
 
     private void setEvents(boolean content) {

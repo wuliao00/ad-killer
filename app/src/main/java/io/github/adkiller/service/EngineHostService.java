@@ -10,7 +10,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -26,13 +25,15 @@ import rikka.shizuku.Shizuku;
 
 /** User-visible foreground lifetime; no wake locks, boot receiver, alarms or background restart loops. */
 public final class EngineHostService extends Service {
+    public static volatile boolean started;
+    public static volatile boolean running;
     private final Handler main = new Handler(Looper.getMainLooper());
     private Store store;
     private SharedPreferences preferences;
     private IPrivilegedEngine remote;
     private Shizuku.UserServiceArgs args;
     private boolean binding;
-    private boolean destroyed;
+    private volatile boolean destroyed;
     private final Runnable timeout = () -> fail("连接超时 · 已暂停，请检查 Shizuku 或切换无障碍引擎");
     private final Shizuku.OnBinderDeadListener binderDead = () -> main.post(() -> fail("Shizuku 已断开 · 已暂停"));
     private final SharedPreferences.OnSharedPreferenceChangeListener listener = (prefs, key) -> {
@@ -42,9 +43,10 @@ public final class EngineHostService extends Service {
         @Override public void onState(String state) {
             if (!privilegedCaller()) return;
             main.post(() -> {
-                if (destroyed) return;
+                if (destroyed || !store.load().master || !store.load().privileged) return;
                 main.removeCallbacks(timeout);
                 if (!state.startsWith("运行中")) { fail(state); return; }
+                running = true;
                 store.engineStatus(state);
                 try { getSystemService(NotificationManager.class).notify(2, notification(state)); }
                 catch (SecurityException ignored) { /* Notification permission may have been denied. */ }
@@ -58,6 +60,16 @@ public final class EngineHostService extends Service {
                 if (current.master && current.privileged && io.github.adkiller.core.Policy.allowedPackage(pkg,
                         getPackageName(), current.enabledApps, current.whitelist)) store.record(pkg, accepted);
             });
+        }
+        @Override public boolean mayClick(String pkg, long version) {
+            if (!privilegedCaller() || destroyed) return false;
+            long identity = android.os.Binder.clearCallingIdentity();
+            try {
+                Config current = store.load();
+                if (version != current.localRevision || !current.master || !current.privileged || !store.consented()) return false;
+                if (!permitted()) { main.post(() -> fail("Shizuku 授权已失效 · 已暂停")); return false; }
+                return io.github.adkiller.core.Policy.allowedPackage(pkg, getPackageName(), current.enabledApps, current.whitelist);
+            } finally { android.os.Binder.restoreCallingIdentity(identity); }
         }
     };
     private final ServiceConnection connection = new ServiceConnection() {
@@ -76,6 +88,8 @@ public final class EngineHostService extends Service {
     @Override public void onCreate() {
         super.onCreate();
         store = new Store(this);
+        started = true;
+        running = false;
         getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(
                 "privileged", "Shizuku 特权引擎常驻与暂停", NotificationManager.IMPORTANCE_LOW));
         startForeground(2, notification("正在连接 Shizuku…"));
@@ -90,9 +104,13 @@ public final class EngineHostService extends Service {
         return uid == 2000 || uid == 0;
     }
     private boolean permitted() {
-        try { return Shizuku.pingBinder() && !Shizuku.isPreV11()
-                && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED; }
-        catch (RuntimeException unavailable) { return false; }
+        // Bypass API's positive permission cache for actual execution authorization.
+        // A previously granted session must not keep acting after permission is revoked.
+        try {
+            IBinder binder = Shizuku.getBinder();
+            return binder != null && !Shizuku.isPreV11()
+                    && moe.shizuku.server.IShizukuService.Stub.asInterface(binder).checkSelfPermission();
+        } catch (RemoteException | RuntimeException unavailable) { return false; }
     }
     private void update() {
         if (destroyed) return;
@@ -104,7 +122,7 @@ public final class EngineHostService extends Service {
             try {
                 main.removeCallbacks(timeout);
                 main.postDelayed(timeout, 15_000);
-                remote.configure(config.toJson().toString(), callback);
+                remote.configure(config.toJson().toString(), config.localRevision, callback);
             } catch (Exception error) { fail("特权引擎配置失败 · 已暂停"); }
         } else if (!binding) {
             binding = true;
@@ -118,6 +136,7 @@ public final class EngineHostService extends Service {
     }
     private void fail(String state) {
         if (destroyed) return;
+        running = false;
         store.engineStatus(state);
         store.setMaster(false);
         stopSelf();
@@ -135,6 +154,10 @@ public final class EngineHostService extends Service {
     @Override public IBinder onBind(Intent intent) { return null; }
     @Override public void onDestroy() {
         destroyed = true;
+        started = false;
+        running = false;
+        if (store.engineStatus().startsWith("运行中") || store.engineStatus().startsWith("正在连接"))
+            store.engineStatus("已暂停 · 特权连接已释放");
         main.removeCallbacksAndMessages(null);
         if (preferences != null) preferences.unregisterOnSharedPreferenceChangeListener(listener);
         Shizuku.removeBinderDeadListener(binderDead);

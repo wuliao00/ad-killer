@@ -1,6 +1,7 @@
 {
   "version": 1,
   "master": false,
+  "privileged": false,
   "builtin": true,
   "logging": false,
   "enabledApps": [],

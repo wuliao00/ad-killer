@@ -16,15 +16,21 @@ public final class Store {
     public Store(Context context) { prefs = context.getSharedPreferences("local", Context.MODE_PRIVATE); }
 
     public Config load() {
-        try { return Config.fromJson(prefs.getString("config", "")); }
-        catch (Exception invalid) { return new Config(); }
+        try {
+            java.util.Map<String, ?> snapshot = prefs.getAll();
+            Config config = Config.fromJson((String) snapshot.get("config"));
+            Object revision = snapshot.get("configVersion");
+            config.localRevision = revision instanceof Long ? (Long) revision : 0;
+            return config;
+        } catch (Exception invalid) { return new Config(); }
     }
 
     public void save(Config config) {
-        try { prefs.edit().putString("config", config.toJson().toString()).apply(); }
+        try { prefs.edit().putString("config", config.toJson().toString()).putLong("configVersion", System.nanoTime()).apply(); }
         catch (Exception invalid) { throw new IllegalArgumentException("配置无效", invalid); }
     }
 
+    public long configVersion() { return prefs.getLong("configVersion", 0); }
     public String engineStatus() { return prefs.getString("engineStatus", "尚未启动"); }
     public void engineStatus(String status) { prefs.edit().putString("engineStatus", status).apply(); }
     public void refreshStatus() { prefs.edit().putLong("notificationRefresh", System.nanoTime()).apply(); }

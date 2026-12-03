@@ -93,7 +93,14 @@ public final class MainActivity extends Activity {
         loadApps();
     }
 
-    @Override protected void onResume() { super.onResume(); store.refreshStatus(); render(); }
+    @Override protected void onResume() {
+        super.onResume();
+        if (store.load().master && store.load().privileged && !EngineHostService.started) {
+            store.setMaster(false);
+            store.engineStatus("已暂停 · 请手动开启特权后台服务");
+        }
+        store.refreshStatus(); render();
+    }
     @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] grants) {
         super.onRequestPermissionsResult(request, permissions, grants);
         if (request == 30) store.refreshStatus();
@@ -177,7 +184,7 @@ public final class MainActivity extends Activity {
         heading("把清净，还给每一次打开", "DASHBOARD  /  运行概览");
         boolean authorized = config.privileged ? shizukuAuthorized() : accessibilityEnabled();
         boolean active = config.master && authorized && store.consented()
-                && (!config.privileged || store.engineStatus().startsWith("运行中"));
+                && (!config.privileged || EngineHostService.running);
         LinearLayout hero = column();
         hero.setPadding(dp(22), dp(22), dp(22), dp(22));
         hero.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF174D40, 0xFF237960}));
@@ -571,7 +578,7 @@ public final class MainActivity extends Activity {
         if (result != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
         if (request == EXPORT) {
-            Config snapshot = store.load(); snapshot.master = false; snapshot.logging = false;
+            Config snapshot = store.load(); snapshot.master = false; snapshot.logging = false; snapshot.privileged = false;
             toast("正在导出…");
             worker.execute(() -> {
                 try {
