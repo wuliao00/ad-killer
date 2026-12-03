@@ -13,7 +13,7 @@ import io.github.adkiller.data.Store;
 import io.github.adkiller.learning.LearningBuffer;
 import io.github.adkiller.service.AdAccessibilityService;
 import java.io.ByteArrayOutputStream;
-import java.io.FileInputStream;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
 /** Emulator-only real service/API handshake. Shell is test setup only; never shipped in main APK. */
@@ -71,7 +71,7 @@ public final class LearningCaptureInstrumentation extends Instrumentation {
         runOnMainSync(AdAccessibilityService::clearLearningCapture);
     }
     private String shell(String command) throws Exception {
-        try(ParcelFileDescriptor fd=automation.executeShellCommand(command);FileInputStream input=new FileInputStream(fd.getFileDescriptor());ByteArrayOutputStream bytes=new ByteArrayOutputStream()){
+        try(InputStream input=new ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command));ByteArrayOutputStream bytes=new ByteArrayOutputStream()){
             byte[] buffer=new byte[1024];int n;while((n=input.read(buffer))!=-1){if(bytes.size()+n>16384)throw new IllegalStateException("Unexpected shell output");bytes.write(buffer,0,n);}
             return new String(bytes.toByteArray(),StandardCharsets.UTF_8);
         }

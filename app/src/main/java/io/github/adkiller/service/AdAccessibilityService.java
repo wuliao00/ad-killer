@@ -21,7 +21,7 @@ import io.github.adkiller.ui.MainActivity;
 public final class AdAccessibilityService extends AccessibilityService {
     private static volatile AdAccessibilityService instance;
     private ExitOverlay overlay;
-    private io.github.adkiller.learning.LearningCapture learning;
+    private volatile io.github.adkiller.learning.LearningCapture learning;
     private boolean screenReceiverRegistered;
     private final android.content.BroadcastReceiver screenOff = new android.content.BroadcastReceiver() {
         @Override public void onReceive(android.content.Context context, Intent intent) {
