@@ -30,6 +30,8 @@ class SnapshotSelectorsTest {
         assertFailsWith<IllegalArgumentException> { SnapshotSelectors.validate("[") }
         assertFailsWith<IllegalArgumentException> { SnapshotSelectors.validate("* < ".repeat(130) + "*") }
         for (s in listOf("[unknown=null]", "[text.unknown()=null]", "[enabled=true]")) assertFails { SnapshotSelectors.validate(s) }
+        val duplicate=SnapshotSelectors.Node(0,attrs("x"))
+        assertFails { SnapshotSelectors.find("*", listOf(SnapshotSelectors.Node(-1,attrs("x")),duplicate,duplicate),1000,50000000) }
         assertFails { SnapshotSelectors.find("*", listOf(SnapshotSelectors.Node(0, attrs("x"))), 1000, 50000000) }
         assertFails { SnapshotSelectors.find("*", listOf(SnapshotSelectors.Node(-1, mapOf("name" to "x"))), 1000, 50000000) }
         assertFails { SnapshotSelectors.find("*", listOf(SnapshotSelectors.Node(-1, attrs("x", "x".repeat(1025)))), 1000, 50000000) }

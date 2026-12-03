@@ -18,12 +18,13 @@ final class GkdTree implements AutoCloseable {
         GkdTree tree=new GkdTree();ArrayDeque<Pending> queue=new ArrayDeque<>();
         queue.add(new Pending(AccessibilityNodeInfo.obtain(root),-1,0));
         long started=SystemClock.elapsedRealtime();int chars=0;
+        Set<AccessibilityNodeInfo> seen=new HashSet<>();
         try{
             while(!queue.isEmpty()){
                 Pending p=queue.removeFirst();AccessibilityNodeInfo node=p.node;tree.nodes.add(node);
                 if(tree.nodes.size()>300 || p.depth>32 || SystemClock.elapsedRealtime()-started>120
                         || !node.refresh() || node.getWindowId()!=root.getWindowId() || node.getPackageName()==null
-                        || !pkg.contentEquals(node.getPackageName()) || node.isEditable() || node.isPassword() || node.getInputType()!=0)
+                        || !pkg.contentEquals(node.getPackageName()) || !seen.add(node) || node.isEditable() || node.isPassword() || node.getInputType()!=0)
                     throw new IllegalArgumentException("Unsafe or incomplete reference tree");
                 Map<String,Object> a=new HashMap<>();
                 a.put("id",text(node.getViewIdResourceName()));String id=(String)a.get("id");

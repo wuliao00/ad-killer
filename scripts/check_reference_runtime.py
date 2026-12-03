@@ -11,6 +11,7 @@ for source in (tree, bridge):
 assert 'getTypeErrors(createDefaultSelectorTypeModel())' in bridge
 assert 'size > 64' in bridge and 'catch (exhausted: Limit) { intArrayOf() }' in bridge
 assert 'node.refresh()' in tree and 'node.isEditable()' in tree and 'node.isPassword()' in tree
+assert '!seen.add(node)' in tree
 assert 'Missing child' in tree and 'p.depth>32' in tree and 'tree.nodes.size()>300' in tree
 assert 'referenceStillMatches(rule,n,pkg)' in engine
 assert engine.index('if(reference!=null && !reference.matches(node,environment.config()))') < engine.index('// Revalidate latest configuration immediately before any side effect.')

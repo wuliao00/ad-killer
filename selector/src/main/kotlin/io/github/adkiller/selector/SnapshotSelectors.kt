@@ -12,6 +12,7 @@ object SnapshotSelectors {
     private val strings = setOf("id", "vid", "name", "text", "desc")
     private val booleans = setOf("clickable", "focusable", "checkable", "checked", "editable", "longClickable", "visibleToUser")
     private val integers = setOf("left", "top", "right", "bottom", "width", "height")
+    private val required = strings + booleans + integers
     private val cache = object : LinkedHashMap<String, Selector>(64, .75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Selector>?): Boolean = size > 64
     }
@@ -32,9 +33,11 @@ object SnapshotSelectors {
         val depths = IntArray(nodes.size)
         val indices = IntArray(nodes.size)
         var chars = 0
+        val seen = java.util.IdentityHashMap<Node, Boolean>()
         nodes.forEachIndexed { index, node ->
+            require(seen.put(node, true) == null) { "Duplicate logical node" }
             require(if (index == 0) node.parent == -1 else node.parent in 0 until index) { "Incomplete or cyclic tree" }
-            require(node.attrs.keys == strings + booleans + integers) { "Incomplete runtime attributes" }
+            require(node.attrs.keys == required) { "Incomplete runtime attributes" }
             for ((key, value) in node.attrs) {
                 require(when (key) {
                     in strings -> value == null || value is String && value.length <= 1024
