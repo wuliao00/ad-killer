@@ -107,9 +107,10 @@ Android 13+ 可能限制侧载应用的普通无障碍授权；只在确认构�
 
 ```bash
 # JDK 17、Android SDK Platform 35；设置 ANDROID_HOME 或 local.properties
-./gradlew testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
+./gradlew :selector:test testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
 python3 scripts/check_manifest.py
 python3 scripts/check_design.py
+python3 scripts/check_selector_inventory.py
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
@@ -119,7 +120,7 @@ Android Studio 打开仓库即可，Windows 使用 `gradlew.bat`。依赖来自 
 - [Actions 构建记录](https://github.com/wuliao00/ad-killer/actions)
 - [Release 页面](https://github.com/wuliao00/ad-killer/releases)
 
-Actions 在分支 push 时执行单元测试、Lint、APK 构建和源/合并清单隐私检查，以及 Android 15 模拟器 UI 几何/图标检查。截图覆盖默认、深色、深色动态配色、大字体、320dp 窄屏大字体、关闭动画、平板七种配置的四个页面与四个功能对话框；结果与截图产物见对应提交的 Actions。`workflow_dispatch` 的 `publish_beta=true` 仅在全部检查通过且 Release tag 精确指向当前 SHA 时上传测试 APK 与 SHA-256。
+Actions 在分支 push 时执行单元测试、Lint、APK 构建和源/合并清单隐私检查，以及 Android 15 模拟器 UI 几何/图标检查。截图覆盖默认、深色、深色动态配色、大字体、320dp 窄屏大字体、关闭动画、平板七种配置的四个页面与六个功能对话框（共 70 张）；结果与截图产物见对应提交的 Actions。旧的固定 v0.5 Debug 上传任务已移除，不会把包含 GPL 新源码的构建覆盖到历史版本。正式发布使用独立的受门禁工作流，见[正式发布流程](docs/FORMAL_RELEASE.md)。
 
 **Beta 分发采用 Debug 签名并明确命名为 `test.apk`，不是正式生产签名。** CI 的调试密钥可能随 runner 改变，后续构建可能不能直接覆盖安装；请先导出本地规则，必要时卸载重装。仓库和 Release 不包含签名私钥。正式稳定发行前应建立长期保管的 Release 签名与真机验证流程。
 
@@ -153,6 +154,6 @@ Actions 在分支 push 时执行单元测试、Lint、APK 构建和源/合并清
 
 ## 开源与验证说明
 
-调研 GKD（GPL-3.0），**未复制其代码与规则**；适配使用 Shizuku MIT 官方 UserService 协议模式，并保留许可。详见 [开源调研](docs/OPEN_SOURCE_RESEARCH.md)、[第三方声明](THIRD_PARTY_NOTICES.md)。本项目不是李跳跳或 GKD 的官方/衍生发行版。
+当前开发版引入固定版本 GKD（GPL-3.0）选择器源码用于参考语法诊断，并保留来源、修改清单、完整源码与许可；**未打包第三方订阅原始规则**。适配使用 Shizuku MIT 官方 UserService 协议模式，并保留许可。详见 [开源调研](docs/OPEN_SOURCE_RESEARCH.md)、[第三方声明](THIRD_PARTY_NOTICES.md)。本项目不是李跳跳或 GKD 的官方发行版；参考编译器是按 GPL 授权的修改作品。
 
 实际构建结果应以当前 SHA 的 Actions 与 Release 说明为准；真机兼容性、正确点击与功耗检查清单见 [docs/TESTING.md](docs/TESTING.md)。

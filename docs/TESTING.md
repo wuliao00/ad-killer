@@ -1,6 +1,14 @@
 # 验证记录与真机验收
 
-## 0.5 大订阅与执行结果
+## 当前开发版（未正式发布）
+
+- 增加固定 GKD 参考编译器的上游测试套件、JVM 兼容改写和受限 RE2/J 回归测试，不把语法通过当作订阅可执行。
+- Android 实际运行关系表达式/RE2/J 编译路径；UI 扩展到七配置 ×（四页 + 六对话框）= **70 张截图**，包含新增语法工具和 667 下载确认页。
+- 外部接口只允许精确的暂停/管理页 Action；增加未知操作、URI 拒绝单测，以及公开控制/私有 BACK Activity 的 Manifest 和 Android PackageManager 断言。
+- CI 增加**缺签名 Secrets 的 Release 构建必须失败**的负向测试，及 48 份固定来源源码/测试文件的本地修改哈希检查。
+- 本地没有完整 JDK/SDK，编译、Lint、单元测试与模拟器结果以当前 SHA 的 hosted Actions 为准。实机/功耗仍未执行，正式验收清单不得提前勾选。
+
+## 0.5 大订阅与执行结果（已发布版本的历史记录）
 
 新增第 10 组 JUnit：JSON5 数据、选择器编译、上下文、结果证据。CI 另用固定 SHA-256 的完整 667/v652 样本验证 1019 个应用条目与 4038 条应用规则的兼容性报告。原始订阅不进入仓库或发布包，只发布分类计数。SDK-free 步骤显式 pipefail，断言失败不能被 tee 掩盖。
 
@@ -66,8 +74,9 @@ JSON_JAR=/absolute/path/json-20240303.jar ./scripts/check_core.sh
 ## 标准开发环境检查
 
 ```bash
-./gradlew testDebugUnitTest lintDebug assembleDebug
+./gradlew :selector:test testDebugUnitTest lintDebug assembleDebug
 python3 scripts/check_manifest.py
+python3 scripts/check_selector_inventory.py
 python3 scripts/check_manifest.py app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml
 ```
 
