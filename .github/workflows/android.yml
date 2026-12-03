@@ -100,6 +100,7 @@ jobs:
         if: always()
         with:
           name: ui-screenshots-api35
+          include-hidden-files: true
           path: .test-screenshots/
       - name: Prepare lightweight screenshot previews
         if: always()
@@ -132,6 +133,7 @@ jobs:
           pathlib.Path('/tmp/ui-check.json').write_text(json.dumps(payload))
           PY
           gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" --input /tmp/ui-check.json
+          python3 -c "import json; assert json.load(open('/tmp/ui-check.json'))['conclusion'] == 'success'"
   publish-beta:
     if: github.event_name == 'workflow_dispatch' && inputs.publish_beta
     needs: [build, ui-smoke]
@@ -143,6 +145,10 @@ jobs:
         with:
           name: jingqi-debug-apk
           path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: ui-screenshots-api35
+          path: ui-screenshots
       - name: Upload verified test APK to the prerelease
         env:
           GH_TOKEN: ${{ github.token }}
@@ -153,4 +159,5 @@ jobs:
           test "$target" = "$GITHUB_SHA"
           mv apk/app-debug.apk jingqi-0.3.0-beta.1-test.apk
           sha256sum jingqi-0.3.0-beta.1-test.apk > SHA256SUMS.txt
-          gh release upload "$tag" jingqi-0.3.0-beta.1-test.apk SHA256SUMS.txt --clobber
+          zip -qr ui-screenshots-api35.zip ui-screenshots
+          gh release upload "$tag" jingqi-0.3.0-beta.1-test.apk SHA256SUMS.txt ui-screenshots-api35.zip --clobber

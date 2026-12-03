@@ -16,6 +16,10 @@
 
 图标改为 mipmap 入口：传统矢量后备、Android 8+ adaptive、roundIcon 与 Android 13+ monochrome。旧 vector drawable 仍只作通知小图标。修正资源并不证明所有 OEM launcher 的缓存都已刷新；若系统仍显示旧图标，先更新安装，必要时从桌面移除旧快捷方式后重新添加，不建议清除整个桌面数据。
 
+## 已执行与后续边界
+
+提交 `bd9c59b` 的 [Android 15 模拟器检查](https://github.com/wuliao00/ad-killer/actions/runs/47038955250) 已通过五种配置的四页检查，以及 Launcher/图标渲染和单色资源验证。此阶段发现 screenshot artifact 默认过滤隐藏目录（截图本身已生成且检查通过），已显式开启 `include-hidden-files` 以便下载。
+
 ## 验证计划与证据
 
 `UiSmokeInstrumentation` 在 Android 模拟器中检查：Launcher 可解析、图标可绘制且非透明、单色图标存在、四页结构与导航不重叠、触控尺寸、正文宽度和后代控件不越界。自动截图覆盖默认、1.6 倍字体、320dp 窄屏大字体、关闭动画、平板尺寸，共 20 张图，供人工复核。
