@@ -117,7 +117,8 @@ public final class PrivilegedEngineService extends IPrivilegedEngine.Stub {
             engine.reset();
             automation.setOnAccessibilityEventListener(event -> {
                 int type = event.getEventType();
-                int windowId=event.getWindowId(),changes=event.getWindowChanges();
+                int windowId=event.getWindowId();
+                int changes=android.os.Build.VERSION.SDK_INT>=28 ? event.getWindowChanges() : io.github.adkiller.core.WindowGate.RELEVANT_CHANGES;
                 if(!io.github.adkiller.core.WindowGate.relevant(type,changes))return;
                 String pkg = event.getPackageName() == null ? null : event.getPackageName().toString();
                 String activity = event.getClassName() == null ? null : event.getClassName().toString();

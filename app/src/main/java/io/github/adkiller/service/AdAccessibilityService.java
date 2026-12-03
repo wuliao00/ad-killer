@@ -201,10 +201,11 @@ public final class AdAccessibilityService extends AccessibilityService {
         try { manager.notify(1, builder.build()); } catch (SecurityException ignored) { /* Optional notification permission. */ }
     }
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {
-        if (engine != null && io.github.adkiller.core.WindowGate.relevant(event.getEventType(),event.getWindowChanges())) {
+        int changes=android.os.Build.VERSION.SDK_INT>=28 ? event.getWindowChanges() : io.github.adkiller.core.WindowGate.RELEVANT_CHANGES;
+        if (engine != null && io.github.adkiller.core.WindowGate.relevant(event.getEventType(),changes)) {
             int type = event.getEventType();
             String pkg = event.getPackageName()==null?null:event.getPackageName().toString();
-            int windowId=event.getWindowId(),changes=event.getWindowChanges();
+            int windowId=event.getWindowId();
             String activity = event.getClassName() == null ? null : event.getClassName().toString();
             if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && overlay != null) {
                 boolean show = config.master && !config.privileged && config.manualExit && store.consented()
