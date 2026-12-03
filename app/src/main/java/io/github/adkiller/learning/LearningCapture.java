@@ -18,26 +18,27 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Explicit single capture only, Android 14+ window-scoped API. All session mutation is on main. */
+/** Explicit single capture only. Node traversal and bitmap conversion never run on the UI thread. */
 public final class LearningCapture {
     private final AccessibilityService service;
     private final Store store;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final Runnable changed;
     private volatile boolean armed;
+    private final Handler worker;
     private boolean busy;
-    private long revision,deadline,generation;
-    private String status="尚未采集截图";
+    private volatile long revision,deadline,generation;
+    private volatile String status="尚未采集截图";
     private final Runnable timeout=()->cancel("采集已超时；仍保持暂停");
-    public LearningCapture(AccessibilityService service,Runnable changed) {
-        this.service=service;this.store=new Store(service);this.changed=changed;
+    public LearningCapture(AccessibilityService service,Handler worker,Runnable changed) {
+        this.service=service;this.store=new Store(service);this.worker=worker;this.changed=changed;
     }
     public boolean listening() { return armed && SystemClock.elapsedRealtime()<deadline; }
     public String status() {
         if(LearningBuffer.available())return "定格已就绪 · 60 秒内打开预览";
         return status;
     }
-    public String arm() {
+    public synchronized String arm() {
         if(Build.VERSION.SDK_INT<34)return "窗口级截图学习需要 Android 14+；不会降级为整屏采集";
         Config c=store.load();
         if(c.privileged || !store.consented())return "仅支持已同意披露的普通无障碍引擎";
@@ -65,10 +66,12 @@ public final class LearningCapture {
             busy=true;
             long token=generation;
             // One scheduled attempt, not polling; lets the foreground window settle briefly.
-            main.postDelayed(()->{if(token==generation)begin(pkg,token);},500);
+            main.postDelayed(()->{
+                if(token==generation && !worker.post(()->begin(pkg,token)))fail(token,"采集线程已停止，未采集");
+            },500);
         });
     }
-    public void cancel(String reason) {
+    public synchronized void cancel(String reason) {
         generation++;armed=false;busy=false;main.removeCallbacks(timeout);
         LearningBuffer.clear();status=reason;changed.run();
     }
@@ -78,56 +81,68 @@ public final class LearningCapture {
                 || !service.getSystemService(android.os.PowerManager.class).isInteractive();
     }
     private boolean valid(Config c,String pkg) {
-        return !c.master && !c.privileged && c.localRevision==revision && store.consented() && !locked()
-                && Policy.allowedPackage(pkg,service.getPackageName(),c.enabledApps,c.whitelist);
+        return io.github.adkiller.core.LearningGuard.allowed(pkg,service.getPackageName(),c.enabledApps,c.whitelist,
+                !c.master,!c.privileged,store.consented(),!locked(),c.localRevision==revision);
+    }
+    private void fail(long token,String reason) {
+        main.post(()->{synchronized(LearningCapture.this){if(token==generation)cancel(reason);}});
     }
     @android.annotation.TargetApi(34)
     private void begin(String pkg,long token) {
-        if(!listening() || !valid(store.load(),pkg)){cancel("授权、屏幕或配置变化，未采集");return;}
+        if(token!=generation)return;
+        if(!listening() || !valid(store.load(),pkg)){fail(token,"授权、屏幕或配置变化，未采集");return;}
         AccessibilityNodeInfo root=service.getRootInActiveWindow();
-        if(root==null){cancel("当前窗口不可读取，未采集");return;}
+        if(root==null){fail(token,"当前窗口不可读取，未采集");return;}
         final int windowId;
         final LearningFrame frame;
         try {
-            windowId=root.getWindowId();
-            frame=readFrame(root,pkg,revision);
-        }catch(RuntimeException unsafe){cancel("窗口含输入/密码、结构不完整或过大，未采集");return;}
+            windowId=root.getWindowId();frame=readFrame(root,pkg,revision);
+        }catch(RuntimeException unsafe){fail(token,"窗口含输入/密码、结构不完整或过大，未采集");return;}
         finally {root.recycle();}
+        if(token!=generation || !listening())return;
         try {
             service.takeScreenshotOfWindow(windowId,service.getMainExecutor(),new AccessibilityService.TakeScreenshotCallback(){
                 @Override public void onSuccess(AccessibilityService.ScreenshotResult screenshot) {
-                    HardwareBuffer buffer=screenshot.getHardwareBuffer();
-                    Bitmap wrapped=null,copy=null;
-                    if(token==generation)status="窗口或授权变化，截图未保留";
-                    try {
-                        if(token!=generation || !listening() || !valid(store.load(),pkg))return;
-                        AccessibilityNodeInfo current=service.getRootInActiveWindow();
-                        if(current==null)return;
-                        try {
-                            if(current.getWindowId()!=windowId || !sameFrame(frame,readFrame(current,pkg,revision)))return;
-                        }finally {current.recycle();}
-                        if(buffer.getWidth()!=frame.width || buffer.getHeight()!=frame.height
-                                || (long)buffer.getWidth()*buffer.getHeight()>8000000L) {
-                            status="截图与窗口尺寸不一致或超过 800 万像素，未保留";return;
-                        }
-                        wrapped=Bitmap.wrapHardwareBuffer(buffer,screenshot.getColorSpace());
-                        if(wrapped==null)return;
-                        copy=wrapped.copy(Bitmap.Config.ARGB_8888,false);
-                        if(copy==null)return;
-                        LearningBuffer.publish(copy,frame);copy=null;
-                        status="定格已完成；未点击任何控件";
-                        android.widget.Toast.makeText(service,"定格已就绪，请在 60 秒内返回净启→工具→打开预览",android.widget.Toast.LENGTH_LONG).show();
-                    }catch(RuntimeException unsafe){status="截图校验未通过，未保留";}
-                    finally {
-                        if(copy!=null)copy.recycle();if(wrapped!=null)wrapped.recycle();buffer.close();
-                        if(token==generation){armed=false;busy=false;main.removeCallbacks(timeout);changed.run();}
-                    }
+                    if(!worker.post(()->accept(screenshot,pkg,windowId,frame,token)))screenshot.getHardwareBuffer().close();
                 }
-                @Override public void onFailure(int errorCode) {
-                    if(token==generation)cancel("系统拒绝窗口截图（可能是安全窗口），未采集");
-                }
+                @Override public void onFailure(int errorCode) {fail(token,"系统拒绝窗口截图（可能是安全窗口），未采集");}
             });
-        }catch(RuntimeException denied){cancel("系统不支持或拒绝截图，未采集");}
+        }catch(RuntimeException denied){fail(token,"系统不支持或拒绝截图，未采集");}
+    }
+    @android.annotation.TargetApi(34)
+    private void accept(AccessibilityService.ScreenshotResult screenshot,String pkg,int windowId,LearningFrame frame,long token) {
+        HardwareBuffer buffer=screenshot.getHardwareBuffer();Bitmap wrapped=null,copy=null;
+        String outcome="窗口或授权变化，截图未保留";
+        boolean published=false;
+        try {
+            if(token!=generation || !listening() || !valid(store.load(),pkg))return;
+            AccessibilityNodeInfo current=service.getRootInActiveWindow();
+            if(current==null)return;
+            try {
+                if(current.getWindowId()!=windowId || !sameFrame(frame,readFrame(current,pkg,revision)))return;
+            }finally {current.recycle();}
+            if(buffer.getWidth()!=frame.width || buffer.getHeight()!=frame.height
+                    || (long)buffer.getWidth()*buffer.getHeight()>8000000L) {
+                outcome="截图与窗口尺寸不一致或超过 800 万像素，未保留";return;
+            }
+            wrapped=Bitmap.wrapHardwareBuffer(buffer,screenshot.getColorSpace());if(wrapped==null)return;
+            copy=wrapped.copy(Bitmap.Config.ARGB_8888,false);if(copy==null)return;
+            synchronized(this){
+                if(token!=generation || !listening() || !valid(store.load(),pkg))return;
+                LearningBuffer.publish(copy,frame);copy=null;published=true;
+            }
+            outcome="最近一次定格已完成（预览限 60 秒）；未点击任何控件";
+        }catch(RuntimeException unsafe){outcome="截图校验未通过，未保留";}
+        finally {
+            if(copy!=null)copy.recycle();if(wrapped!=null)wrapped.recycle();buffer.close();
+            synchronized(this){
+                if(token==generation){armed=false;busy=false;status=outcome;main.removeCallbacks(timeout);changed.run();}
+            }
+            if(published)main.post(()->{
+                if(token==generation && LearningBuffer.available())android.widget.Toast.makeText(service,
+                        "定格已就绪，请在 60 秒内返回净启→工具→打开预览",android.widget.Toast.LENGTH_LONG).show();
+            });
+        }
     }
     private static LearningFrame readFrame(AccessibilityNodeInfo root,String pkg,long revision) {
         Rect window=new Rect();root.getBoundsInScreen(window);

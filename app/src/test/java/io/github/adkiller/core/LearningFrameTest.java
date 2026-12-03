@@ -37,6 +37,19 @@ public final class LearningFrameTest {
         rejects(()->new LearningFrame("bad",0,0,1000,2000,0,Collections.emptyList()));
         rejects(()->new LearningFrame("com.example.video",0,0,1000,2000,0,Collections.nCopies(301,skip)));
     }
+    @Test public void authorizationRequiresEveryGateAndWhitelistWins() {
+        Set<String> enabled=new HashSet<>(Arrays.asList("com.example.video","com.android.settings","io.github.adkiller"));
+        Set<String> excluded=new HashSet<>();
+        assertTrue(LearningGuard.allowed("com.example.video","io.github.adkiller",enabled,excluded,true,true,true,true,true));
+        for(int i=0;i<5;i++){
+            boolean[] flags={true,true,true,true,true};flags[i]=false;
+            assertFalse(LearningGuard.allowed("com.example.video","io.github.adkiller",enabled,excluded,flags[0],flags[1],flags[2],flags[3],flags[4]));
+        }
+        for(String pkg:new String[]{null,"com.android.settings","io.github.adkiller","not.selected"})
+            assertFalse(LearningGuard.allowed(pkg,"io.github.adkiller",enabled,excluded,true,true,true,true,true));
+        excluded.add("com.example.video");
+        assertFalse(LearningGuard.allowed("com.example.video","io.github.adkiller",enabled,excluded,true,true,true,true,true));
+    }
     @Test public void smallestCandidateAndMonotonicExpiry() {
         LearningFrame.Target small=new LearningFrame.Target(850,110,900,140,"跳过","",false);
         LearningFrame f=new LearningFrame("com.example.video",0,0,1000,2000,0,Arrays.asList(skip,small));

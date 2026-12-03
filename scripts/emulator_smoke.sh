@@ -26,5 +26,5 @@ adb shell wm size 2560x1600
 run_case tablet
 adb pull /sdcard/Android/data/io.github.adkiller/files/screenshots .test-screenshots/
 
-# Seven scenarios, four pages and six functional dialogs each.
-test "$(find .test-screenshots/screenshots -name '*.png' | wc -l)" -eq 70
+# Seven scenarios, four pages and seven functional dialogs each.
+test "$(find .test-screenshots/screenshots -name '*.png' | wc -l)" -eq 77

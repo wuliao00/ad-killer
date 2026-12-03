@@ -15,7 +15,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import io.github.adkiller.core.LearningFrame;
-import io.github.adkiller.core.Policy;
 import io.github.adkiller.core.Rule;
 import io.github.adkiller.data.Config;
 import io.github.adkiller.data.Store;
@@ -33,7 +32,10 @@ public final class LearningActivity extends Activity {
     private TextView details;
     private Button save;
     private int candidate=-1;
-    private boolean hadFocus;
+    private boolean hadFocus, observing;
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener configurationChanged=(prefs,key)->{
+        if("config".equals(key) && result!=null && !valid()){discard();finish();}
+    };
     private final Runnable expiry=()->{discard();Toast.makeText(this,"截图学习已过期，已清除",Toast.LENGTH_SHORT).show();finish();};
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -71,6 +73,7 @@ public final class LearningActivity extends Activity {
         save.setOnClickListener(v->saveDraft());controls.addView(save);
         Button close=new Button(this);close.setText("清除并关闭");close.setAllCaps(false);close.setMinHeight(dp(48));close.setOnClickListener(v->{discard();finish();});controls.addView(close);
         scroller.addView(controls);body.addView(scroller,new LinearLayout.LayoutParams(-1,Math.min(dp(230),getResources().getDisplayMetrics().heightPixels/2)));
+        getSharedPreferences("local",MODE_PRIVATE).registerOnSharedPreferenceChangeListener(configurationChanged);observing=true;
         setContentView(body);body.requestApplyInsets();
         main.postDelayed(expiry,Math.max(1,LearningFrame.KEEP_MS-(SystemClock.elapsedRealtime()-result.capturedAt)));
     }
@@ -78,10 +81,10 @@ public final class LearningActivity extends Activity {
     private boolean valid() {
         if(result==null || !LearningFrame.fresh(SystemClock.elapsedRealtime(),result.capturedAt))return false;
         Store s=new Store(this);Config c=s.load();
-        return !c.master && !c.privileged && s.consented() && c.localRevision==result.frame.revision
-                && !getSystemService(android.app.KeyguardManager.class).isKeyguardLocked()
-                && getSystemService(android.os.PowerManager.class).isInteractive()
-                && Policy.allowedPackage(result.frame.packageName,getPackageName(),c.enabledApps,c.whitelist);
+        boolean unlocked=!getSystemService(android.app.KeyguardManager.class).isKeyguardLocked()
+                && getSystemService(android.os.PowerManager.class).isInteractive();
+        return io.github.adkiller.core.LearningGuard.allowed(result.frame.packageName,getPackageName(),c.enabledApps,c.whitelist,
+                !c.master,!c.privileged,s.consented(),unlocked,c.localRevision==result.frame.revision);
     }
     private void saveDraft() {
         if(!valid() || selected==null){discard();finish();return;}
@@ -96,6 +99,7 @@ public final class LearningActivity extends Activity {
     }
     private void discard() {
         main.removeCallbacksAndMessages(null);selected=null;
+        if(observing){getSharedPreferences("local",MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(configurationChanged);observing=false;}
         if(preview!=null)preview.clear();
         // Do not recycle a bitmap potentially referenced by RenderThread. Drop all app-owned references.
         result=null;

@@ -157,7 +157,7 @@ public final class AdAccessibilityService extends AccessibilityService {
                 setServiceInfo(info);
             }
         });
-        learning = new io.github.adkiller.learning.LearningCapture(this, () -> handler.post(engine::reset));
+        learning = new io.github.adkiller.learning.LearningCapture(this, handler, () -> handler.post(engine::reset));
         android.content.IntentFilter screenFilter = new android.content.IntentFilter(Intent.ACTION_SCREEN_OFF);
         if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(screenOff, screenFilter, RECEIVER_NOT_EXPORTED);
         else registerReceiver(screenOff, screenFilter);

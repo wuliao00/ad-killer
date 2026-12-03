@@ -73,7 +73,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                     screenshot.compress(Bitmap.CompressFormat.PNG, 100, out);
                 } finally { screenshot.recycle(); }
             }
-            String[] methods = {"residencyDialog", "appearanceDialog", "toolsDialog", "videoDialog", "selectorDiagnosticDialog", "subscriptionDialog"};
+            String[] methods = {"residencyDialog", "appearanceDialog", "toolsDialog", "videoDialog", "selectorDiagnosticDialog", "subscriptionDialog", "learningDialog"};
             for (String method : methods) {
                 runOnMainSync(() -> {
                     try {
@@ -92,6 +92,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 check(getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK), "Cannot dismiss dialog");
                 waitForIdleSync(); Thread.sleep(180);
             }
+            exerciseLearningPreview();
             // A full-size local catalog must render only a bounded rule page, not thousands of Views.
             runOnMainSync(() -> {
                 io.github.adkiller.data.Config many=new io.github.adkiller.data.Config();
@@ -140,5 +141,55 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             finally { root.recycle(); }
         }
     }
+    private void exerciseLearningPreview() throws Exception {
+        if (android.os.Build.VERSION.SDK_INT < 34) return;
+        io.github.adkiller.data.Store store=new io.github.adkiller.data.Store(getTargetContext());
+        io.github.adkiller.data.Config c=new io.github.adkiller.data.Config();c.enabledApps.add("com.example.video");
+        store.save(c);store.consent();
+        long revision=store.load().localRevision;
+        io.github.adkiller.core.LearningFrame.Target target=new io.github.adkiller.core.LearningFrame.Target(
+                800,100,950,160,"跳过广告","com.example.video:id/skip",true);
+        io.github.adkiller.core.LearningFrame frame=new io.github.adkiller.core.LearningFrame("com.example.video",0,0,1000,2000,
+                revision,java.util.Collections.singletonList(target));
+        runOnMainSync(()->{
+            Bitmap image=Bitmap.createBitmap(1000,2000,Bitmap.Config.ARGB_8888);image.eraseColor(0xFFE5EAE7);
+            io.github.adkiller.learning.LearningBuffer.publish(image,frame);
+            check(io.github.adkiller.learning.LearningBuffer.available(),"Memory-only learning frame not published");
+        });
+        Activity learning=startActivitySync(new Intent(getTargetContext(),io.github.adkiller.ui.LearningActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        try {
+            waitForIdleSync();
+            runOnMainSync(()->{
+                check((learning.getWindow().getAttributes().flags & android.view.WindowManager.LayoutParams.FLAG_SECURE)!=0,"Preview is not secure");
+                check(!io.github.adkiller.learning.LearningBuffer.available(),"Screenshot was not transferred once");
+                android.widget.Button next=findButton(learning.getWindow().getDecorView(),"下个候选");
+                android.widget.Button save=findButton(learning.getWindow().getDecorView(),"保存禁用草稿");
+                check(next!=null && save!=null,"Learning controls missing");
+                check(!save.isEnabled(),"Draft saving enabled without a selected target");
+                next.performClick();check(save.isEnabled(),"Safe candidate did not enable disabled-draft creation");
+                save.performClick();
+            });
+            waitForIdleSync();
+            io.github.adkiller.data.Config saved=store.load();
+            check(!saved.master && saved.rules.size()==1,"Learning changed master state or failed to save exactly one draft");
+            io.github.adkiller.core.Rule draft=saved.rules.get(0);
+            check(!draft.enabled && draft.textOnly && draft.viewId.equals(target.viewId) && draft.label.equals(target.label),"Learned rule was broadened or enabled");
+            check(saved.enabledApps.size()==1 && saved.whitelist.isEmpty(),"Learning expanded application scope");
+        } finally {runOnMainSync(learning::finish);runOnMainSync(io.github.adkiller.learning.LearningBuffer::clear);}
+        runOnMainSync(()->{
+            Bitmap discard=Bitmap.createBitmap(1000,2000,Bitmap.Config.ARGB_8888);
+            io.github.adkiller.learning.LearningBuffer.publish(discard,frame);
+            io.github.adkiller.learning.LearningBuffer.clear();
+            check(discard.isRecycled() && !io.github.adkiller.learning.LearningBuffer.available(),"Unconsumed screenshot was not cleared");
+        });
+    }
+    private static android.widget.Button findButton(View view,String prefix) {
+        if(view instanceof android.widget.Button && ((android.widget.Button)view).getText().toString().startsWith(prefix))return (android.widget.Button)view;
+        if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++){
+            android.widget.Button found=findButton(((ViewGroup)view).getChildAt(i),prefix);if(found!=null)return found;
+        }
+        return null;
+    }
+
     private static void check(boolean value, String message) { if (!value) throw new AssertionError(message); }
 }
