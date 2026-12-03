@@ -1,7 +1,6 @@
 name: Android checks & APK
 on:
   push:
-  pull_request:
   workflow_dispatch:
     inputs:
       publish_beta:
@@ -27,6 +26,12 @@ jobs:
           set -o pipefail
           echo "Android SDK: $ANDROID_HOME"
           ./gradlew testDebugUnitTest lintDebug assembleDebug --stacktrace 2>&1 | tee build.log
+      - name: SDK-free core safety assertions
+        run: |
+          json_jar=$(find "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1/org.json/json/20240303" -name '*.jar' -print -quit)
+          JSON_JAR="$json_jar" ./scripts/check_core.sh | tee core-checks.log
+          echo "::notice title=Core safety assertions::$(cat core-checks.log)"
+          cat core-checks.log >> "$GITHUB_STEP_SUMMARY"
       - name: Verify merged manifest privacy invariants
         run: |
           python3 scripts/check_manifest.py

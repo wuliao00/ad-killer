@@ -110,10 +110,13 @@ public final class SafetyChecks {
         Config blank = new Config();
         check(!blank.master && !blank.logging && blank.enabledApps.isEmpty(), "safe initial state");
         blank.enabledApps.add(PKG); blank.whitelist.add(PKG);
+        blank.localRevision = 12345;
         blank.master = true; blank.logging = true; blank.privileged = true;
         blank.rules.add(new Rule("first", PKG, "跳过", PKG + ":id/skip", true));
         String json = blank.toJson().toString();
+        check(!json.contains("localRevision"), "private revision never exported");
         Config roundTrip = Config.fromJson(json);
+        check(roundTrip.localRevision == 0, "rule files cannot recreate private revision");
         check(roundTrip.master && roundTrip.logging, "private config retains local state");
         check(roundTrip.whitelist.contains(PKG) && roundTrip.enabledApps.contains(PKG), "whitelist conflict preserved for deny-first decision");
         check(roundTrip.rules.get(0).viewId.equals(PKG + ":id/skip"), "rule round trip");

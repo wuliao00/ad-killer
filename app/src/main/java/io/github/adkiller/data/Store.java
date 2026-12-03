@@ -30,7 +30,6 @@ public final class Store {
         catch (Exception invalid) { throw new IllegalArgumentException("配置无效", invalid); }
     }
 
-    public long configVersion() { return prefs.getLong("configVersion", 0); }
     public String engineStatus() { return prefs.getString("engineStatus", "尚未启动"); }
     public void engineStatus(String status) { prefs.edit().putString("engineStatus", status).apply(); }
     public void refreshStatus() { prefs.edit().putLong("notificationRefresh", System.nanoTime()).apply(); }

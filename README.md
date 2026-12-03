@@ -85,7 +85,7 @@ Android Studio 打开仓库即可，Windows 使用 `gradlew.bat`。依赖来自 
 - [Actions 构建记录](https://github.com/wuliao00/ad-killer/actions)
 - [Release 页面](https://github.com/wuliao00/ad-killer/releases)
 
-Actions 在 push/PR 时执行单元测试、Lint、APK 构建和源/合并清单隐私检查。`workflow_dispatch` 的 `publish_beta=true` 仅在全部检查通过且 Release tag 精确指向当前 SHA 时上传测试 APK 与 SHA-256。
+Actions 在分支 push 时执行单元测试、Lint、APK 构建和源/合并清单隐私检查。`workflow_dispatch` 的 `publish_beta=true` 仅在全部检查通过且 Release tag 精确指向当前 SHA 时上传测试 APK 与 SHA-256。
 
 **Beta 分发采用 Debug 签名并明确命名为 `test.apk`，不是正式生产签名。** CI 的调试密钥可能随 runner 改变，后续构建可能不能直接覆盖安装；请先导出本地规则，必要时卸载重装。仓库和 Release 不包含签名私钥。正式稳定发行前应建立长期保管的 Release 签名与真机验证流程。
 

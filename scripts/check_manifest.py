@@ -10,6 +10,8 @@ root = ET.parse(path).getroot()
 permissions = {p.get(ANDROID + "name") for p in root.findall("uses-permission")}
 forbidden = {
     "android.permission.INTERNET",
+    "android.permission.WAKE_LOCK",
+    "android.permission.RECEIVE_BOOT_COMPLETED",
     "android.permission.QUERY_ALL_PACKAGES",
     "android.permission.SYSTEM_ALERT_WINDOW",
     "android.permission.PACKAGE_USAGE_STATS",
@@ -30,6 +32,12 @@ assert services[0].get(ANDROID + "permission") == "android.permission.BIND_ACCES
 for service in app.findall("service"):
     if service.get(ANDROID + "exported") == "true":
         assert service.get(ANDROID + "permission"), "Exported services must require a system permission"
+hosts = [s for s in app.findall("service") if s.get(ANDROID + "name", "").endswith("EngineHostService")]
+assert len(hosts) == 1 and hosts[0].get(ANDROID + "exported") == "false"
+assert hosts[0].get(ANDROID + "foregroundServiceType") == "specialUse"
+assert "android.permission.FOREGROUND_SERVICE_SPECIAL_USE" in permissions
+receivers = app.findall("receiver")
+assert all(r.get(ANDROID + "exported") == "false" for r in receivers), "No public control receiver"
 xml = ET.parse("app/src/main/res/xml/accessibility_service.xml").getroot()
 assert xml.get(ANDROID + "canPerformGestures") == "false", "Coordinate gestures must remain disabled"
 assert "flagRequestTouchExplorationMode" not in xml.get(ANDROID + "accessibilityFlags", "")

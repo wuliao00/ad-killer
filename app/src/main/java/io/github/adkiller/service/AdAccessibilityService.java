@@ -38,9 +38,9 @@ public final class AdAccessibilityService extends AccessibilityService {
     @Override protected void onServiceConnected() {
         store = new Store(this);
         config = store.load();
-       
+
         alive = true;
-        thread.start();
+        if (!thread.isAlive()) thread.start();
         handler = new Handler(thread.getLooper());
         engine = new NodeEngine(handler, new NodeEngine.Environment() {
             public Config config() { return alive ? config : disabled; }
