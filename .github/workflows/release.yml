@@ -46,7 +46,6 @@ jobs:
       contents: write
     env:
       VERSION: ${{ inputs.version }}
-      ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/formal-release.jks
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
@@ -66,6 +65,8 @@ jobs:
           for name in KEYSTORE_B64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD CERT_SHA256; do
             test -n "${!name}" || { echo "Missing required signing secret: $name"; exit 1; }
           done
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/formal-release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$ANDROID_KEYSTORE_PATH" >> "$GITHUB_ENV"
           umask 077
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
           test -s "$ANDROID_KEYSTORE_PATH"
@@ -104,4 +105,4 @@ jobs:
             --title "净启 v$VERSION" --notes-file "docs/releases/$VERSION.md" --fail-on-no-commits
       - name: Destroy runner signing material
         if: always()
-        run: rm -f "$ANDROID_KEYSTORE_PATH" "$RUNNER_TEMP/expected-cert"
+        run: rm -f "$RUNNER_TEMP/formal-release.jks" "$RUNNER_TEMP/expected-cert"

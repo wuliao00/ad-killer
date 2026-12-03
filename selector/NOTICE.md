@@ -16,3 +16,8 @@ subscription scheduler supports every GKD rule or action.
 
 RE2/J: https://github.com/google/re2j — BSD-3-Clause; see `../licenses/RE2J-LICENSE.txt`.
 Kotlin runtime: Apache-2.0; see `../licenses/Kotlin-Apache-2.0.txt`.
+
+The pinned `commonTest` suite is also retained. Its `TestNode` drops test-only kotlinx
+serialization annotations/adapters; `SelectorTestFixture` expresses the same JSON5 tree as Kotlin
+constructors. Other upstream test bodies are unchanged. No upstream passing result is presumed:
+this project's RE2/J platform hook must pass the retained suite in hosted CI.
