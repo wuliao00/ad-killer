@@ -139,7 +139,7 @@ public final class EngineHostService extends Service {
             binding = true;
             store.engineStatus("正在连接 Shizuku…");
             args = new Shizuku.UserServiceArgs(new ComponentName(this, PrivilegedEngineService.class))
-                    .daemon(false).processNameSuffix("privileged").version(4);
+                    .daemon(false).processNameSuffix("privileged").version(5);
             main.postDelayed(timeout, 15_000);
             try { Shizuku.bindUserService(args, connection); }
             catch (RuntimeException unavailable) { fail("无法绑定 Shizuku 特权进程 · 已暂停"); }

@@ -8,6 +8,7 @@ public final class CoreSafetyTest {
     @Test public void packageScopedLiteralRules() { SafetyChecks.literalRules(); }
     @Test public void smallUpperRightOnly() { SafetyChecks.geometry(); }
     @Test public void oneAttemptPerForegroundWindow() { SafetyChecks.sessions(); }
+    @Test public void json5CompilerAndOutcomeEvidence() throws Exception { SafetyChecks.json5SelectorsAndOutcomes(); }
     @Test public void ruleFormatAdapters() throws Exception { SafetyChecks.externalImports(); }
     @Test public void contextualPauseSafety() throws Exception { SafetyChecks.pauseScenes(); }
     @Test public void eventDrivenScanBudget() { SafetyChecks.scanBudgets(); }

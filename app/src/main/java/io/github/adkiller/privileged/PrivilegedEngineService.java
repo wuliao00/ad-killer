@@ -101,6 +101,12 @@ public final class PrivilegedEngineService extends IPrivilegedEngine.Stub {
                     catch (RemoteException dead) { active = false; handler.post(PrivilegedEngineService.this::close); return false; }
                 }
                 public void contentEvents(boolean enabled) { setEvents(enabled); }
+                public long versionCode(String pkg) {
+                    try {
+                        android.content.pm.PackageInfo info = context.getPackageManager().getPackageInfo(pkg, 0);
+                        return android.os.Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
+                    } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException missing) { return -1; }
+                }
                 public boolean back() { return automation != null && automation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK); }
             });
             active = true;

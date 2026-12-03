@@ -26,7 +26,11 @@ public final class Store {
     }
 
     public void save(Config config) {
-        try { prefs.edit().putString("config", config.toJson().toString()).putLong("configVersion", System.nanoTime()).apply(); }
+        try {
+            String json=config.toJson().toString();
+            if(json.length()>512*1024)throw new IllegalArgumentException("配置超过 512 KiB，未保存");
+            prefs.edit().putString("config", json).putLong("configVersion", System.nanoTime()).apply();
+        }
         catch (Exception invalid) { throw new IllegalArgumentException("配置无效", invalid); }
     }
 
@@ -65,7 +69,7 @@ public final class Store {
             for (int i = 0; i < data.length(); i++) {
                 JSONObject e = data.getJSONObject(i);
                 lines.add(format.format(new Date(e.getLong("time"))) + "  ·  "
-                        + (e.getBoolean("success") ? "已发送跳过操作" : "未执行成功") + "\n" + e.getString("package"));
+                        + (e.getBoolean("success") ? "目标消失已确认" : "目标消失未确认") + "\n" + e.getString("package"));
             }
         } catch (Exception ignored) { /* Empty history if invalid. */ }
         return lines;

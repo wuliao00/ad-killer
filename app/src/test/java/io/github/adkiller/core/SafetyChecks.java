@@ -192,10 +192,16 @@ public final class SafetyChecks {
         RuleImport.Report good=RuleImport.parse(simple, java.util.Collections.emptyList());
         check(good.rules.size()==1 && !good.rules.get(0).enabled && good.rules.get(0).textOnly,"GKD exact text imported disabled without losing field");
         check(Policy.matchingNodeRule("com.example.video",null,"跳过广告","",false,java.util.Arrays.asList(new Rule("g","com.example.video","跳过广告","",true,true)))==null,"GKD text is not widened to content-description");
-        check(RuleImport.parse(simple.replace("\"key\":1", "\"activityIds\":[\"A\"],\"key\":1"),java.util.Collections.emptyList()).rules.isEmpty(),"do not strip activity constraint");
-        check(RuleImport.parse(simple.replace("[text='跳过广告']","[text*='跳过']"),java.util.Collections.emptyList()).rules.isEmpty(),"no substring selector downgrade");
+        NodeSelector.Node node = new NodeSelector.Node(); node.text="跳过广告"; node.name="android.widget.TextView"; node.visible=true;node.clickable=true;
+        Rule constrained=RuleImport.parse(simple.replace("\"key\":1", "\"activityIds\":[\"A\"],\"key\":1"),java.util.Collections.emptyList()).rules.get(0);
+        check(constrained.gkd.matches(node,"com.example.video","A",1,100),"preserve imported activity condition");
+        check(!constrained.gkd.matches(node,"com.example.video","B",1,100),"activity mismatch never widened");
+        Rule contains=RuleImport.parse(simple.replace("[text='跳过广告']","[text*='跳过']"),java.util.Collections.emptyList()).rules.get(0);
+        check(contains.gkd.matches(node,"com.example.video",null,-1,100),"supported substring operator preserved in compiled selector");
         check(RuleImport.parse(simple.replace("[text='跳过广告']","[text='领取奖励']"),java.util.Collections.emptyList()).rules.isEmpty(),"never import reward click");
-        check(RuleImport.parse(simple.replace("\"groups\":", "\"versionCodes\":[123],\"groups\":"),java.util.Collections.emptyList()).rules.isEmpty(),"do not strip app constraints");
+        Rule versioned=RuleImport.parse(simple.replace("\"groups\":", "\"versionCodes\":[123],\"groups\":"),java.util.Collections.emptyList()).rules.get(0);
+        check(versioned.gkd.matches(node,"com.example.video",null,123,100),"known package version matches");
+        check(!versioned.gkd.matches(node,"com.example.video",null,124,100)&&!versioned.gkd.matches(node,"com.example.video",null,-1,100),"mismatched or unknown version fails closed");
         String pkg="com.example.video";
         org.json.JSONObject words=new org.json.JSONObject().put("keywords_append",new org.json.JSONArray().put("=跳过广告").put("跳过").put("=领取奖励"));
         String ltt=new org.json.JSONArray().put(new org.json.JSONObject().put(Integer.toString(pkg.hashCode()),words.toString())).toString();
@@ -212,8 +218,44 @@ public final class SafetyChecks {
         check(!VideoPolicy.label("关闭") && !VideoPolicy.label("跳过") && !VideoPolicy.label("点击领取奖励") && !VideoPolicy.label("立即下载"),"video rules reject generic close/reward/download");
     }
 
+    public static void json5SelectorsAndOutcomes() throws Exception {
+        org.json.JSONObject parsed=(org.json.JSONObject)Json5.parse("\ufeff/* comment */ { id:667, text:'https://example.test/a//b', nested:[true,null,0x10,], escaped:'\\x41', }");
+        check(parsed.getInt("id")==667 && parsed.getString("text").contains("//b") && parsed.getString("escaped").equals("A"),"JSON5 comments, quotes, URLs and escapes");
+        rejects(()->Json5.parse("{a:1,a:2}"),"duplicate JSON5 keys rejected");
+        rejects(()->Json5.parse("{a:NaN}"),"nonfinite JSON5 rejected");
+        rejects(()->Json5.parse("{a:1} garbage"),"trailing payload rejected");
+        rejects(()->Json5.parse("{a:1/*}"),"unclosed comments rejected");
+        rejects(()->Json5.parse("[1,,2]"),"sparse arrays rejected");
+        rejects(()->Json5.parse(String.join("",Collections.nCopies(50,"["))+"0"+String.join("",Collections.nCopies(50,"]"))),"JSON5 depth limit");
+        NodeSelector.Node n=new NodeSelector.Node();n.text="跳过广告";n.id="com.test.app:id/skip";n.name="android.widget.TextView";n.clickable=true;n.visible=true;n.width=100;n.height=40;
+        check(new NodeSelector("TextView[(text='跳过广告'||desc='Skip ad')&&clickable=true][width<200][vid='skip']").matches(n),"boolean precedence, class, field, geometry predicates");
+        check(!new NodeSelector("[text='other'||desc='other'][clickable=true]").matches(n),"OR does not discard predicates");
+        check(!new NodeSelector("[width<40||height>90]").matches(n),"numeric OR semantics");
+        rejects(()->new NodeSelector("[text='跳过'] < FrameLayout"),"no relationship downgrade");
+        rejects(()->new NodeSelector("[text~='.*']"),"unbounded regex rejected");
+        rejects(()->new NodeSelector("[parent.childCount=1]"),"no unsupported function/property downgrade");
+        OutcomeGate result=new OutcomeGate();
+        check(!result.observe(true,false),"one absence insufficient");
+        check(!result.observe(false,false),"invalid window clears evidence");
+        check(!result.observe(true,false)&&!result.observe(true,true),"present target resets evidence");
+        check(!result.observe(true,false)&&result.observe(true,false),"two consecutive valid absences confirm");
+        Config c=new Config();
+        c.rules.add(new Rule("structured","com.test.app","GKD 条件","",false,true,new GkdSpec(new org.json.JSONObject().put("selector","[text='跳过广告']").put("windowMs",500).put("contexts",new org.json.JSONArray()))));
+        Config round=Config.fromJson(c.toJson().toString());check(round.rules.get(0).gkd!=null && round.rules.get(0).gkd.windowMs==500,"structured predicates survive native backup");
+        check(!round.rules.get(0).gkd.matches(n,"com.test.app",null,-1,501),"imported short match time enforced");
+    }
+
     public static void main(String[] args) throws Exception {
-        labels(); packageScope(); literalRules(); geometry(); sessions(); configuration(); scanBudgets(); pauseScenes(); externalImports();
+        labels(); packageScope(); literalRules(); geometry(); sessions(); configuration(); scanBudgets(); pauseScenes(); externalImports(); json5SelectorsAndOutcomes();
+        String fixture = System.getenv("GKD_FIXTURE_JSON5");
+        if(fixture!=null) {
+            String source=java.nio.file.Files.readString(java.nio.file.Paths.get(fixture));
+            RuleImport.Report report=RuleImport.parse(source,Collections.emptyList());
+            check(report.apps==1019 && report.considered==4038 && report.sourceVersion==652,"pinned 667 v652 full-size metadata");
+            check(report.rules.size()>0 && report.skipped>0,"real subscription has both supported conditions and explicit rejections");
+            java.nio.file.Files.writeString(java.nio.file.Paths.get("gkd-compatibility-report.json"),report.summary().toString(2));
+            System.out.println("GKD_COMPATIBILITY: "+report.summary().toString());
+        }
         System.out.println("PASS: " + assertions + " safety assertions");
     }
 }

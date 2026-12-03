@@ -118,7 +118,13 @@ public final class AdAccessibilityService extends AccessibilityService {
                         && !latest.privileged && store.consented() && io.github.adkiller.core.Policy.allowedPackage(
                                 pkg, getPackageName(), latest.enabledApps, latest.whitelist);
             }
-            public boolean back() { return performGlobalAction(GLOBAL_ACTION_BACK); }
+            public long versionCode(String pkg) {
+                    try {
+                        android.content.pm.PackageInfo info = getPackageManager().getPackageInfo(pkg, 0);
+                        return android.os.Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
+                    } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException missing) { return -1; }
+                }
+                public boolean back() { return performGlobalAction(GLOBAL_ACTION_BACK); }
             public void contentEvents(boolean enabled) {
                 android.accessibilityservice.AccessibilityServiceInfo info = getServiceInfo();
                 if (info == null) return;

@@ -8,8 +8,8 @@ android {
         minSdk = 26
         targetSdk = 35
         testInstrumentationRunner = "io.github.adkiller.UiSmokeInstrumentation"
-        versionCode = 4
-        versionName = "0.4.0-beta.1"
+        versionCode = 5
+        versionName = "0.5.0-beta.1"
     }
     buildFeatures { aidl = true }
     buildTypes {

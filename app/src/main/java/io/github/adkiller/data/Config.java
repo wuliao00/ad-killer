@@ -31,7 +31,7 @@ public final class Config {
         json.put("whitelist", new JSONArray(whitelist.stream().sorted().toArray()));
         JSONArray list = new JSONArray();
         for (Rule r : rules) list.put(new JSONObject().put("id", r.id).put("package", r.packageName)
-                .put("label", r.label).put("viewId", r.viewId).put("enabled", r.enabled).put("textOnly", r.textOnly));
+                .put("label", r.label).put("viewId", r.viewId).put("enabled", r.enabled).put("textOnly", r.textOnly).put("gkd", r.gkd == null ? JSONObject.NULL : r.gkd.json()));
         return json.put("rules", list);
     }
 
@@ -55,7 +55,7 @@ public final class Config {
         for (int i = 0; i < rules.length(); i++) {
             JSONObject item = rules.getJSONObject(i);
             Rule r = new Rule(string(item, "id"), string(item, "package"), string(item, "label"),
-                    string(item, "viewId"), bool(item, "enabled"), item.has("textOnly") && bool(item, "textOnly"));
+                    string(item, "viewId"), bool(item, "enabled"), item.has("textOnly") && bool(item, "textOnly"), item.isNull("gkd") ? null : new io.github.adkiller.core.GkdSpec(item.getJSONObject("gkd")));
             if (!ids.add(r.id)) throw new IllegalArgumentException("规则 ID 重复");
             result.rules.add(r);
         }
@@ -88,7 +88,7 @@ public final class Config {
 
     // Android's JSON parser has no configurable nesting limit. Reject excessive nesting first.
     public static void validateEnvelope(String input) {
-        if (input == null || input.length() > 256 * 1024) throw new IllegalArgumentException("配置文件过大");
+        if (input == null || input.length() > 512 * 1024) throw new IllegalArgumentException("配置文件过大");
         int depth = 0;
         boolean quoted = false, escaped = false;
         for (int i = 0; i < input.length(); i++) {

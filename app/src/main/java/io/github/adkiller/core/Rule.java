@@ -12,11 +12,16 @@ public final class Rule {
     public final String viewId;
     public final boolean enabled;
     public final boolean textOnly;
+    public final GkdSpec gkd;
 
     public Rule(String id, String packageName, String label, String viewId, boolean enabled) {
         this(id, packageName, label, viewId, enabled, false);
     }
     public Rule(String id, String packageName, String label, String viewId, boolean enabled, boolean textOnly) {
+        this(id, packageName, label, viewId, enabled, textOnly, null);
+    }
+    public Rule(String id, String packageName, String label, String viewId, boolean enabled, boolean textOnly, GkdSpec gkd) {
+        this.gkd = gkd;
         this.textOnly = textOnly;
         if (id == null || id.trim().isEmpty() || id.length() > 80) throw new IllegalArgumentException("规则 ID 无效");
         if (!validPackage(packageName)) throw new IllegalArgumentException("请输入完整应用包名");
@@ -39,7 +44,7 @@ public final class Rule {
     }
 
     public boolean matches(String pkg, String text, String resourceId) {
-        return enabled && text != null && packageName.equals(pkg) && label.equals(text.trim())
+        return gkd == null && enabled && text != null && packageName.equals(pkg) && label.equals(text.trim())
                 && (viewId.isEmpty() || Objects.equals(viewId, resourceId));
     }
 }

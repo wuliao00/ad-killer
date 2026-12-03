@@ -227,7 +227,7 @@ public final class MainActivity extends Activity {
         hero.addView(text(config.privileged ? "Shizuku 特权引擎 · " + store.engineStatus() : "无障碍引擎 · " + (authorized ? "已授权" : "尚未授权"), 13, GREEN, false));
         content.addView(hero);
         LinearLayout stats = row(); stats.setGravity(Gravity.TOP); stats.setBaselineAligned(false);
-        stats.addView(stat(String.valueOf(store.today()), "今日操作"), weighted(0, 1));
+        stats.addView(stat(String.valueOf(store.today()), "今日确认"), weighted(0, 1));
         LinearLayout.LayoutParams gap = weighted(0, 1); gap.leftMargin = dp(8);
         stats.addView(stat(String.valueOf(effectiveCount(config)), "生效应用"), gap);
         LinearLayout.LayoutParams gap2 = weighted(0, 1); gap2.leftMargin = dp(8);
@@ -454,10 +454,10 @@ public final class MainActivity extends Activity {
         }
         for (Rule rule : c.rules) {
             LinearLayout item = card();
-            toggleRow(item, rule.label, rule.packageName + (rule.textOnly ? " · 仅文字 text" : " · 文字/空文字时描述"), rule.enabled, checked -> {
+            toggleRow(item, rule.label, rule.packageName + (rule.gkd != null ? " · GKD 条件（需明确跳过文字）" : rule.textOnly ? " · 仅文字 text" : " · 文字/空文字时描述"), rule.enabled, checked -> {
                 Config latest = store.load();
                 for (int i = 0; i < latest.rules.size(); i++) if (latest.rules.get(i).id.equals(rule.id)) {
-                    latest.rules.set(i, new Rule(rule.id, rule.packageName, rule.label, rule.viewId, checked, rule.textOnly)); break;
+                    latest.rules.set(i, new Rule(rule.id, rule.packageName, rule.label, rule.viewId, checked, rule.textOnly, rule.gkd)); break;
                 }
                 store.save(latest);
             });
@@ -476,6 +476,13 @@ public final class MainActivity extends Activity {
     }
 
     private void ruleEditor(Rule original) {
+        if (original != null && original.gkd != null) {
+            new AlertDialog.Builder(this).setTitle("导入的 GKD 条件（只读）")
+                    .setMessage(original.packageName + "\n" + original.gkd.expression() + "\n\n上下文、时间和选择器作为整体保存，不可用文字编辑器删掉条件。可在列表启停；如需修改，请编辑源文件后重新导入。")
+                    .setNegativeButton("关闭",null).setPositiveButton("删除此条",(d,w)->new AlertDialog.Builder(this).setTitle("删除规则？")
+                        .setNegativeButton("取消",null).setPositiveButton("删除",(a,b)->{Config c=store.load();c.rules.removeIf(r->r.id.equals(original.id));store.save(c);render();}).show()).show();
+            return;
+        }
         LinearLayout form = column(); form.setPadding(dp(24), dp(10), dp(24), dp(8));
         EditText pkg = input("应用包名，例如 com.example.reader", original == null ? "" : original.packageName);
         EditText label = input("精确按钮文字，例如 跳过广告", original == null ? "" : original.label);
@@ -537,6 +544,8 @@ public final class MainActivity extends Activity {
         content.addView(privacy);
         section("安全与说明", "透明，可撤回");
         LinearLayout about = card();
+        action(about, "i", "参考项目与订阅", "轻跳 / 净屏 / AdSkipper / GKD 667 · 来源与兼容边界", "查看", this::researchDialog);
+        divider(about);
         action(about, "✓", "防误触说明", "宁可不点击，也不猜测", "阅读", this::safetyDialog);
         divider(about);
         action(about, "i", "隐私与能力边界", "无联网权限 · 无 VPN · 无远程规则", "阅读", this::privacyDialog);
@@ -545,7 +554,7 @@ public final class MainActivity extends Activity {
         divider(about);
         action(about, "×", "停用并重置", "暂停操作，清除规则、记录与授权同意", "重置", this::resetDialog);
         content.addView(about);
-        footnote("净启 0.4.0-beta.1 · 原生 Android / 本地优先\n未复制李跳跳或 GKD 的代码与规则，不是其官方或衍生发行版。");
+        footnote("净启 0.5.0-beta.1 · 原生 Android / 本地优先\n未复制李跳跳或 GKD 的代码与规则，不是其官方或衍生发行版。");
     }
 
     private String shizukuStatus() {
@@ -592,8 +601,17 @@ public final class MainActivity extends Activity {
 
     private void privacyDialog() {
         new AlertDialog.Builder(this).setTitle("隐私与能力边界")
-                .setMessage("• 未声明 INTERNET 或 VPN 权限，没有分析、广告 SDK，无账户。\n• 当前界面文字与控件 ID 仅在内存中用于匹配，不写日志或文件。密码与输入控件不参与遍历。\n• 配置和计数保存在应用私有目录，禁用系统备份与设备迁移。\n• 可选操作历史只存包名、时间与请求结果，最多 100 条；默认不记录。可选窗口日志仅存包名、事件类型与时间。显式单次结构快照仅存窗口尺寸、节点数与包名，不含文字或图片。\n• 导出 JSON 包含你的应用选择和规则，不含历史；目标位置由你选择。第三方文件提供器可能上传到云盘，请自行选择可信位置。\n• 规则导入：净启备份或 GKD/李跳跳 JSON 保守子集，最多 256 KiB / 500 条，不执行代码。备份导入替换并关闭所有授权场景；外部规则只追加禁用项并暂停，不扩大应用范围。\n• 无障碍不能去除所有广告，不能解锁会员、修改应用、拦截网络请求或移除视频/信息流内嵌广告。\n• Shizuku 特权模式在授权进程通过 UI Automation 操作真实控件；不执行 shell、坐标点击或系统设置修改。前台服务会显示常驻通知，不持有唤醒锁。\n• 可通过系统设置撤销无障碍权限；卸载将删除应用私有数据，不会删除你自己导出的文件。")
+                .setMessage("• 未声明 INTERNET 或 VPN 权限，没有分析、广告 SDK，无账户。\n• 当前界面文字与控件 ID 仅在内存中用于匹配，不写日志或文件。密码与输入控件不参与遍历。\n• 配置和计数保存在应用私有目录，禁用系统备份与设备迁移。\n• 可选操作历史只存包名、时间与请求结果，最多 100 条；默认不记录。可选窗口日志仅存包名、事件类型与时间。显式单次结构快照仅存窗口尺寸、节点数与包名，不含文字或图片。\n• 导出 JSON 包含你的应用选择和规则，不含历史；目标位置由你选择。第三方文件提供器可能上传到云盘，请自行选择可信位置。\n• 规则导入：净启备份或 GKD/李跳跳 JSON 保守子集，最多 4 MiB（净启备份最多 512 KiB） / 500 条，不执行代码。备份导入替换并关闭所有授权场景；外部规则只追加禁用项并暂停，不扩大应用范围。\n• 无障碍不能去除所有广告，不能解锁会员、修改应用、拦截网络请求或移除视频/信息流内嵌广告。\n• Shizuku 特权模式在授权进程通过 UI Automation 操作真实控件；不执行 shell、坐标点击或系统设置修改。前台服务会显示常驻通知，不持有唤醒锁。\n• 可通过系统设置撤销无障碍权限；卸载将删除应用私有数据，不会删除你自己导出的文件。")
                 .setPositiveButton("了解", null).show();
+    }
+
+    private void researchDialog() {
+        new AlertDialog.Builder(this).setTitle("参考来源（浏览器打开）")
+            .setItems(new String[]{"GKD 667 JSON5 · 下载后本地导入", "轻跳 Releases · 实现无明确许可，不复制", "净屏源码 · MIT，功能与安全边界对照", "Ad Skipper · alfeugds（YouTube / MIT）", "ADSkipper · donething（开屏 / 未明确许可）", "能力边界与本项目说明"},(d,w)->{
+                if(w==5){message("能力与证据边界","这些是用户给定或名称匹配的参考来源，不是对其有效性背书。AdSkipper 存在同名项目，未确认你具体指哪款。没有运行第三方 APK，也未实机复现其效果。\n\nGKD JSON5 可本地解析，不代表完整 DSL 可执行；导入报告逐类统计跳过原因。没有静默下载订阅或复制未知许可代码/规则。\n\n点击后只在同一目标应用窗口中最多读取三次，连续两次控件消失才计数；这仍不能证明广告 SDK 已关闭或奖励已发放。\n\n网络调试、Cookie 上传、触摸轨迹、完整多语言和完整 GKD DSL 仍未实现，不宣称“全部完成”。");return;}
+                String[] urls={"https://gkd-subscription-667.pages.dev/gkd.json5","https://github.com/songxialixue/qingtiao/releases","https://github.com/jeagsdg/android-ad-cleaner-mobile","https://github.com/alfeugds/adskipper","https://github.com/donething/ADSkipper"};
+                openSetting(new Intent(Intent.ACTION_VIEW,Uri.parse(urls[w])));
+            }).setNegativeButton("关闭",null).show();
     }
 
     private void historyDialog() {
@@ -614,7 +632,7 @@ public final class MainActivity extends Activity {
 
     private void transferDialog() {
         new AlertDialog.Builder(this).setTitle("本地规则备份")
-                .setItems(new String[]{"一键选择规则文件 · 净启 / GKD / 李跳跳 JSON", "导出净启 JSON · 包含应用选择和白名单"}, (d, which) -> {
+                .setItems(new String[]{"一键选择规则文件 · 净启 / GKD JSON5 / 李跳跳", "导出净启 JSON · 包含应用选择和白名单"}, (d, which) -> {
                     try {
                         if (which == 0) startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
                                 .addCategory(Intent.CATEGORY_OPENABLE), IMPORT);
@@ -651,7 +669,7 @@ public final class MainActivity extends Activity {
                     byte[] buffer = new byte[4096]; int count;
                     while ((count = in.read(buffer)) != -1) {
                         if (Thread.currentThread().isInterrupted()) return;
-                        if (bytes.size() + count > 256 * 1024) throw new IllegalArgumentException("文件超过 256 KiB 限制");
+                        if (bytes.size() + count > io.github.adkiller.core.Json5.MAX_BYTES) throw new IllegalArgumentException("文件超过 4 MiB（净启备份最多 512 KiB） 限制");
                         bytes.write(buffer, 0, count);
                     }
                     RuleImport.Report imported = RuleImport.parse(new String(bytes.toByteArray(), StandardCharsets.UTF_8), installed);
@@ -762,23 +780,30 @@ public final class MainActivity extends Activity {
                 }).show();
     }
     private void confirmExternalImport(RuleImport.Report report) {
-        String detail=report.format+"\n可转换："+report.rules.size()+" 条（全部禁用）\n跳过："+report.skipped+" 项\n\n"+String.join("\n",report.issues)
-                +"\n\n仅追加规则，不改白名单/已选应用。总开关将暂停，需逐条检查启用。当前仅支持 JSON，不完整支持 JSON5、GKD DSL、坐标、组合/活动/版本/时序条件。";
+        String summary;
+        try { summary=report.summary().toString(2); local().edit().putString("lastImportReport",summary).apply(); }
+        catch (org.json.JSONException invalid) { toast("无法生成兼容性报告，未导入"); return; }
+        String detail=summary+"\n\n"+String.join("\n",report.issues)
+                +"\n\n仅追加禁用规则并暂停，不改应用选择/白名单。不完整支持 GKD DSL；全局/关系/函数/正则/动作链等未实现条件整条跳过。已支持单节点条件、精确活动/版本上下文和较短开屏时间；运行时额外要求明确跳过文字、右上小控件。解析成功不等于全规则可执行。";
         LinearLayout body=column();body.addView(text(detail,14,INK,false));
         new AlertDialog.Builder(this).setTitle("规则兼容性报告").setView(dialogBody(body)).setNegativeButton("取消",null)
                 .setPositiveButton("追加并暂停",(d,w)->{
                     Config latest=store.load();
                     if(latest.rules.size()+report.rules.size()>500){toast("合计超过 500 条，未改变配置");return;}
                     if(report.rules.isEmpty()){toast("没有兼容规则，未改变配置");return;}
-                    for(Rule rule:report.rules) latest.rules.add(new Rule(UUID.randomUUID().toString(),rule.packageName,rule.label,rule.viewId,false,rule.textOnly));
-                    latest.master=false;store.save(latest);render();toast("已追加禁用规则并暂停；请检查后逐条启用");
+                    for(Rule rule:report.rules) latest.rules.add(new Rule(UUID.randomUUID().toString(),rule.packageName,rule.label,rule.viewId,false,rule.textOnly,rule.gkd));
+                    latest.master=false;
+                    try { store.save(latest); render(); toast("已追加禁用规则并暂停；请检查后逐条启用"); }
+                    catch(IllegalArgumentException tooLarge) { toast("追加后配置超过 512 KiB 或无效，原配置未改变"); }
                 }).show();
     }
     private void toolsDialog() {
         LinearLayout body=column();
+        action(body,"≡","最近导入兼容性报告","只保存来源元数据、数量和跳过原因，不保存整份订阅","查看",()->message("导入报告",local().getString("lastImportReport","尚无报告")));
+        divider(body);
         action(body,"i","诊断","只显示本机权限与计数，不上传","查看",()->{
             Config c=store.load();
-            message("本地诊断","净启 0.4.0-beta.1\nAndroid API "+Build.VERSION.SDK_INT+"\n无障碍："+accessibilityEnabled()+"\nShizuku："+shizukuStatus()+"\n总开关："+c.master+"\n特权引擎："+c.privileged+"\n已选应用："+c.enabledApps.size()+" / 白名单："+c.whitelist.size()+"\n规则："+c.rules.size()+" / 视频应用："+c.videoApps.size()+"\n通知允许："+getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()+"\n\n没有真机耗电测量，不推断保活成功。");
+            message("本地诊断","净启 0.5.0-beta.1\nAndroid API "+Build.VERSION.SDK_INT+"\n无障碍："+accessibilityEnabled()+"\nShizuku："+shizukuStatus()+"\n总开关："+c.master+"\n特权引擎："+c.privileged+"\n已选应用："+c.enabledApps.size()+" / 白名单："+c.whitelist.size()+"\n规则："+c.rules.size()+" / 视频应用："+c.videoApps.size()+"\n通知允许："+getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()+"\n\n没有真机耗电测量，不推断保活成功。");
         });
         divider(body);
         action(body,"≡","采集一次结构快照","仅普通无障碍引擎；15 秒内切到已选应用。无截图、文字或输入内容","采集",()->{
@@ -791,7 +816,7 @@ public final class MainActivity extends Activity {
         toggleRow(body,"窗口切换日志","仅普通引擎、已选应用，总开关开启时记录包名/事件类型/时间，最多 100 条",local().getBoolean("windowLogging",false),v->local().edit().putBoolean("windowLogging",v).apply());
         action(body,"≡","查看窗口日志","没有页面文字或所有内容事件流","查看",()->message("窗口事件日志",local().getString("windowEvents","[]")));
         divider(body);
-        action(body,"×","清除工具数据","删除结构快照与窗口日志，不清除规则","清除",()->{local().edit().remove("structureSnapshot").remove("windowEvents").apply();toast("已清除");});
+        action(body,"×","清除工具数据","删除结构快照与窗口日志，不清除规则","清除",()->{local().edit().remove("structureSnapshot").remove("windowEvents").remove("lastImportReport").apply();toast("已清除");});
         marginAdd(body,text("网络调试服务、Cookie 上传、界面/事件信息悬浮窗、触摸轨迹、多语言与公开外部调用接口尚未实现。本版不增加联网权限或收集 GitHub Cookie，不用占位开关冒充能力。",13,MUTED,false),20);
         new AlertDialog.Builder(this).setTitle("工具").setView(dialogBody(body)).setPositiveButton("完成",null).show();
     }

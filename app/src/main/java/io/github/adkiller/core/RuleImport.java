@@ -10,59 +10,98 @@ public final class RuleImport {
     public static final class Report {
         public final List<Rule> rules = new ArrayList<>();
         public final List<String> issues = new ArrayList<>();
-        public int skipped;
+        public int skipped, considered, apps, totalGroups;
+        public final Map<String,Integer> reasons = new LinkedHashMap<>();
+        public final Map<String,Integer> packageRules = new TreeMap<>();
+        public String sourceName = "";
+        public long sourceVersion;
+        public JSONObject summary() throws JSONException {
+            return new JSONObject().put("format",format).put("sourceName",sourceName).put("sourceVersion",sourceVersion)
+                .put("apps",apps).put("groups",totalGroups).put("considered",considered).put("converted",rules.size())
+                .put("skipped",skipped).put("reasons",new JSONObject(reasons)).put("packages",new JSONObject(packageRules));
+        }
         public String format;
         public Config nativeConfig;
-        void skip(String reason) { skipped++; if (issues.size() < 25) issues.add(reason); }
+        void skip(String reason) { skipped++; reasons.put(reason, reasons.containsKey(reason) ? reasons.get(reason)+1 : 1); if (issues.size() < 25) issues.add(reason); }
     }
     private static final Pattern SELECTOR = Pattern.compile("\\[text=([\"'])([^\"'\\\\\\[\\]]{1,32})\\1\\]");
     private static final Set<String> LABELS = new HashSet<>(Arrays.asList("跳过", "跳过广告", "Skip", "Skip ad", "Skip Ad"));
     private RuleImport() {}
     public static Report parse(String input, Collection<String> installed) throws JSONException {
-        Config.validateEnvelope(input);
+        Object parsed=Json5.parse(input);
         Report r = new Report();
         String data = input.trim();
-        if (data.startsWith("[")) {
+        if (parsed instanceof JSONArray) {
             r.format = "李跳跳 JSON（保守子集）";
-            ltt(new JSONArray(data), installed, r);
+            ltt((JSONArray)parsed, installed, r);
         } else {
-            JSONObject object = new JSONObject(data);
+            if(!(parsed instanceof JSONObject))throw new IllegalArgumentException("需要规则对象或数组");
+            JSONObject object = (JSONObject)parsed;
             if (object.has("enabledApps")) {
-                r.format = "净启备份"; r.nativeConfig = Config.fromImport(data); return r;
+                r.format = "净启备份"; r.nativeConfig = Config.fromImport(object.toString()); return r;
             }
             if (!object.has("apps")) throw new IllegalArgumentException("未知规则格式");
-            r.format = "GKD JSON（保守子集）";
-            JSONArray apps = object.getJSONArray("apps");
-            JSONArray global = object.optJSONArray("globalGroups");
-            if (global != null) for (int i=0;i<global.length();i++) r.skip("全局规则：不转换为全应用点击");
-            for (int i=0;i<apps.length();i++) {
-                JSONObject app = apps.getJSONObject(i);
-                String pkg = app.getString("id");
-                JSONArray groups = app.getJSONArray("groups");
-                for (int j=0;j<groups.length();j++) {
-                    JSONObject group = groups.getJSONObject(j);
-                    JSONArray rules = group.optJSONArray("rules");
-                    if (rules == null) { r.skip("缺少规则数组"); continue; }
-                    boolean safe = keys(app, "id", "name", "groups") && keys(group, "key", "name", "desc", "enable", "rules");
-                    for (int k=0;k<rules.length();k++) {
-                        Object raw = rules.get(k);
-                        JSONObject rule = raw instanceof JSONObject ? (JSONObject)raw : new JSONObject().put("matches", raw);
-                        if (!safe || !keys(rule, "key", "name", "desc", "enable", "matches", "action")
-                                || !"click".equals(rule.optString("action", "click"))) {
-                            r.skip("GKD 含活动/版本/链式/位置/时序或非 click 条件，整条跳过"); continue;
-                        }
-                        Object match = rule.opt("matches");
-                        if (match instanceof JSONArray && ((JSONArray)match).length()==1) match=((JSONArray)match).get(0);
-                        Matcher m = SELECTOR.matcher(match instanceof String ? (String)match : "");
-                        if (!m.matches() || !LABELS.contains(m.group(2))) {
-                            r.skip("GKD 仅接收单个 [text=精确跳过文字]，不降级复杂选择器"); continue;
-                        }
-                        add(r, pkg, m.group(2), true);
+            gkd(object,r);
+        }
+        return r;
+    }
+    private static JSONArray array(Object value) throws JSONException {
+        if(value instanceof JSONArray)return (JSONArray)value;
+        if(value==null||value==JSONObject.NULL)return new JSONArray();
+        return new JSONArray().put(value);
+    }
+    private static boolean layerKeys(JSONObject o, boolean app) {
+        Iterator<String> it=o.keys();
+        Set<String> names=new HashSet<>(Arrays.asList("key","name","desc","enable","fastQuery","quickFind","snapshotUrls","exampleUrls","activityIds","excludeActivityIds","versionCodes","excludeVersionCodes","matchTime","actionMaximum","actionCd","resetMatch","forcedTime","priorityTime","order"));
+        names.add(app?"groups":"rules");if(app)names.add("id");
+        while(it.hasNext())if(!names.contains(it.next()))return false;return true;
+    }
+    private static GkdSpec spec(String selector,JSONObject...layers)throws JSONException {
+        long window=10000;JSONArray contexts=new JSONArray();
+        for(JSONObject layer:layers){
+            JSONObject context=new JSONObject();
+            for(String k:new String[]{"activityIds","excludeActivityIds","versionCodes","excludeVersionCodes"})if(layer.has(k))context.put(k,array(layer.get(k)));
+            contexts.put(context);
+            for(String k:new String[]{"matchTime","actionMaximum","actionCd","forcedTime","priorityTime"})if(layer.has(k)){
+                Object raw=layer.get(k);if(!(raw instanceof Number)||((Number)raw).doubleValue()!=((Number)raw).longValue())throw new IllegalArgumentException("不支持的时序或次数条件");
+                long n=((Number)raw).longValue();if(n<0 || k.equals("actionMaximum")&&n<1 || k.equals("actionCd")&&n>1500)throw new IllegalArgumentException("不支持的时序或次数条件");
+                if(k.equals("matchTime")&&n>0)window=Math.min(window,n);
+            }
+            if(layer.has("resetMatch")&&!"app".equals(layer.optString("resetMatch")))throw new IllegalArgumentException("不支持的重置条件");
+        }
+        return new GkdSpec(new JSONObject().put("selector",selector).put("contexts",contexts).put("windowMs",window));
+    }
+    private static void gkd(JSONObject object,Report r)throws JSONException {
+        r.format="GKD JSON/JSON5（有界单节点条件子集）";
+        r.sourceName=object.optString("name","");if(r.sourceName.length()>120)r.sourceName=r.sourceName.substring(0,120);
+        r.sourceVersion=object.optLong("version",0);
+        JSONArray apps=object.getJSONArray("apps"),global=object.optJSONArray("globalGroups");r.apps=apps.length();
+        if(global!=null)for(int i=0;i<global.length();i++)r.skip("全局组不转换为全应用点击");
+        for(int i=0;i<apps.length();i++){
+            JSONObject app=apps.getJSONObject(i);String pkg=app.getString("id");
+            if(!Rule.validPackage(pkg)){r.skip("无效包名");continue;}
+            JSONArray groups=app.optJSONArray("groups");if(groups==null)continue; // Exclusion-only app entries are valid GKD data.
+            r.totalGroups+=groups.length();
+            for(int j=0;j<groups.length();j++){
+                JSONObject group=groups.getJSONObject(j);JSONArray rules=array(group.opt("rules"));
+                for(int k=0;k<rules.length();k++){
+                    r.considered++;
+                    Object raw=rules.get(k);JSONObject rule=raw instanceof JSONObject?(JSONObject)raw:new JSONObject().put("matches",raw);
+                    if(!layerKeys(app,true)||!layerKeys(group,false)||!keys(rule,"key","name","desc","enable","matches","action","activityIds","excludeActivityIds","versionCodes","excludeVersionCodes","matchTime","actionMaximum","actionCd","resetMatch","forcedTime","priorityTime","order","fastQuery","quickFind","snapshotUrls","exampleUrls")){
+                        r.skip("含未实现的条件/关联/版本名称/位置或动作链，整条跳过");continue;
                     }
+                    if(!"click".equals(rule.optString("action","click"))){r.skip("非控件 click 动作不执行");continue;}
+                    JSONArray matches=array(rule.opt("matches"));
+                    if(matches.length()!=1 || !(matches.get(0) instanceof String)){r.skip("多节点 matches / anyMatches / 缺失选择器不降级");continue;}
+                    try{
+                        GkdSpec compiled=spec(matches.getString(0),app,group,rule);
+                        if(r.rules.size()>=500){r.skip("达到 500 条容量，未静默截断");continue;}
+                        r.rules.add(new Rule("import-"+r.rules.size(),pkg,"GKD 条件","",false,true,compiled));
+                        r.packageRules.put(pkg,r.packageRules.containsKey(pkg)?r.packageRules.get(pkg)+1:1);
+                    }catch(IllegalArgumentException bad){r.skip("选择器或上下文超出已实现安全子集");}
                 }
             }
         }
-        return r;
     }
     private static boolean keys(JSONObject o, String... allowed) {
         Set<String> set = new HashSet<>(Arrays.asList(allowed));

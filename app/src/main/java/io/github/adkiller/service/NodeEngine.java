@@ -6,6 +6,9 @@ import android.os.SystemClock;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import io.github.adkiller.core.Policy;
+import io.github.adkiller.core.NodeSelector;
+import io.github.adkiller.core.OutcomeGate;
+import io.github.adkiller.core.Rule;
 import io.github.adkiller.core.PausePolicy;
 import io.github.adkiller.core.PauseGate;
 import io.github.adkiller.core.VideoPolicy;
@@ -26,6 +29,7 @@ public final class NodeEngine {
         boolean mayClick(String pkg, Config candidate);
         void contentEvents(boolean enabled);
         default boolean back() { return false; }
+        default long versionCode(String pkg) { return -1; }
     }
     private final Environment environment;
     private final Handler handler;
@@ -35,10 +39,17 @@ public final class NodeEngine {
     private final PauseGate videoGate = new PauseGate();
     private String foreground, pendingPackage, currentActivity;
     private boolean startupOpen;
-    private long lastScan;
+    private long lastScan, foregroundSince;
+    private long appVersion = -1;
     private long lastAction = -3000;
     private boolean scheduled;
     private final Runnable scanTask = () -> scan(pendingPackage);
+    private AccessibilityNodeInfo verifying;
+    private String verifyingPackage;
+    private long verifyingRevision;
+    private int verificationReads;
+    private OutcomeGate outcome;
+    private final Runnable verifyTask = this::verifyOutcome;
     private final Runnable expireTask = this::stopContentEvents;
 
     public NodeEngine(Handler handler, Environment environment) {
@@ -47,6 +58,7 @@ public final class NodeEngine {
     }
 
     public void reset() {
+        cancelVerification();
         handler.removeCallbacks(scanTask);
         handler.removeCallbacks(expireTask);
         scheduled = false;
@@ -60,7 +72,7 @@ public final class NodeEngine {
     /** Explicit user request only. One BACK, no reward claim, no loop or app relaunch. */
     public boolean manualBack() {
         Config c = environment.config();
-        if (!c.manualExit || !c.master || !environment.consented() || locked()) return false;
+        if (verifying != null || !c.manualExit || !c.master || !environment.consented() || locked()) return false;
         AccessibilityNodeInfo root = environment.root();
         if (root == null) return false;
         try {
@@ -106,8 +118,10 @@ public final class NodeEngine {
                 finally { root.recycle(); }
             }
             if (!pkg.equals(foreground)) {
+                cancelVerification();
                 handler.removeCallbacks(scanTask); handler.removeCallbacks(expireTask); scheduled = false;
                 foreground = pkg; currentActivity = activity; startupOpen = allowed;
+                foregroundSince = now; appVersion = allowed ? environment.versionCode(pkg) : -1;
                 gate.foreground(pkg, now); budget.reset(); pauseGate.leave(); videoGate.leave();
                 if (allowed) handler.postDelayed(expireTask, SessionGate.WINDOW_MS);
             } else currentActivity = activity;
@@ -131,6 +145,7 @@ public final class NodeEngine {
 
     private void scan(String pkg) {
         scheduled = false;
+        if (verifying != null) return;
         lastScan = SystemClock.elapsedRealtime();
         if (pkg == null) return;
         Config config = environment.config();
@@ -199,7 +214,7 @@ public final class NodeEngine {
                     lastAction = now;
                     pauseGate.attempt(fresh.kind, now);
                     boolean accepted = fresh.target.performAction(AccessibilityNodeInfo.ACTION_CLICK);
-                    environment.onAttempt(pkg, accepted);
+                    beginVerification(fresh.target, pkg, latest, accepted);
                     return true;
                 }
             } finally { current.recycle(); }
@@ -246,12 +261,51 @@ public final class NodeEngine {
         if (videoMode) videoGate.attempt("video", now);
         else gate.recordAttempt(now); // Even a failed action consumes the session budget.
         boolean success = node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
-        environment.onAttempt(pkg, success);
+        beginVerification(node, pkg, latest, success);
         stopContentEvents();
         return true;
     }
 
+    private void beginVerification(AccessibilityNodeInfo node,String pkg,Config config,boolean accepted) {
+        if(!accepted){environment.onAttempt(pkg,false);return;}
+        cancelVerification(); verifying=AccessibilityNodeInfo.obtain(node);verifyingPackage=pkg;verifyingRevision=config.localRevision;
+        outcome=new OutcomeGate();verificationReads=0;handler.postDelayed(verifyTask,180);
+    }
+    private void cancelVerification() {
+        handler.removeCallbacks(verifyTask);
+        if(verifying!=null)verifying.recycle();verifying=null;verifyingPackage=null;outcome=null;
+    }
+    private void verifyOutcome() {
+        if(verifying==null)return;
+        Config c=environment.config();String pkg=verifyingPackage;
+        if(!c.master || !environment.consented() || locked() || c.localRevision!=verifyingRevision
+                || !Policy.allowedPackage(pkg,OWN_PACKAGE,c.enabledApps,c.whitelist)) {cancelVerification();return;}
+        AccessibilityNodeInfo root=environment.root();boolean valid=false,present=true;
+        try {
+            valid=root!=null && root.getPackageName()!=null && pkg.contentEquals(root.getPackageName());
+            if(valid)present=verifying.refresh() && verifying.isVisibleToUser();
+        }catch(RuntimeException stale){valid=false;}
+        finally {if(root!=null)root.recycle();}
+        boolean confirmed=outcome.observe(valid,present);
+        if(confirmed || ++verificationReads>=3) {
+            cancelVerification();environment.onAttempt(pkg,confirmed);
+        } else handler.postDelayed(verifyTask,200);
+    }
+
     private String nodeRule(AccessibilityNodeInfo node, String pkg, Config c) {
+        String text = node.getText() == null ? null : node.getText().toString();
+        String desc = node.getContentDescription() == null ? null : node.getContentDescription().toString();
+        String label = text == null || text.trim().isEmpty() ? desc : text;
+        // Added invariant for imported selectors: even ID/class conditions cannot click an arbitrary close/reward control.
+        if (Policy.builtInMatches(label)) {
+            NodeSelector.Node data = new NodeSelector.Node();
+            data.text=text; data.desc=desc; data.id=node.getViewIdResourceName();
+            data.name=node.getClassName()==null?null:node.getClassName().toString();
+            data.clickable=node.isClickable(); data.visible=node.isVisibleToUser(); data.childCount=node.getChildCount();
+            Rect r=new Rect(); node.getBoundsInScreen(r); data.width=r.width(); data.height=r.height();
+            for(Rule rule:c.rules) if(rule.enabled && rule.packageName.equals(pkg) && rule.gkd!=null
+                    && rule.gkd.matches(data,pkg,currentActivity,appVersion,SystemClock.elapsedRealtime()-foregroundSince)) return rule.id;
+        }
         return Policy.matchingNodeRule(pkg, node.getText() == null ? null : node.getText().toString(),
                 node.getContentDescription() == null ? null : node.getContentDescription().toString(), node.getViewIdResourceName(), c.builtin, c.rules);
     }

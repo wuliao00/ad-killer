@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_beta:
-        description: 'Upload the tested debug APK to the existing v0.4.0-beta.1 prerelease'
+        description: 'Upload the tested debug APK to the existing v0.5.0-beta.1 prerelease'
         type: boolean
         default: false
 permissions:
@@ -27,10 +27,14 @@ jobs:
           echo "Android SDK: $ANDROID_HOME"
           ./gradlew testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest --stacktrace 2>&1 | tee build.log
       - name: SDK-free core safety assertions
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           json_jar=$(find "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1/org.json/json/20240303" -name '*.jar' -print -quit)
-          JSON_JAR="$json_jar" ./scripts/check_core.sh | tee core-checks.log
-          echo "::notice title=Core safety assertions::$(cat core-checks.log)"
+          gh api repos/Lin-arm/GKD_subscription/git/blobs/0ae7acf66f56a05b35c372fd338c10b603a32375 --jq .content | base64 -d > /tmp/gkd-667-v652.json5
+          echo '4b4b507ab9c8bbbb0dd6f9852a48b0df22cbe9859001be26fa829a5105ee5cca  /tmp/gkd-667-v652.json5' | sha256sum -c
+          GKD_FIXTURE_JSON5=/tmp/gkd-667-v652.json5 JSON_JAR="$json_jar" ./scripts/check_core.sh | tee core-checks.log
+          echo "::notice title=Core safety assertions::$(tail -1 core-checks.log)"
           cat core-checks.log >> "$GITHUB_STEP_SUMMARY"
       - name: Verify merged manifest privacy invariants
         run: |
@@ -50,6 +54,7 @@ jobs:
           path: |
             app/build/reports/tests/
             app/build/reports/lint-results-debug.html
+            gkd-compatibility-report.json
       - uses: actions/upload-artifact@v4
         with:
           name: ui-test-apks
@@ -64,7 +69,7 @@ jobs:
           python3 - <<'PY'
           import json, os, pathlib
           log = pathlib.Path('build.log')
-          text = log.read_text(errors='replace')[-48000:] if log.exists() else 'Build did not start; inspect the failed setup step.'
+          text = ((log.read_text(errors='replace') if log.exists() else '') + (pathlib.Path('core-checks.log').read_text(errors='replace') if pathlib.Path('core-checks.log').exists() else ''))[-48000:] if log.exists() else 'Build did not start; inspect the failed setup step.'
           payload = {'name':'Android build diagnostics', 'head_sha':os.environ['GITHUB_SHA'], 'status':'completed', 'conclusion':'failure', 'output':{'title':'Build failure details', 'summary':'```text\n' + text + '\n```'}}
           pathlib.Path('/tmp/check.json').write_text(json.dumps(payload))
           PY
@@ -154,10 +159,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          tag=v0.4.0-beta.1
+          tag=v0.5.0-beta.1
           target=$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)
           test "$target" = "$GITHUB_SHA"
-          mv apk/app-debug.apk jingqi-0.4.0-beta.1-test.apk
-          sha256sum jingqi-0.4.0-beta.1-test.apk > SHA256SUMS.txt
+          mv apk/app-debug.apk jingqi-0.5.0-beta.1-test.apk
+          sha256sum jingqi-0.5.0-beta.1-test.apk > SHA256SUMS.txt
           zip -qr ui-screenshots-api35.zip ui-screenshots
-          gh release upload "$tag" jingqi-0.4.0-beta.1-test.apk SHA256SUMS.txt ui-screenshots-api35.zip --clobber
+          gh release upload "$tag" jingqi-0.5.0-beta.1-test.apk SHA256SUMS.txt ui-screenshots-api35.zip --clobber
