@@ -123,7 +123,7 @@ public final class LearningCapture {
             }finally {current.recycle();}
             if(buffer.getWidth()!=frame.width || buffer.getHeight()!=frame.height
                     || (long)buffer.getWidth()*buffer.getHeight()>8000000L) {
-                outcome="截图与窗口尺寸不一致或超过 800 万像素，未保留";return;
+                outcome="截图 "+buffer.getWidth()+"×"+buffer.getHeight()+" 与节点窗口 "+frame.width+"×"+frame.height+" 尺寸不一致或超出像素预算，未保留";return;
             }
             wrapped=Bitmap.wrapHardwareBuffer(buffer,screenshot.getColorSpace());if(wrapped==null)return;
             copy=wrapped.copy(Bitmap.Config.ARGB_8888,false);if(copy==null)return;

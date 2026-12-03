@@ -66,6 +66,13 @@ public class LearningCaptureInstrumentation extends Instrumentation {
                     "Window screenshot did not preserve the exact safe skip target");
             check(captured[0].bitmap.getWidth()==captured[0].frame.width && captured[0].bitmap.getHeight()==captured[0].frame.height,"Image/node coordinate mismatch");
             captured[0].bitmap.recycle();captured[0]=null;
+            android.view.accessibility.AccessibilityNodeInfo root=automation.getRootInActiveWindow();
+            check(root!=null,"Fixture window disappeared before click-counter assertion");
+            try{
+                java.util.List<android.view.accessibility.AccessibilityNodeInfo> counters=root.findAccessibilityNodeInfosByViewId("io.github.adkiller.fixture:id/click_count");
+                try{check(counters.size()==1 && "fixture-click-count:0".contentEquals(counters.get(0).getText()),"Capture clicked the source fixture");}
+                finally{for(android.view.accessibility.AccessibilityNodeInfo n:counters)n.recycle();}
+            }finally{root.recycle();}
         }
         runOnMainSync(AdAccessibilityService::clearLearningCapture);
     }

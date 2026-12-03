@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 mkdir -p .test-screenshots
+exec > >(tee .test-screenshots/emulator-setup.log) 2>&1
 adb install -r "$(find app/build/outputs/apk -name app-debug.apk -print -quit)"
 adb install -r "$(find app/build/outputs/apk -name app-debug-androidTest.apk -print -quit)"
 adb install -r "$(find app/build/outputs/apk -name fixture-debug.apk -print -quit)"
