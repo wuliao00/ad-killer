@@ -738,9 +738,7 @@ public final class MainActivity extends Activity {
         LinearLayout body=column(); Config c=store.load();
         toggleRow(body,"手动退出广告","仅用户按下后发送一次系统返回；可能放弃奖励或离开当前页，不模拟广告完成",c.manualExit,v->{
             if(!v){Config latest=store.load();latest.manualExit=false;store.save(latest);return;}
-            new AlertDialog.Builder(this).setTitle("启用手动退出？").setMessage("退出不等于完成观看/点击，也不保证领取奖励。只返回一次，不点击领取、不伪造回调、不循环返回或重启应用。原位置由原应用的导航栈决定。
-
-从运行通知“退出广告”操作；普通引擎也可开启悬浮控制。仅已选且非白名单应用、解锁状态、总开关开启时执行。启用后先暂停总开关。")
+            new AlertDialog.Builder(this).setTitle("启用手动退出？").setMessage("退出不等于完成观看/点击，也不保证领取奖励。只返回一次，不点击领取、不伪造回调、不循环返回或重启应用。原位置由原应用的导航栈决定。\n\n从运行通知“退出广告”操作；普通引擎也可开启悬浮控制。仅已选且非白名单应用、解锁状态、总开关开启时执行。启用后先暂停总开关。")
                     .setNegativeButton("取消",(d,w)->{}).setPositiveButton("确认并暂停",(d,w)->{Config latest=store.load();latest.manualExit=true;latest.master=false;store.save(latest);render();}).show();
         });
         divider(body);
