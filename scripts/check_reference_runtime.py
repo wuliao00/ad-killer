@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+"""Source guardrails only. JVM and real-tree instrumentation remain required."""
+from pathlib import Path
+base = Path('app/src/main/java/io/github/adkiller')
+bridge = Path('selector/src/main/kotlin/io/github/adkiller/selector/SnapshotSelectors.kt').read_text()
+tree = (base / 'service/GkdTree.java').read_text()
+engine = (base / 'service/NodeEngine.java').read_text()
+for source in (tree, bridge):
+    for forbidden in ('HttpURLConnection', 'Socket(', 'FileOutputStream', 'dispatchGesture', 'takeScreenshot', 'Class.forName', 'ScriptEngine'):
+        assert forbidden not in source, forbidden
+assert 'getTypeErrors(createDefaultSelectorTypeModel())' in bridge
+assert 'size > 64' in bridge and 'catch (exhausted: Limit) { intArrayOf() }' in bridge
+assert 'node.refresh()' in tree and 'node.isEditable()' in tree and 'node.isPassword()' in tree
+assert 'Missing child' in tree and 'p.depth>32' in tree and 'tree.nodes.size()>300' in tree
+assert 'referenceStillMatches(rule,n,pkg)' in engine
+assert engine.index('if(reference!=null && !reference.matches(node,environment.config()))') < engine.index('// Revalidate latest configuration immediately before any side effect.')
+assert 'latest.localRevision!=config.localRevision' in engine
+assert '!Policy.builtInMatches(text)' in engine
+assert 'selector=reference?null:new NodeSelector(expression)' in (base / 'core/GkdSpec.java').read_text()
+assert 'return !reference && contextMatches' in (base / 'core/GkdSpec.java').read_text()
+print('PASS: typed immutable bounded reference matching, complete sensitive-free trees and pre-action revalidation (source checks only)')

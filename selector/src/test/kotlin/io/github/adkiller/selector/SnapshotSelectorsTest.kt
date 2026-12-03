@@ -15,10 +15,12 @@ class SnapshotSelectorsTest {
         SnapshotSelectors.Node(0, attrs("android.widget.Button", "跳过广告")),
     )
     @Test fun executesRelationsAndMarkedTargets() {
-        val expression = "@Button[text='跳过广告'] < FrameLayout[childCount=2]"
+        val expression = "@Button[text='跳过广告'] <n FrameLayout[childCount=2]"
         assertContentEquals(intArrayOf(2), SnapshotSelectors.find(expression, tree(), 10000, 50000000))
-        assertContentEquals(intArrayOf(), SnapshotSelectors.find("@Button[text='跳过广告'] < FrameLayout[childCount=3]", tree(), 10000, 50000000))
-        assertContentEquals(intArrayOf(0), SnapshotSelectors.find("Button[text='跳过广告'] < @FrameLayout[childCount=2]", tree(), 10000, 50000000))
+        assertContentEquals(intArrayOf(), SnapshotSelectors.find("@Button[text='跳过广告'] <n FrameLayout[childCount=3]", tree(), 10000, 50000000))
+        // Bare < is child offset 1, not any child. Do not rewrite upstream relation semantics.
+        assertContentEquals(intArrayOf(), SnapshotSelectors.find("@Button[text='跳过广告'] < FrameLayout[childCount=2]", tree(), 10000, 50000000))
+        assertContentEquals(intArrayOf(0), SnapshotSelectors.find("Button[text='跳过广告'] <n @FrameLayout[childCount=2]", tree(), 10000, 50000000))
     }
     @Test fun supportsTypedFunctionsAndParentNavigation() {
         assertContentEquals(intArrayOf(2), SnapshotSelectors.find("[text.length=4 && parent.childCount=2 && index=1 && depth=1]", tree(), 10000, 50000000))

@@ -78,6 +78,11 @@ final class CascadeProbe {
                 engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0);});
             SystemClock.sleep(2400);on(handler,()->{});
             check(attempts.get()==1,"A false sibling relation caused an action");assertClicks(automation,1);
+            Rule unsafe=referenceExpression("Button[text='跳过广告'] <n @FrameLayout[childCount=2]");
+            on(handler,()->{config.rules.clear();config.rules.add(unsafe);config.localRevision++;
+                engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0);});
+            SystemClock.sleep(2400);on(handler,()->{});
+            check(attempts.get()==1,"Marked container bypassed safe target checks");assertClicks(automation,1);
             Rule related=referenceRule("fixture-click-count:1");
             on(handler,()->{config.rules.clear();config.rules.add(related);config.localRevision++;
                 engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0);});
@@ -86,12 +91,25 @@ final class CascadeProbe {
             check(stats.json().getJSONArray("paths").getJSONObject(1).getInt("samples")>=1,"Reference action bypassed L2");
             long passes=stats.json().getInt("samples");SystemClock.sleep(650);
             check(stats.json().getInt("samples")==passes,"Reference hit left scanning tasks active");assertClicks(automation,2);
+            // A full input-bearing tree must not become a pruned tree that satisfies a negative rule.
+            test.getTargetContext().startActivity(new Intent(test.getTargetContext(),io.github.adkiller.ui.MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));waitWindow(automation,test.getTargetContext().getPackageName());
+            test.getTargetContext().startActivity(new Intent().setComponent(new ComponentName(PKG,ACTIVITY))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK).putExtra("editable",true));
+            int inputWindow=waitWindow(automation,PKG);SystemClock.sleep(500);
+            Rule inputRule=referenceExpression("@Button[text='跳过广告'] <n FrameLayout[childCount>=2]");
+            on(handler,()->{config.rules.clear();config.rules.add(inputRule);config.localRevision++;
+                engine.reset();engine.event(WindowGate.STATE,PKG,ACTIVITY,inputWindow,0);});
+            SystemClock.sleep(2400);on(handler,()->{});
+            check(attempts.get()==2,"Input-bearing reference tree was accepted");assertClicks(automation,0);
         }finally{
             on(handler,engine::reset);thread.quitSafely();thread.join(3000);
         }
     }
     private static Rule referenceRule(String expectedCounter) throws Exception {
-        String expression="@Button[text='跳过广告' && parent.getChild(0).text='"+expectedCounter+"'] < FrameLayout[childCount=2]";
+        return referenceExpression("@Button[text='跳过广告' && parent.getChild(0).text='"+expectedCounter+"'] <n FrameLayout[childCount=2]");
+    }
+    private static Rule referenceExpression(String expression) throws Exception {
         String source=new org.json.JSONObject().put("apps",new org.json.JSONArray().put(new org.json.JSONObject().put("id",PKG)
                 .put("groups",new org.json.JSONArray().put(new org.json.JSONObject().put("key",1).put("rules",new org.json.JSONArray().put(expression)))))).toString();
         RuleImport.Report report=RuleImport.parseForApps(source,java.util.Collections.emptyList(),null,io.github.adkiller.selector.SnapshotSelectors::validate);

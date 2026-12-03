@@ -62,6 +62,7 @@ jobs:
           python3 scripts/check_selector_inventory.py
           python3 scripts/check_learning_privacy.py
           python3 scripts/check_cascade.py
+          python3 scripts/check_reference_runtime.py
           manifest=$(find app/build/intermediates/merged_manifests/debug -name AndroidManifest.xml -print -quit)
           test -n "$manifest"
           python3 scripts/check_manifest.py "$manifest"
