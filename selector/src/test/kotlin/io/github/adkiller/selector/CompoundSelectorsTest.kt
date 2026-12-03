@@ -37,6 +37,12 @@ class CompoundSelectorsTest {
         assertEquals(3,run(any=listOf("[text!=null]"),input=bfs))
         assertEquals(0,run(matches=listOf("*"),input=listOf(node(-1,"跳过广告"),node(0,"marker"))))
     }
+    @Test fun rootOnlyQueriesNeverScanChildrenAndMarkedTargetsRemainTargets() {
+        assertEquals(0,run(matches=listOf("[parent=null]")))
+        assertEquals(-1,run(matches=listOf("[parent=null && text='marker']")))
+        assertEquals(1,run(matches=listOf("@Button[text='marker'] <n Button[parent=null]")))
+        assertEquals(0,run(matches=listOf("Button[text='marker'] <n @Button[parent=null]")))
+    }
     @Test fun exhaustionInExclusionsIsNotAProvenMiss() {
         val input=listOf(node(-1,"跳过广告"))+(1..25).map{node(0,"other")}
         var tested=false
