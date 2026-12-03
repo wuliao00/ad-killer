@@ -21,7 +21,7 @@ import io.github.adkiller.ui.MainActivity;
 public final class AdAccessibilityService extends AccessibilityService {
     private static volatile AdAccessibilityService instance;
     private ExitOverlay overlay;
-    private volatile io.github.adkiller.learning.LearningCapture learning;
+    private volatile io.github.adkiller.learning.LearningController learning;
     private boolean screenReceiverRegistered;
     private final android.content.BroadcastReceiver screenOff = new android.content.BroadcastReceiver() {
         @Override public void onReceive(android.content.Context context, Intent intent) {
@@ -29,6 +29,7 @@ public final class AdAccessibilityService extends AccessibilityService {
         }
     };
     public static String armLearningCapture() {
+        if(android.os.Build.VERSION.SDK_INT<34)return "窗口级截图学习需要 Android 14+；不会降级为整屏采集";
         AdAccessibilityService s=instance;
         if(s==null || !s.alive || s.learning==null)return "请先开启普通无障碍服务";
         if(s.overlay!=null)s.overlay.hide();
@@ -157,7 +158,7 @@ public final class AdAccessibilityService extends AccessibilityService {
                 setServiceInfo(info);
             }
         });
-        learning = new io.github.adkiller.learning.LearningCapture(this, handler, () -> handler.post(engine::reset));
+        learning = io.github.adkiller.learning.LearningControllers.create(this, handler, () -> handler.post(engine::reset));
         android.content.IntentFilter screenFilter = new android.content.IntentFilter(Intent.ACTION_SCREEN_OFF);
         if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(screenOff, screenFilter, RECEIVER_NOT_EXPORTED);
         else registerReceiver(screenOff, screenFilter);

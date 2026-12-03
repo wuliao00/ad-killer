@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Explicit single capture only. Node traversal and bitmap conversion never run on the UI thread. */
-public final class LearningCapture {
+public final class LearningCapture implements LearningController {
     private final AccessibilityService service;
     private final Store store;
     private final Handler main=new Handler(Looper.getMainLooper());
