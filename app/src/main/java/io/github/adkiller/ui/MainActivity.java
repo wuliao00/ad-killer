@@ -763,7 +763,7 @@ public final class MainActivity extends Activity {
         });
         divider(body);
         action(body,"S","视频广告持续识别",c.videoApps.size()+" 个应用；仅精确“跳过广告” / “Skip ad”，右上方小控件","选择",()->videoAppsDialog());
-        marginAdd(body,text("只对单独确认的应用在内容事件中查询，间隔至少 750ms，最多 10 次/10 分钟，同一目标不重复点击。不快进或破解视频流，不点通用叉号/奖励按钮，无明确可访问控件会漏过。无真实视频 App 兼容性或功耗测试结论。",14,MUTED,false),16);
+        marginAdd(body,text("只对单独确认的应用在内容事件中查询，间隔至少 750ms，最多 10 次/10 分钟，同一目标不重复点击。YouTube 另支持明确 skip_ad_button 且有广告进度标记的小型右侧控件。不自动静音、不快进或破解视频流，不点通用叉号/奖励按钮，无明确可访问控件会漏过。无真实视频 App 兼容性或功耗测试结论。",14,MUTED,false),16);
         new AlertDialog.Builder(this).setTitle("视频广告与手动退出").setView(dialogBody(body)).setPositiveButton("完成",null).show();
     }
     private void videoAppsDialog() {

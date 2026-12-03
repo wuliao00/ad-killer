@@ -22,6 +22,12 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         Activity activity = null;
         int outcome = Activity.RESULT_CANCELED;
         try {
+            // Run the same JSON5/compiler path against Android's actual org.json implementation.
+            io.github.adkiller.core.RuleImport.Report report=io.github.adkiller.core.RuleImport.parse(
+                    "{apps:[{id:'com.example.video',groups:[{key:1,activityIds:['.Player'],rules:[\"[text='跳过广告'][clickable=true]\"]}]}]}", java.util.Collections.emptyList());
+            check(report.rules.size()==1 && report.rules.get(0).gkd!=null,"Android JSON5/compiler regression");
+            io.github.adkiller.data.Config snapshot=new io.github.adkiller.data.Config();snapshot.rules.add(report.rules.get(0));
+            check(io.github.adkiller.data.Config.fromJson(snapshot.toJson().toString()).rules.get(0).gkd!=null,"Android structured-rule serialization regression");
             getTargetContext().getSharedPreferences("local", 0).edit().clear()
                     .putInt("themeMode", scenario.startsWith("dark") ? 2 : 1)
                     .putBoolean("dynamicColors", scenario.equals("dark-dynamic")).commit();

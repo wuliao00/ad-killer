@@ -234,6 +234,8 @@ public final class SafetyChecks {
         rejects(()->new NodeSelector("[text='跳过'] < FrameLayout"),"no relationship downgrade");
         rejects(()->new NodeSelector("[text~='.*']"),"unbounded regex rejected");
         rejects(()->new NodeSelector("[parent.childCount=1]"),"no unsupported function/property downgrade");
+        check(VideoPolicy.explicitPlayerSkip(VideoPolicy.YOUTUBE, VideoPolicy.YOUTUBE+":id/skip_ad_button", "Skip ad"),"explicit player ID plus skip label");
+        check(!VideoPolicy.explicitPlayerSkip("other.app", VideoPolicy.YOUTUBE+":id/skip_ad_button", "Skip ad") && !VideoPolicy.explicitPlayerSkip(VideoPolicy.YOUTUBE, VideoPolicy.YOUTUBE+":id/skip_ad_button", "领取奖励"),"player never widens package or reward text");
         OutcomeGate result=new OutcomeGate();
         check(!result.observe(true,false),"one absence insufficient");
         check(!result.observe(false,false),"invalid window clears evidence");

@@ -231,7 +231,7 @@ public final class NodeEngine {
                 : nodeRule(node, pkg, config) == null) return false;
         Rect bounds = new Rect();
         node.getBoundsInScreen(bounds);
-        if (!safe(bounds, window)) return false;
+        if (!safeNode(node,pkg,bounds,window,videoMode)) return false;
         // No ancestor/coordinate fallback: clicking a container can open the ad itself.
         if (!node.isClickable() || !node.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)) return false;
         // A node can become stale while an app changes screens. Refresh and verify the active window.
@@ -246,7 +246,7 @@ public final class NodeEngine {
             Rect currentWindow = new Rect();
             current.getBoundsInScreen(currentWindow);
             node.getBoundsInScreen(bounds);
-            if (!safe(bounds, currentWindow)) return false;
+            if (!safeNode(node,pkg,bounds,currentWindow,videoMode)) return false;
         } finally { current.recycle(); }
         text = node.getText() == null ? "" : node.getText().toString().trim();
         if (text.isEmpty() && node.getContentDescription() != null) text = node.getContentDescription().toString().trim();
@@ -308,6 +308,30 @@ public final class NodeEngine {
         }
         return Policy.matchingNodeRule(pkg, node.getText() == null ? null : node.getText().toString(),
                 node.getContentDescription() == null ? null : node.getContentDescription().toString(), node.getViewIdResourceName(), c.builtin, c.rules);
+    }
+
+    private boolean safeNode(AccessibilityNodeInfo node,String pkg,Rect bounds,Rect window,boolean videoMode) {
+        if(safe(bounds,window))return true;
+        String label=node.getText()==null?"":node.getText().toString().trim();
+        if(label.isEmpty() && node.getContentDescription()!=null)label=node.getContentDescription().toString().trim();
+        if(!videoMode || !VideoPolicy.explicitPlayerSkip(pkg,node.getViewIdResourceName(),label)
+                || bounds.left < window.left+window.width()*.5
+                || !PausePolicy.safeBounds(bounds.left,bounds.top,bounds.right,bounds.bottom,window.left,window.top,window.right,window.bottom))return false;
+        AccessibilityNodeInfo root=environment.root();
+        if(root==null)return false;
+        try {
+            if(root.getWindowId()!=node.getWindowId() || root.getPackageName()==null || !pkg.contentEquals(root.getPackageName()))return false;
+            java.util.List<AccessibilityNodeInfo> markers=root.findAccessibilityNodeInfosByViewId(VideoPolicy.YOUTUBE+":id/ad_progress_text");
+            if(markers==null)return false;
+            try {
+                for(int i=0;i<Math.min(markers.size(),8);i++){
+                    AccessibilityNodeInfo marker=markers.get(i);
+                    if(marker.isVisibleToUser() && !marker.isPassword() && !marker.isEditable()
+                            && pkg.contentEquals(marker.getPackageName()==null?"":marker.getPackageName()))return true;
+                }
+                return false;
+            }finally {for(AccessibilityNodeInfo marker:markers)marker.recycle();}
+        }finally {root.recycle();}
     }
 
     private boolean safe(Rect r, Rect w) {
