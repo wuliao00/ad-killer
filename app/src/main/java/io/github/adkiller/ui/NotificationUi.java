@@ -17,8 +17,8 @@ public final class NotificationUi {
     }
     public static Notification privileged(Context context,String status,boolean manualExit){
         Context display=AppLanguage.wrap(context);
-        // Privileged status is an existing IPC/diagnostic value, never translated or used as an action.
-        return build(context,display,"privileged",3,4,display.getString(R.string.notification_privileged),status,manualExit);
+        // Localize display only; the stored/IPC diagnostic and all control gates stay unchanged.
+        return build(context,display,"privileged",3,4,display.getString(R.string.notification_privileged),EngineStatusUi.text(display,status),manualExit);
     }
     private static Notification build(Context owner,Context display,String channel,int pauseCode,int openCode,
                                       String title,String detail,boolean manualExit){

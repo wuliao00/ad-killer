@@ -5,9 +5,7 @@ import android.content.SharedPreferences;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
 import java.util.Date;
-import java.util.List;
 import java.util.Locale;
 
 /** Private preferences only. No node text, resource ID or screenshots in logs. */
@@ -61,18 +59,10 @@ public final class Store {
         edit.apply();
     }
 
-    public List<String> events() {
-        List<String> lines = new ArrayList<>();
-        try {
-            JSONArray data = new JSONArray(prefs.getString("events", "[]"));
-            SimpleDateFormat format = new SimpleDateFormat("MM-dd HH:mm:ss", Locale.getDefault());
-            for (int i = 0; i < data.length(); i++) {
-                JSONObject e = data.getJSONObject(i);
-                lines.add(format.format(new Date(e.getLong("time"))) + "  ·  "
-                        + (e.has("verification") ? (e.getBoolean("success") ? "目标消失已确认" : "目标消失未确认") : (e.getBoolean("success") ? "历史：请求已接受（未验证消失）" : "历史：请求未接受")) + "\n" + e.getString("package"));
-            }
-        } catch (Exception ignored) { /* Empty history if invalid. */ }
-        return lines;
+    public io.github.adkiller.core.HistoryLog.Result events() {
+        Object source=prefs.getAll().get("events");
+        // Wrong private-preference types are unreadable, not an empty/successful history.
+        return io.github.adkiller.core.HistoryLog.read(source==null?null:source instanceof String?(String)source:"invalid");
     }
 
     public void clearHistory() { prefs.edit().remove("events").remove("total").remove("today").remove("day").remove("confirmedTotal").remove("confirmedToday").remove("confirmedDay").apply(); }

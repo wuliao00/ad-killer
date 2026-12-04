@@ -80,3 +80,33 @@ assert 'NotificationUi.privileged(this,status,store.load().manualExit)' in Path(
 workflow=Path('.github/workflows/android.yml').read_text()
 assert 'and locales_ok' in workflow and 'len(logs) == 7' in workflow
 print('PASS: isolated locale configuration, three-way extracted-resource/format parity, localized preview; whole-app coverage still incomplete')
+
+# Display-only status/history adapters cannot be used by execution or permission gates.
+engine=Path('app/src/main/java/io/github/adkiller/core/EngineStatus.java').read_text()
+known=set(re.findall(r'^    [A-Z_]+\(("[^"\n]*")\)',engine,re.M))
+known={json.loads(value) for value in known}
+state_sources=[Path('app/src/main/java/io/github/adkiller')/file for file in
+               ('service/EngineHostService.java','privileged/PrivilegedEngineService.java','ui/MainActivity.java')]
+for file in state_sources:
+    for raw in re.findall(r'(?:engineStatus|onState|fail|notification)\(("[^"\n]*")\)',file.read_text()):
+        assert json.loads(raw) in known,(file,raw)
+assert '"尚未启动"' in engine
+for file in ('EngineStatusUi.java','HistoryUi.java'):
+    source=(base/file).read_text()
+    for forbidden in ('Store(', '.edit(', 'setMaster(', 'startService(', 'startForeground(', 'bindService(',
+                      'requestPermission(', '.send(', 'performAction(', 'dispatchGesture(', 'Locale.getDefault('):
+        assert forbidden not in source,(file,forbidden)
+for folder in ('service','privileged'):
+    for file in Path('app/src/main/java/io/github/adkiller',folder).glob('*.java'):
+        assert 'EngineStatus.forDisplay' not in file.read_text() and 'HistoryLog' not in file.read_text(),file
+assert 'HistoryUi.text(this,events)' in main
+assert main.count('EngineStatusUi.text(this,store.engineStatus())')==2
+assert 'EngineStatusUi.text(display,status)' in notifications
+assert 'StatusHistoryProbe.run(test,main)' in probe
+history=Path('app/src/main/java/io/github/adkiller/core/HistoryLog.java').read_text()
+assert 'MAX_CHARS=65536,MAX_ENTRIES=100' in history and 'if(++depth>8)' in history
+assert '"two-absence-v1".equals' in history and 'Outcome.UNKNOWN' in history
+store=Path('app/src/main/java/io/github/adkiller/data/Store.java').read_text()
+assert 'public io.github.adkiller.core.HistoryLog.Result events()' in store
+assert '"目标消失已确认"' not in store
+print('PASS: display-only status/history localization, complete emitted-status inventory, bounded read-only history (source checks only)')

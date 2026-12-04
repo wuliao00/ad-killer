@@ -58,6 +58,7 @@ final class LocaleProbe {
                     exercisePackageChoices(test,main,store);
                     exerciseRuleEditor(test,main,store);
                     exerciseToolPanels(test,main);
+                    StatusHistoryProbe.run(test,main);
                     exerciseNotificationUi(test,main);
                     exerciseImportConfirmations(test,main,store);
                 }finally{onMain(test,main::finish);test.waitForIdleSync();}
@@ -249,12 +250,14 @@ final class LocaleProbe {
             android.content.Context owner=Build.VERSION.SDK_INT<33?test.getTargetContext():activity;
             android.app.Notification ordinary=NotificationUi.ordinary(owner,false);
             android.app.Notification exit=NotificationUi.ordinary(owner,true);
-            android.app.Notification privileged=NotificationUi.privileged(owner,"原始 IPC 状态",true);
+            android.app.Notification privileged=NotificationUi.privileged(owner,EngineStatus.RUNNING.diagnostic,true);
             check(ordinary.getChannelId().equals("service") && privileged.getChannelId().equals("privileged"),"Notification channel identity changed");
             check(ordinary.extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString().equals(activity.getString(R.string.notification_accessibility)),"Ordinary title not localized");
             check(ordinary.extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString().equals(activity.getString(R.string.notification_scope)),"Ordinary notification scope not localized");
             check(privileged.extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString().equals(activity.getString(R.string.notification_privileged)),"Privileged title not localized");
-            check(privileged.extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString().equals("原始 IPC 状态"),"IPC status was translated or interpreted");
+            check(privileged.extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString().equals(activity.getString(R.string.engine_status_running)),"Privileged status display not localized");
+            android.app.Notification unknown=NotificationUi.privileged(owner,"原始 IPC 状态",false);
+            check(unknown.extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString().equals(activity.getString(R.string.engine_status_unknown)),"Unknown diagnostic exposed as a known state");
             check(ordinary.actions.length==1 && exit.actions.length==2 && privileged.actions.length==2,"Manual exit notification gate changed");
             for(android.app.Notification notification:new android.app.Notification[]{ordinary,exit,privileged}){
                 check(notification.contentIntent!=null && notification.getSmallIcon()!=null,"Notification management/icon missing");

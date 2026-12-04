@@ -225,7 +225,7 @@ public final class MainActivity extends LocalizedActivity {
         });
         control.addView(toggle); hero.addView(control);
         divider(hero);
-        hero.addView(text(config.privileged ? getString(R.string.home_shizuku) + store.engineStatus() : getString(R.string.home_accessibility) + (authorized ? getString(R.string.status_authorized) : getString(R.string.status_not_authorized)), 13, GREEN, false));
+        hero.addView(text(config.privileged ? getString(R.string.home_shizuku) + EngineStatusUi.text(this,store.engineStatus()) : getString(R.string.home_accessibility) + (authorized ? getString(R.string.status_authorized) : getString(R.string.status_not_authorized)), 13, GREEN, false));
         content.addView(hero);
         LinearLayout stats = row(); stats.setGravity(Gravity.TOP); stats.setBaselineAligned(false);
         stats.addView(stat(String.valueOf(store.today()), getString(R.string.home_confirmed_today)), weighted(0, 1));
@@ -590,7 +590,7 @@ public final class MainActivity extends LocalizedActivity {
         try {
             if (!Shizuku.pingBinder()) return getString(R.string.shizuku_stopped);
             if (Shizuku.isPreV11()) return getString(R.string.shizuku_old);
-            return Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED ? getString(R.string.shizuku_authorized_prefix) + (store.load().privileged ? store.engineStatus() : getString(R.string.shizuku_can_select)) : getString(R.string.shizuku_not_authorized);
+            return Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED ? getString(R.string.shizuku_authorized_prefix) + (store.load().privileged ? EngineStatusUi.text(this,store.engineStatus()) : getString(R.string.shizuku_can_select)) : getString(R.string.shizuku_not_authorized);
         } catch (RuntimeException unavailable) { return getString(R.string.shizuku_unavailable); }
     }
 
@@ -643,9 +643,9 @@ public final class MainActivity extends LocalizedActivity {
             }).setNegativeButton(getString(R.string.common_close),null).show();
     }
     private AlertDialog historyDialog() {
-        List<String> events = store.events();
+        io.github.adkiller.core.HistoryLog.Result events = store.events();
         ScrollView scroll = new ScrollView(this);
-        TextView history = text(events.isEmpty() ? getString(R.string.history_empty) : String.join("\n\n", events), 13, INK, false);
+        TextView history = text(HistoryUi.text(this,events), 13, INK, false);
         history.setPadding(dp(24), dp(16), dp(24), dp(24)); history.setTextIsSelectable(true); scroll.addView(history);
         return new AlertDialog.Builder(this).setTitle(getString(R.string.history_title)).setView(scroll).setPositiveButton(getString(R.string.common_close), null).show();
     }

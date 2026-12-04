@@ -201,3 +201,20 @@ all four possible neighbors in one tick. Operation charges are retained/conserva
 150ms deadline and assertions are unchanged, and there is no retry. Individual platform row reads
 remain non-preemptible. Fake-clock TIME tests account for the smaller number of checks rather than
 claiming a nanosecond-per-cell model. Current CI evidence belongs only to its exact SHA.
+
+
+### Localized status and typed history
+
+`EngineStatusTest` has 3 cases for all exact known diagnostics, uniqueness, unknown/prefix/suffix/
+localized-string rejection and unchanged raw values. This is display classification, NOT authority.
+`HistoryLogTest` has 8 cases for current/legacy/unknown outcomes, strict field types, order and
+immutability, capacity and pre-parse nesting bounds, corrupt/trailing documents with no partial
+records, and no mutation. Known verification is exact, not merely field presence.
+
+`StatusHistoryProbe`, called by the independent locale path, exercises actual MainActivity and
+history dialogs for Chinese/English/Japanese/system. It temporarily installs paused diagnostic/history
+fixtures and restores original raw preferences. It never authorizes Shizuku, starts an engine, clicks
+an ad, sends a PendingIntent or changes the DNS record. A stored running string must not make the
+master toggle active. Existing notification-builder tests now check localized known status and a
+neutral unknown-state message, preserving channel/action identity and immutable intents. These tests
+are not live daemon, physical notification delivery, device clock correctness or power evidence.
