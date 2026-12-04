@@ -176,3 +176,20 @@ saves/enables automation. TIME remains refusal; deterministic synthetic fixtures
 when a real-clock extraction times out, and the instrumentation stream records that distinction. The real window
 screenshot scenario separately requires successful production-budget descriptor extraction. No automatic screenshots,
 physical/OEM lifecycle coverage, real-ad recognition accuracy or power claim follows from these tests.
+
+### ROI components (recognition-only structural inspection)
+
+- `RoiComponentsTest`: 11 JVM cases, deterministic clock only in kernel tests: dark/light counts,
+  inclusive 24-luminance threshold, four-not-eight connectivity, discarded specks, all-components
+  capacity including specks, offset/downsample read bounds, invalid/oversized/transparent/read-failed
+  images, operation/time/rollback/interruption refusal with zero partial fields, report independence,
+  and a single caller-owned budget spanning both polarities.
+- `RoiComponentsProbe`: API34+ real private Activity and production worker, synthetic 150×60 ROI
+  split into black/white halves. Strictly requires 64×60 sampled grid, one component per polarity,
+  3840 qualifying cells, largest 1920. No TIME-success alternative or seeded lifecycle shortcut.
+  Also checks selection required, localized control/report, duplicate work disabled, cancellation
+  on reselection and unchanged automation config. Runs via existing locale/layout smoke paths.
+- `LearningCaptureInstrumentation`: actual window-only screenshot must produce a complete
+  structural report under the production budget; revoked requests must not publish callbacks.
+- No model/image classification accuracy, real ad coverage, physical battery or tap safety conclusion
+  follows from these checks. Source guards are supplementary and not runtime evidence.

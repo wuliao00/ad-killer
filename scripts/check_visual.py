@@ -52,3 +52,18 @@ for path in base.rglob('*.java'):
     if path.name not in ('LearningActivity.java','LearningReference.java'):
         assert 'LearningReference.publish(' not in path.read_text(),path
 print('PASS: explicit memory reference, original TTL, scoped candidates, observer revocation and late-worker guardrails (source checks only)')
+
+components=(base/'core/RoiComponents.java').read_text()
+for forbidden in ('android.', 'FileOutputStream','MediaStore','openOutputStream','.compress(',
+                  'ClipboardManager','Socket(','HttpURLConnection','Base64','performAction','dispatchGesture','takeScreenshot','Store(', 'System.out'):
+    assert forbidden not in components,forbidden
+assert 'SIDE=64,MAX_COMPONENTS=256' in components
+assert 'new byte[size]' in components and 'new int[size]' in components
+assert 'budget.tick(' in components and 'RoiTemplate.failureOf(unavailable)' in components
+assert 'new Result(failure,0,0,0,0,0,0)' in components
+assert 'labels[at]=0;queue[tail++]=at' in components
+assert 'LearningVisual.components' in preview
+for folder in ('service','privileged'):
+    for file in (base/folder).glob('*.java'):
+        assert 'RoiComponents' not in file.read_text(),file
+print('PASS: bounded four-connected structural inspection, shared budget, no boxes/partial results/actions (source checks only)')

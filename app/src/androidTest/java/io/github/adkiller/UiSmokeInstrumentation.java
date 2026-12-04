@@ -254,6 +254,7 @@ public final class UiSmokeInstrumentation extends LearningCaptureInstrumentation
             check(discard.isRecycled() && !io.github.adkiller.learning.LearningBuffer.available(),"Unconsumed screenshot was not cleared");
         });
         VisualReferenceProbe.run(this);
+        RoiComponentsProbe.run(this);
     }
     private static io.github.adkiller.ui.LearningPreviewView findLearningImage(View view) {
         if(view instanceof io.github.adkiller.ui.LearningPreviewView)return (io.github.adkiller.ui.LearningPreviewView)view;

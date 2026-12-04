@@ -31,7 +31,7 @@ public final class LearningActivity extends LocalizedActivity {
     private LearningPreviewView preview;
     private LearningFrame.Target selected;
     private TextView details;
-    private Button save,analyze;
+    private Button save,analyze,components;
     private TextView visualStatus,referenceConsent;
     private Button rememberReference,confirmReference,cancelReference,compareReference,clearReference;
     private boolean visualBusy;
@@ -90,6 +90,8 @@ public final class LearningActivity extends LocalizedActivity {
         analyze.setOnClickListener(v->analyzeVisual());controls.addView(analyze);
         visualStatus=new TextView(this);visualStatus.setId(R.id.learning_visual_status);visualStatus.setTextSize(13);visualStatus.setTextColor(ink);
         visualStatus.setText(getString(R.string.learn_visual_idle));controls.addView(visualStatus);
+        components=referenceButton(R.id.learning_components,R.string.learn_components_analyze,controls);
+        components.setEnabled(false);components.setOnClickListener(v->analyzeComponents());
         rememberReference=referenceButton(R.id.learning_ref_prepare,R.string.learn_ref_prepare,controls);
         referenceConsent=new TextView(this);referenceConsent.setText(getString(R.string.learn_ref_notice));referenceConsent.setTextColor(ink);
         referenceConsent.setVisibility(View.GONE);controls.addView(referenceConsent);
@@ -150,6 +152,24 @@ public final class LearningActivity extends LocalizedActivity {
                 }));
         if(visualTask==null){visualBusy=false;refreshReferenceControls();visualStatus.setText(getString(R.string.learn_visual_incomplete));}
     }
+    private void analyzeComponents(){
+        if(!valid() || selected==null)return;
+        cancelVisual();final long token=visualGeneration;
+        final LearningBuffer.Result frozen=result;final LearningFrame.Target target=selected;
+        visualBusy=true;refreshReferenceControls();visualStatus.setText(getString(R.string.learn_visual_running));
+        visualTask=io.github.adkiller.learning.LearningVisual.components(frozen.bitmap,frozen.frame,target,
+                ()->token==visualGeneration && LearningFrame.fresh(SystemClock.elapsedRealtime(),frozen.capturedAt),
+                report->main.post(()->{
+                    if(token!=visualGeneration || !valid())return;
+                    visualTask=null;visualBusy=false;refreshReferenceControls();
+                    visualStatus.setTag(report==null?"UNAVAILABLE":report.failure.name());
+                    visualStatus.setText(report!=null && report.complete()
+                            ?getString(R.string.learn_components_report,report.sampledWidth,report.sampledHeight,
+                                    report.darkCount,report.lightCount,report.foregroundCells,report.largestCells)
+                            :getString(R.string.learn_components_incomplete));
+                }));
+        if(visualTask==null){visualBusy=false;refreshReferenceControls();visualStatus.setText(getString(R.string.learn_components_incomplete));}
+    }
     private Button referenceButton(int id,int label,LinearLayout controls){
         Button button=new Button(this);button.setId(id);button.setText(getString(label));button.setAllCaps(false);button.setMinHeight(dp(48));
         button.setFilterTouchesWhenObscured(true);
@@ -160,6 +180,7 @@ public final class LearningActivity extends LocalizedActivity {
         if(rememberReference==null || result==null)return;
         rememberReference.setEnabled(selected!=null && !visualBusy);
         if(analyze!=null)analyze.setEnabled(selected!=null && !visualBusy);
+        if(components!=null)components.setEnabled(selected!=null && !visualBusy);
         if(compareReference==null)return;
         io.github.adkiller.core.VisualReference.Snapshot reference=io.github.adkiller.learning.LearningReference.get(this,result.frame);
         compareReference.setEnabled(reference!=null && !visualBusy);

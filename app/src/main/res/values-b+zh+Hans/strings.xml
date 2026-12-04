@@ -432,4 +432,7 @@
   <string name="learn_ref_kept">"参考已确认，仅保留到原截图的 60 秒期限。现在可主动采集下一张并比较；不会自动采集或续期。"</string>
   <string name="learn_ref_missing">"没有适用于当前定格的有效参考，或参考已清除/过期。"</string>
   <string name="learn_ref_report">"跨帧比较 %1$d 个身份一致的候选；相似 %2$d 个。相似不代表广告或安全点击，没有保存规则或执行动作。"</string>
+    <string name="learn_components_analyze">"检查 ROI 连通域 · 不识别广告"</string>
+    <string name="learn_components_report">"采样网格 %1$d×%2$d；暗域 %3$d、亮域 %4$d；有效前景格 %5$d，最大域 %6$d 格。仅统计与均值相差至少 24 的四连通域（至少 3 格），不是原屏幕面积。缩采样可能遗漏细节，不能识别广告、图标或授予点击权限；无保存。"</string>
+    <string name="learn_components_incomplete">"连通域检查未完成：可能超时、域过多或截图不可读。无部分结果，不代表没有广告，也不会执行动作。"</string>
 </resources>

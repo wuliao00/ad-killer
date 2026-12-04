@@ -36,6 +36,22 @@ public final class LearningVisual {
             if(current.getAsBoolean() && !Thread.currentThread().isInterrupted())completed.accept(result);
         });}catch(RejectedExecutionException busy){return null;}
     }
+    /** Separate explicit structural inspection of the selected ROI; not an implicit L3 fallback. */
+    public static Future<?> components(Bitmap bitmap,LearningFrame frame,LearningFrame.Target selected,
+            BooleanSupplier current,Consumer<io.github.adkiller.core.RoiComponents.Result> completed){
+        if(bitmap==null || frame==null || !frame.targets.contains(selected) || frame.targets.size()>32
+                || current==null || completed==null)return null;
+        try{return WORKERS.submit(()->{
+            io.github.adkiller.core.RoiComponents.Result report=null;
+            try{
+                if(!current.getAsBoolean())return;
+                validate(bitmap,frame);
+                report=io.github.adkiller.core.RoiComponents.analyze(pixels(bitmap,current),roi(frame,selected),
+                        new RoiTemplate.Budget(1000000,150000000L));
+            }catch(RuntimeException|OutOfMemoryError unavailable){ /* No partial structural report. */ }
+            if(current.getAsBoolean() && !Thread.currentThread().isInterrupted())completed.accept(report);
+        });}catch(RejectedExecutionException busy){return null;}
+    }
     /** Explicit extraction only; caller must separately confirm and publish to its scoped memory slot. */
     public static Future<?> remember(Bitmap bitmap,LearningFrame frame,LearningFrame.Target selected,
             BooleanSupplier current,Consumer<RoiTemplate.Extraction> completed){

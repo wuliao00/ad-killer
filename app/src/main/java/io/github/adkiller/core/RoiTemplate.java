@@ -56,7 +56,7 @@ public final class RoiTemplate {
             if(operations<1 || operations>2000000 || timeoutNanos<1 || timeoutNanos>150000000L || clock==null)throw new IllegalArgumentException("Invalid image budget");
             this.clock=clock;started=previous=clock.getAsLong();timeout=timeoutNanos;remaining=operations;
         }
-        private void tick(int operations){
+        void tick(int operations){
             long now=clock.getAsLong();
             if(Thread.currentThread().isInterrupted())throw new Exhausted(Failure.INTERRUPTED);
             if(now<previous || now-started<0)throw new Exhausted(Failure.CLOCK);
@@ -69,8 +69,11 @@ public final class RoiTemplate {
         final Failure reason;
         Exhausted(Failure reason){this.reason=reason;}
     }
+    static Failure failureOf(RuntimeException failure){
+        return failure instanceof Exhausted?((Exhausted)failure).reason:Failure.READ;
+    }
     private static Result failed(RuntimeException failure){
-        return new Result(Status.INCOMPLETE,Collections.emptyList(),failure instanceof Exhausted?((Exhausted)failure).reason:Failure.READ);
+        return new Result(Status.INCOMPLETE,Collections.emptyList(),failureOf(failure));
     }
     public static Result analyze(Pixels pixels,Roi reference,List<Roi> candidates,Budget budget){
         try{return capture(pixels,reference,budget).compare(pixels,candidates,budget);}

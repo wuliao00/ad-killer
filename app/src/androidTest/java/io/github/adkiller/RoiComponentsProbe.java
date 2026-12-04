@@ -1,0 +1,72 @@
+package io.github.adkiller;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.os.SystemClock;
+import android.widget.Button;
+import android.widget.TextView;
+import io.github.adkiller.core.LearningFrame;
+import io.github.adkiller.data.Config;
+import io.github.adkiller.data.Store;
+import io.github.adkiller.learning.LearningBuffer;
+import io.github.adkiller.ui.LearningActivity;
+import java.util.Collections;
+
+/** Real private preview + worker, strict success on a controlled two-component bitmap. */
+final class RoiComponentsProbe {
+    static void run(UiSmokeInstrumentation test)throws Exception{
+        if(android.os.Build.VERSION.SDK_INT<34)return;
+        Store store=new Store(test.getTargetContext());String original=store.load().toJson().toString();
+        LearningFrame.Target target=new LearningFrame.Target(800,100,950,160,"跳过广告","com.example.video:id/skip",true);
+        LearningFrame frame=new LearningFrame("com.example.video",0,0,1000,2000,store.load().localRevision,Collections.singletonList(target));
+        Activity activity=null;
+        try{
+            test.runOnMainSync(()->{
+                Bitmap bitmap=Bitmap.createBitmap(1000,2000,Bitmap.Config.ARGB_8888);bitmap.eraseColor(0xff808080);
+                for(int y=100;y<160;y++)for(int x=800;x<950;x++)bitmap.setPixel(x,y,x<875?0xff000000:0xffffffff);
+                LearningBuffer.publish(bitmap,frame);
+            });
+            activity=test.startActivitySync(new Intent(test.getTargetContext(),LearningActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            Activity preview=activity;test.waitForIdleSync();
+            main(test,()->{
+                Button button=preview.findViewById(R.id.learning_components);
+                check(button.getText().equals(preview.getString(R.string.learn_components_analyze)),"Unlocalized components control");
+                check(!button.isEnabled(),"Components control enabled without candidate");
+                ((Button)preview.findViewById(R.id.learning_next)).performClick();
+                check(button.isEnabled(),"Selected ROI did not enable components");button.performClick();
+                check(!button.isEnabled(),"Duplicate component work was not blocked");
+                check(!((Button)preview.findViewById(R.id.learning_visual)).isEnabled(),"Concurrent image analysis was not blocked");
+            });
+            long deadline=SystemClock.elapsedRealtime()+5000;boolean[] done={false};
+            while(!done[0] && SystemClock.elapsedRealtime()<deadline){
+                main(test,()->{CharSequence status=((TextView)preview.findViewById(R.id.learning_visual_status)).getText();
+                    done[0]=status.equals(preview.getString(R.string.learn_components_report,64,60,1,1,3840,1920))
+                            || status.equals(preview.getString(R.string.learn_components_incomplete));});
+                if(!done[0])SystemClock.sleep(50);
+            }
+            main(test,()->{
+                TextView report=preview.findViewById(R.id.learning_visual_status);
+                check(done[0] && "NONE".equals(report.getTag()),"Strict component fixture failed: "+report.getTag()+" / "+report.getText());
+                check(report.getText().equals(preview.getString(R.string.learn_components_report,64,60,1,1,3840,1920)),"Incorrect sampled component areas");
+                check(store.load().toJson().toString().equals(original),"Components changed automation config");
+                Button button=preview.findViewById(R.id.learning_components);check(button.isEnabled(),"Components control remained busy");
+                button.performClick();((Button)preview.findViewById(R.id.learning_next)).performClick();
+                check(report.getText().equals(preview.getString(R.string.learn_visual_idle)),"Changing candidate kept old component results");
+            });
+            SystemClock.sleep(200);main(test,()->{
+                TextView report=preview.findViewById(R.id.learning_visual_status);
+                check(report.getText().equals(preview.getString(R.string.learn_visual_idle)),"Late component completion overwrote new selection");
+                check(store.load().toJson().toString().equals(original),"Canceled component work mutated config");preview.finish();
+            });test.waitForIdleSync();
+        }finally{
+            Activity preview=activity;
+            test.runOnMainSync(()->{if(preview!=null)preview.finish();LearningBuffer.clear();store.save(Config.fromJson(original));});
+        }
+    }
+    private static void main(UiSmokeInstrumentation test,Runnable work)throws Exception{
+        Throwable[] error={null};test.runOnMainSync(()->{try{work.run();}catch(Throwable failure){error[0]=failure;}});
+        if(error[0]!=null)throw new AssertionError(error[0]);
+    }
+    private static void check(boolean value,String reason){if(!value)throw new AssertionError(reason);}
+}
