@@ -317,3 +317,9 @@ also requires readable Android counters, but does not assert a new latency bound
 Selection/cancellation and a late callback must not retain metrics. The app does not log or persist
 these diagnostics; instrumentation emits controlled metadata only. No image/detector/model/power or
 real-device percentile acceptance is implied. Current-SHA CI must be evaluated separately.
+
+`2324093` initially missed the direct `LearningCaptureInstrumentation` caller when changing the
+component callback to carry timings; hosted compilation rejected `ComponentInspection` assigned to
+`Result` (run 47358679973). The capture probe now unwraps the same result explicitly and also emits
+anonymous worker timing/phase/outcome before its unchanged strict completeness assertion. Revoked
+callbacks must still emit no result. This was a test-caller migration error, not a relaxed kernel check.

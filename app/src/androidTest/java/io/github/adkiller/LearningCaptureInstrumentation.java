@@ -128,11 +128,17 @@ public class LearningCaptureInstrumentation extends Instrumentation {
             check(reference[0]!=null && reference[0].template!=null && reference[0].failure==io.github.adkiller.core.RoiTemplate.Failure.NONE,
                     "Actual screenshot did not produce a complete reference descriptor");
             java.util.concurrent.CountDownLatch componentsDone=new java.util.concurrent.CountDownLatch(1);
-            final io.github.adkiller.core.RoiComponents.Result[] components={null};
+            final io.github.adkiller.learning.LearningVisual.ComponentInspection[] components={null};
             java.util.concurrent.Future<?> componentTask=io.github.adkiller.learning.LearningVisual.components(captured[0].bitmap,captured[0].frame,
                     captured[0].frame.targets.get(0),()->true,report->{components[0]=report;componentsDone.countDown();});
             check(componentTask!=null && componentsDone.await(5,java.util.concurrent.TimeUnit.SECONDS),"Actual captured components did not finish");
-            check(components[0]!=null && components[0].complete(),"Actual screenshot did not produce a complete structural report");
+            String componentTiming=components[0]==null?"timing=UNAVAILABLE":components[0].timing.diagnostic();
+            String componentPhase=components[0]==null || components[0].result==null?"UNAVAILABLE":components[0].result.stage.name();
+            String componentOutcome=components[0]==null || components[0].result==null?"UNAVAILABLE":components[0].result.failure.name();
+            Bundle metrics=new Bundle();metrics.putString("stream","INFO: captured component worker "+componentTiming+" phase="+componentPhase+" outcome="+componentOutcome+"\n");sendStatus(0,metrics);
+            check(components[0]!=null && components[0].result!=null && components[0].result.complete(),
+                    "Actual screenshot did not produce a complete structural report: "+componentOutcome+" phase="+componentPhase+" "+componentTiming);
+            check(components[0].timing.wallNanos>=0 && components[0].timing.cpuNanos>=0,"Actual component worker clocks unavailable");
             java.util.concurrent.Future<?> revokedComponents=io.github.adkiller.learning.LearningVisual.components(captured[0].bitmap,captured[0].frame,
                     captured[0].frame.targets.get(0),()->false,report->stale.incrementAndGet());
             check(revokedComponents!=null,"Revoked component inspection was unexpectedly queued");revokedComponents.get(5,java.util.concurrent.TimeUnit.SECONDS);
