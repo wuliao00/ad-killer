@@ -53,6 +53,7 @@ final class LocaleProbe {
                     check(Objects.equals(dnsRecord,new PrivateDnsJournal(test.getTargetContext()).read()),"Language changed DNS recovery record");
                     exerciseConsent(test,main,store);
                     exercisePages(test,main,store);
+                    exerciseSettingsPanels(test,main,store);
                     exercisePackageChoices(test,main,store);
                     exerciseRuleEditor(test,main,store);
                 }finally{onMain(test,main::finish);test.waitForIdleSync();}
@@ -142,6 +143,28 @@ final class LocaleProbe {
         });
         test.waitForIdleSync();return result[0];
     }
+    private static void exerciseSettingsPanels(UiSmokeInstrumentation test,Activity activity,Store store)throws Exception{
+        SharedPreferences prefs=test.getTargetContext().getSharedPreferences("local",0);Map<String,?> before=prefs.getAll();
+        String dnsRecord=new PrivateDnsJournal(test.getTargetContext()).read();
+        String[] panels={"shizukuDialog","appearanceDialog","residencyDialog","historyDialog","resetDialog"};
+        int[] content={R.string.shizuku_body,R.string.appearance_system,R.string.residency_notification_hint,R.string.history_empty,
+                dnsRecord==null?R.string.reset_body:R.string.reset_dns_body};
+        for(int i=0;i<panels.length;i++){
+            AlertDialog dialog=open(test,activity,panels[i],new Class<?>[]{});final int index=i;
+            try{
+                onMain(test,()->{
+                    check(containsSubstring(dialog.getWindow().getDecorView(),activity.getString(content[index])),"Settings disclosure missing or not localized: "+panels[index]);
+                    if(index==0){
+                        check(dialog.getButton(AlertDialog.BUTTON_POSITIVE).getText().toString().equals(activity.getString(R.string.shizuku_authorize)),"Shizuku authorization button not localized");
+                        // Never press authorization or engine-selection buttons in this UI-only test.
+                        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+                    }else dialog.cancel();
+                });test.waitForIdleSync();
+                check(before.equals(prefs.getAll()),"Opening/canceling settings changed local state: "+panels[i]);
+                check(Objects.equals(dnsRecord,new PrivateDnsJournal(test.getTargetContext()).read()),"Settings changed DNS recovery record");
+            }finally{onMain(test,dialog::dismiss);}
+        }
+    }
     private static void exercisePackageChoices(UiSmokeInstrumentation test,Activity activity,Store store)throws Exception{
         Config before=store.load();boolean consent=store.consented();
         try{
@@ -218,6 +241,11 @@ final class LocaleProbe {
             SystemClock.sleep(100);
         }
         throw new AssertionError("Application locale request timed out: "+language);
+    }
+    private static boolean containsSubstring(View view,String text){
+        if(view instanceof TextView && ((TextView)view).getText().toString().contains(text))return true;
+        if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++)if(containsSubstring(((ViewGroup)view).getChildAt(i),text))return true;
+        return false;
     }
     private static boolean contains(View view,String text){
         if(view instanceof TextView && ((TextView)view).getText().toString().equals(text))return true;

@@ -40,11 +40,13 @@ assert 'consent_decline), (d, w) -> { store.setMaster(false); render(); }' in ma
 # All display literals in these bounded primary-page/editor methods now live in resources.
 pages=main[main.index('    private void applicationPage()'):main.index('    private String shizukuStatus()')]
 assert not any(re.search('[\u4e00-\u9fff]',literal) for literal in re.findall(r'"(?:\\.|[^"\\])*"',pages)),'Hardcoded primary-page Chinese display text'
+assert '当前界面仅简体中文' not in main,'Obsolete language-switch disclosure'
+assert 'store.engineStatus("已选择特权引擎 · 尚未开启")' in main,'Do not translate persisted engine status protocols'
 assert 'getString(R.string.apps_description,app.label,status)' in main
 assert 'getString(R.string.rules_count,c.rules.size())' in main
 assert 'catch (Rule.ValidationException invalid)' in main
 probe=Path('app/src/androidTest/java/io/github/adkiller/LocaleProbe.java').read_text()
-for test in ('exercisePages(test,main,store)','exercisePackageChoices(test,main,store)','exerciseRuleEditor(test,main,store)'):
+for test in ('exercisePages(test,main,store)','exercisePackageChoices(test,main,store)','exerciseRuleEditor(test,main,store)','exerciseSettingsPanels(test,main,store)'):
     assert test in probe,test
 assert 'getSystemLocales()' in probe and 'dialog.cancel()' in probe and 'exerciseConsent(test,main,store)' in probe
 for file in ('LearningActivity.java','LearningPreviewView.java'):

@@ -588,10 +588,10 @@ public final class MainActivity extends LocalizedActivity {
 
     private String shizukuStatus() {
         try {
-            if (!Shizuku.pingBinder()) return "服务未运行 · 不影响基础功能";
-            if (Shizuku.isPreV11()) return "Shizuku 版本过旧，请更新";
-            return Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED ? "已授权 · " + (store.load().privileged ? store.engineStatus() : "可选择特权引擎") : "服务运行中 · 尚未授权";
-        } catch (RuntimeException unavailable) { return "服务不可用 · 不影响基础功能"; }
+            if (!Shizuku.pingBinder()) return getString(R.string.shizuku_stopped);
+            if (Shizuku.isPreV11()) return getString(R.string.shizuku_old);
+            return Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED ? getString(R.string.shizuku_authorized_prefix) + (store.load().privileged ? store.engineStatus() : getString(R.string.shizuku_can_select)) : getString(R.string.shizuku_not_authorized);
+        } catch (RuntimeException unavailable) { return getString(R.string.shizuku_unavailable); }
     }
 
     private boolean shizukuAuthorized() {
@@ -604,21 +604,21 @@ public final class MainActivity extends LocalizedActivity {
         store.save(config);
         stopService(new Intent(this, EngineHostService.class));
         store.engineStatus("已选择特权引擎 · 尚未开启");
-        toast("已选择" + (privileged ? "特权" : "无障碍") + "引擎并暂停，请在概览手动开启");
+        toast(getString(R.string.engine_selected,getString(privileged?R.string.engine_privileged:R.string.engine_ordinary)));
         render();
     }
 
-    private void shizukuDialog() {
-        new AlertDialog.Builder(this).setTitle("Shizuku 特权引擎 · 实验性")
-                .setMessage(shizukuStatus() + "\n\n授权后可在 shell/root 进程通过系统 UI Automation 查找和点击真实跳过控件，不需开启普通无障碍服务。沿用相同白名单、精确文字、区域与单次操作限制，不执行 shell 命令或坐标点击。\n\n仅主用户支持。与其他 UI 自动化工具可能冲突；连接失败会暂停，不静默切换引擎。使用保留其他无障碍服务的连接标志。\n\n后台使用可见通知前台服务，不轮询保活、不持有唤醒锁，不保证厂商系统永不杀进程。节电效果需要真机测量，不能保证一定优于无障碍。切换引擎后须手动开启总开关。")
-                .setNegativeButton("取消", null).setNeutralButton("使用无障碍", (d, w) -> selectEngine(false))
-                .setPositiveButton("授权并选择特权", (d, w) -> {
+    private AlertDialog shizukuDialog() {
+        return new AlertDialog.Builder(this).setTitle(getString(R.string.shizuku_title))
+                .setMessage(shizukuStatus() + getString(R.string.shizuku_body))
+                .setNegativeButton(getString(R.string.common_cancel), null).setNeutralButton(getString(R.string.shizuku_accessibility), (d, w) -> selectEngine(false))
+                .setPositiveButton(getString(R.string.shizuku_authorize), (d, w) -> {
                     try {
-                        if (!Shizuku.pingBinder() || Shizuku.isPreV11()) { toast("请先在 Shizuku 中启动并更新服务"); return; }
+                        if (!Shizuku.pingBinder() || Shizuku.isPreV11()) { toast(getString(R.string.shizuku_start_first)); return; }
                         if (shizukuAuthorized()) { selectEngine(true); return; }
                         pendingPrivileged = true;
                         Shizuku.requestPermission(50);
-                    } catch (RuntimeException error) { pendingPrivileged = false; toast("Shizuku 不可用，请检查服务状态"); }
+                    } catch (RuntimeException error) { pendingPrivileged = false; toast(getString(R.string.shizuku_check_service)); }
                 }).show();
     }
 
@@ -643,24 +643,24 @@ public final class MainActivity extends LocalizedActivity {
             }).setNegativeButton("关闭",null).show();
     }
 
-    private void historyDialog() {
+    private AlertDialog historyDialog() {
         List<String> events = store.events();
         ScrollView scroll = new ScrollView(this);
-        TextView history = text(events.isEmpty() ? "暂无记录。\n\n本地记录默认关闭，可在设置中开启。" : String.join("\n\n", events), 13, INK, false);
+        TextView history = text(events.isEmpty() ? getString(R.string.history_empty) : String.join("\n\n", events), 13, INK, false);
         history.setPadding(dp(24), dp(16), dp(24), dp(24)); history.setTextIsSelectable(true); scroll.addView(history);
-        new AlertDialog.Builder(this).setTitle("本地操作记录").setView(scroll).setPositiveButton("关闭", null).show();
+        return new AlertDialog.Builder(this).setTitle(getString(R.string.history_title)).setView(scroll).setPositiveButton(getString(R.string.common_close), null).show();
     }
 
-    private void resetDialog() {
+    private AlertDialog resetDialog() {
         if(new io.github.adkiller.data.PrivateDnsJournal(this).exists()){
-            new AlertDialog.Builder(this).setTitle("请先处理 DNS 恢复记录")
-                    .setMessage("自动点击与系统 DNS 相互独立。请先进入 Private DNS 管理核对并恢复原值；普通重置不会删除这份恢复记录，卸载或清除应用存储仍会丢失备份。")
-                    .setNegativeButton("取消",null).setPositiveButton("管理 DNS",(d,w)->startActivity(new Intent(this,PrivateDnsActivity.class))).show();return;
+            return new AlertDialog.Builder(this).setTitle(getString(R.string.reset_dns_title))
+                    .setMessage(getString(R.string.reset_dns_body))
+                    .setNegativeButton(getString(R.string.common_cancel),null).setPositiveButton(getString(R.string.reset_manage_dns),(d,w)->startActivity(new Intent(this,PrivateDnsActivity.class))).show();
         }
-        new AlertDialog.Builder(this).setTitle("停用并清空本地数据？")
-                .setMessage("将先关闭总开关，再清除规则、应用选择、记录与同意状态。不会删除已导出文件。你仍需到系统设置撤销无障碍权限，并在 Shizuku 中撤销授权。")
-                .setNegativeButton("取消", null).setPositiveButton("清空并停用", (d, w) -> {
-                    store.setMaster(false); store.reset(); page = 0; render(); toast("已停用并清空，请在系统设置中撤销权限");
+        return new AlertDialog.Builder(this).setTitle(getString(R.string.reset_title))
+                .setMessage(getString(R.string.reset_body))
+                .setNegativeButton(getString(R.string.common_cancel), null).setPositiveButton(getString(R.string.reset_confirm), (d, w) -> {
+                    store.setMaster(false); store.reset(); page = 0; render(); toast(getString(R.string.reset_done));
                 }).show();
     }
 
@@ -756,23 +756,23 @@ public final class MainActivity extends LocalizedActivity {
         new AlertDialog.Builder(this).setTitle(title).setView(dialogBody(body)).setPositiveButton("关闭", null).show();
     }
     private void openSetting(Intent intent) {
-        try { startActivity(intent); } catch (RuntimeException missing) { toast("此系统没有该设置入口，请在应用信息中手动管理"); }
+        try { startActivity(intent); } catch (RuntimeException missing) { toast(getString(R.string.setting_unavailable)); }
     }
     private void appDetails() { openSetting(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:"+getPackageName()))); }
-    private void appearanceDialog() {
+    private AlertDialog appearanceDialog() {
         final AlertDialog[] current = new AlertDialog[1];
         LinearLayout body=column();
-        action(body,"i","主题模式",new String[]{"跟随系统","浅色","深色"}[Math.max(0,Math.min(2,local().getInt("themeMode",0)))],"选择",() ->
-                new AlertDialog.Builder(this).setTitle("主题模式").setSingleChoiceItems(new String[]{"跟随系统","浅色","深色"},local().getInt("themeMode",0),(d,w)->{
+        action(body,"i",getString(R.string.appearance_theme),new String[]{getString(R.string.language_system),getString(R.string.appearance_light),getString(R.string.appearance_dark)}[Math.max(0,Math.min(2,local().getInt("themeMode",0)))],getString(R.string.common_select),() ->
+                new AlertDialog.Builder(this).setTitle(getString(R.string.appearance_theme)).setSingleChoiceItems(new String[]{getString(R.string.language_system),getString(R.string.appearance_light),getString(R.string.appearance_dark)},local().getInt("themeMode",0),(d,w)->{
                     local().edit().putInt("themeMode",w).apply(); d.dismiss(); if(current[0]!=null) current[0].dismiss(); recreate();
-                }).setNegativeButton("取消",null).show());
+                }).setNegativeButton(getString(R.string.common_cancel),null).show());
         divider(body);
-        toggleRow(body,"动态配色",Build.VERSION.SDK_INT>=31?"使用系统壁纸调色板；不读取壁纸图片":"需要 Android 12+，当前不可用",local().getBoolean("dynamicColors",false), value -> {
-            if(Build.VERSION.SDK_INT<31) { toast("需要 Android 12+"); return; }
+        toggleRow(body,getString(R.string.appearance_dynamic),Build.VERSION.SDK_INT>=31?getString(R.string.appearance_palette):getString(R.string.appearance_unsupported),local().getBoolean("dynamicColors",false), value -> {
+            if(Build.VERSION.SDK_INT<31) { toast(getString(R.string.appearance_requires)); return; }
             local().edit().putBoolean("dynamicColors",value).apply(); if(current[0]!=null) current[0].dismiss(); recreate();
         });
-        marginAdd(body,text("语言：当前界面仅简体中文。尚未加入完整翻译，不提供无效的多语言开关。字体与动画跟随系统。",13,MUTED,false),20);
-        current[0] = new AlertDialog.Builder(this).setTitle("界面设置").setView(dialogBody(body)).setPositiveButton("完成",null).show();
+        marginAdd(body,text(getString(R.string.appearance_system),13,MUTED,false),20);
+        current[0] = new AlertDialog.Builder(this).setTitle(getString(R.string.settings_appearance)).setView(dialogBody(body)).setPositiveButton(getString(R.string.common_done),null).show();return current[0];
     }
     private void languageDialog(){
         io.github.adkiller.core.UiLanguage[] values=io.github.adkiller.core.UiLanguage.values();
@@ -788,22 +788,22 @@ public final class MainActivity extends LocalizedActivity {
                 .setNegativeButton(R.string.common_close,null).show();
     }
 
-    private void residencyDialog() {
+    private AlertDialog residencyDialog() {
         LinearLayout body=column();
-        toggleRow(body,"常驻通知（普通引擎）","只是状态与暂停入口，不保证系统不杀后台；特权前台服务通知不可关闭",local().getBoolean("ongoingNotification",true),v->{local().edit().putBoolean("ongoingNotification",v).apply();store.refreshStatus();});
+        toggleRow(body,getString(R.string.residency_notification),getString(R.string.residency_notification_hint),local().getBoolean("ongoingNotification",true),v->{local().edit().putBoolean("ongoingNotification",v).apply();store.refreshStatus();});
         divider(body);
-        toggleRow(body,"悬浮退出控制（普通无障碍）","需先开启手动退出、总开关和已选应用。长按暂停；不是绕过系统的保活手段",local().getBoolean("exitOverlay",false),v->{local().edit().putBoolean("exitOverlay",v).apply();store.refreshStatus();});
+        toggleRow(body,getString(R.string.residency_overlay),getString(R.string.residency_overlay_hint),local().getBoolean("exitOverlay",false),v->{local().edit().putBoolean("exitOverlay",v).apply();store.refreshStatus();});
         divider(body);
         android.os.PowerManager power=getSystemService(android.os.PowerManager.class);
-        action(body,"S","电池优化",power.isIgnoringBatteryOptimizations(getPackageName())?"系统报告：未优化":"系统报告：仍可能被优化；豁免会增加耗电风险","管理",()->openSetting(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)));
+        action(body,"S",getString(R.string.residency_battery),power.isIgnoringBatteryOptimizations(getPackageName())?getString(R.string.residency_battery_exempt):getString(R.string.residency_battery_maybe),getString(R.string.common_manage),()->openSetting(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)));
         divider(body);
-        action(body,"i","允许自启动 / 后台运行","厂商入口不统一，打开应用信息后手动设置；本应用不接收开机广播","管理",this::appDetails);
+        action(body,"i",getString(R.string.residency_autostart),getString(R.string.residency_autostart_hint),getString(R.string.common_manage),this::appDetails);
         divider(body);
-        action(body,"i","锁定最近任务","打开最近任务，按厂商菜单选择锁定；Android 无通用授权接口","说明",()->message("锁定任务","请手动打开系统最近任务列表，长按净启卡片或点菜单查找“锁定”。并非所有系统都支持，锁定也不保证永久驻留。"));
+        action(body,"i",getString(R.string.residency_lock),getString(R.string.residency_lock_hint),getString(R.string.residency_info),()->message(getString(R.string.residency_lock_title),getString(R.string.residency_lock_body)));
         divider(body);
-        action(body,"S","快捷开关唤起","系统下拉面板 → 编辑 → 添加“净启”；该磁贴只暂停，不静默启用","说明",()->message("快捷设置","下拉两次通知栏，在编辑磁贴中添加净启。紧急时一按暂停，不会改变白名单或自动授予权限。"));
-        marginAdd(body,text("通知权限："+(getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()?"已允许":"未允许")+"。可在系统应用信息中调整。没有唤醒锁、保活音乐、透明全屏窗或自动重启。",13,MUTED,false),16);
-        new AlertDialog.Builder(this).setTitle("保活策略与系统引导").setView(dialogBody(body)).setPositiveButton("完成",null).show();
+        action(body,"S",getString(R.string.residency_tile),getString(R.string.residency_tile_hint),getString(R.string.residency_info),()->message(getString(R.string.residency_tile_title),getString(R.string.residency_tile_body)));
+        marginAdd(body,text(getString(R.string.residency_permission,getString(getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()?R.string.residency_allowed:R.string.residency_denied)),13,MUTED,false),16);
+        return new AlertDialog.Builder(this).setTitle(getString(R.string.residency_title)).setView(dialogBody(body)).setPositiveButton(getString(R.string.common_done),null).show();
     }
     private void videoDialog() {
         LinearLayout body=column(); Config c=store.load();
