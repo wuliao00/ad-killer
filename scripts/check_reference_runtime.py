@@ -63,3 +63,15 @@ assert 'SnapshotSelectors.findComplete' in engine and 'spec.matches(snapshot.leg
 assert 'fun findComplete(' in bridge
 assert 'tree.legacy.add(old)' in tree and 'legacy.clear()' in tree
 print('PASS: versioned static L2 order, stable signed sort, mixed legacy predicates retained, strict incomplete-abort path (source checks only)')
+
+scope=(base/'core/GkdQueryScope.java').read_text()
+importer=(base/'core/RuleImport.java').read_text()
+assert '"gkd-reference-v7".equals' in spec and 'if(!knownBase(payload,true))' in spec
+assert 'if(!knownBase(data,false))' in spec
+assert 'instanceof Boolean' in scope and 'rule.has("matchRoot")?rule.getBoolean' in scope
+assert 'queryScoped(ordered(compiled,group,rule),group,rule)' in importer
+assert 'queryScoped(ordered(new GkdSpec(spec),group,rule),group,rule)' in importer
+assert 'group.has("matchRoot") || rule.has("matchRoot")' in importer
+assert "existing full window-root snapshot" in engine
+assert '"matchRoot"' not in bridge  # No incorrect root-only filtering added to selector evaluation.
+print('PASS: lossless strict v7 query-start metadata, canonical v7/v6/base order, root snapshot including descendants unchanged (source checks only)')

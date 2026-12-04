@@ -206,3 +206,30 @@ SDK-free兼容性入口保留其历史子集/报告，不将它作为本次v6执
 
 完整preKeys/跨组依赖、任意共享、动态优先/强制窗口、全局组、动作链/所有动作与全上下文
 仍未完成；自动视觉、其余工具/多语言及实机验收门禁也未因此完成。
+
+## v7：保留 `matchRoot` 查询起点（不是 root-only）
+
+核对固定上游 `301e7e0a2aeb6ede954dcb93dbf53e56ae45a57d` 的
+`gkd-app/src/commonMain/kotlin/li/gkd/app/matching/query/RuleSelectorMatcher.kt` 和
+`rule/RuleExecutionParameters.kt`：`matchRoot = rule.matchRoot ?: group.matchRoot ?: false`，
+含义是 `targetRoot = if (matchRoot) root() else node`，随后仍执行同一完整选择器查询。
+**不是不搜索后代**；`selector.isMatchRoot` 是另一个、已实现的选择器限定语义。
+没有复制上游运行时代码。
+
+本地引擎既有设计始终以当前完整窗口根快照作为查询起点，不使用事件源子树，故显式
+`true` 和显式 `false` 在这个起点下结果相同：均允许匹配后代。新增支持是严格接收并保留
+原参数，停止因该参数拒绝原本支持的整条规则，不新增根/子树优化、额外动作权限、
+坐标或连续动作，不把 false 偷换成事件源匹配。此差异在只读详情以三语说明。
+
+仅引用编译入口接收组/规则上的严格 Boolean，规则覆盖组；包括被覆盖的值也必须合法。
+app 层即便 false 仍拒绝，不伪称为上游参数。无参数的规则/旧备份完全保留原 schema。
+有参数使用规范不可递归包装：
+`{engine:"gkd-reference-v7",base:<known v1–v6 reference>,queryScope:[group,rule]}`；
+v6 order 只能位于 v7 内，v6 base 仍只接受 v1–v5。未知版本/额外键/重复或反向包装拒绝。
+共享组在任一成员有无效参数时仍整组拒绝；包范围/禁用默认/次数/CD/原选择器/排序不变。
+
+JVM 验证严格类型/继承/有损降级拒绝/备份/不可变副本/共享图/稳定排序，以及 root 与
+后代负查询。实际树额外检查 true 可点击后代、规则 false 覆盖组 true 且和 order 共存、
+根限定选择器不误命中后代、含输入树拒绝；各自验证三次上限/命中即停/重复事件不重启。
+完整窗口敏感字段、完整树、授权和动作前新快照重验证均保留。此增量不等于完整 GKD：
+preKeys、globalGroups、scopeKeys、任意共享图、动态优先/强制调度与动作链仍未实现。

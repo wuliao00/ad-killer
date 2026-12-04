@@ -463,4 +463,6 @@
     <string name="history_verification_hint">"“已确认”仅指原目标经过两次消失检查，不证明广告已跳过或奖励已获得。旧记录只反映动作请求。时间按当前界面语言和设备时区显示，包名保持原文。"</string>
     <string name="history_entry">"%1$s · %2$s\n%3$s"</string>
     <string name="rules_order_hint">"\nL2 静态顺序：%1$d（数值小的先查，同值保持保存次序）。不代表动作优先权；本地 L1 仍先执行，不启用优先窗口、强制扫描或动作链。"</string>
+  <string name="rules_match_root_true_hint">"\n查询起点 matchRoot：true（规则覆盖组）。从窗口根开始，仍可查询后代，不是仅匹配根节点；本地安全引擎始终使用完整窗口根快照。不会授予额外动作或改用事件源子树。"</string>
+  <string name="rules_match_root_false_hint">"\n查询起点 matchRoot：false（规则覆盖组）。沿用本地完整窗口根快照起点，仍可查询后代，不改用事件源子树，也不授予额外动作。"</string>
 </resources>

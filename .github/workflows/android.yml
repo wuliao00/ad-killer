@@ -57,6 +57,7 @@ jobs:
           gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" --input /tmp/compatibility-check.json
       - name: Verify merged manifest privacy invariants
         run: |
+          python3 scripts/check_ci_diagnostics.py
           python3 scripts/check_manifest.py
           python3 scripts/check_design.py
           python3 scripts/check_selector_inventory.py
@@ -89,20 +90,26 @@ jobs:
             app/build/outputs/apk/debug/app-debug.apk
             app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             fixture/build/outputs/apk/debug/fixture-debug.apk
-      - name: Publish failure diagnostics as a check
-        if: failure()
+      - name: Publish current-attempt build diagnostics as a check
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
+          BUILD_STATUS: ${{ job.status }}
         run: |
           python3 - <<'PY'
           import json, os, pathlib
+          conclusion = os.environ['BUILD_STATUS']
+          if conclusion not in ('success', 'failure', 'cancelled'): conclusion = 'failure'
+          attempt = os.environ['GITHUB_RUN_ATTEMPT']
+          details = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}/attempts/{attempt}"
           log = pathlib.Path('build.log')
           text = ((log.read_text(errors='replace') if log.exists() else '') + (pathlib.Path('core-checks.log').read_text(errors='replace') if pathlib.Path('core-checks.log').exists() else ''))[-48000:] if log.exists() else 'Build did not start; inspect the failed setup step.'
           for root in ['app/build/test-results', 'selector/build/test-results']:
               for result in pathlib.Path(root).rglob('TEST-*.xml'):
                   text += '\n' + result.read_text(errors='replace')[:8000]
           text=text[-58000:]
-          payload = {'name':'Android build diagnostics', 'head_sha':os.environ['GITHUB_SHA'], 'status':'completed', 'conclusion':'failure', 'output':{'title':'Build failure details', 'summary':'```text\n' + text + '\n```'}}
+          if conclusion == 'success': text = 'Current build job succeeded: unit tests, lint, debug/test APKs, release-signing negative gate, SDK-free safety and source/manifest checks completed. UI matrix results are separate checks. Earlier attempt failures are retained in the run history.'
+          payload = {'name':'Android build diagnostics', 'head_sha':os.environ['GITHUB_SHA'], 'external_id':f"{os.environ['GITHUB_RUN_ID']}:{attempt}:build", 'details_url':details, 'status':'completed', 'conclusion':conclusion, 'output':{'title':f'Build attempt {attempt}: {conclusion}', 'summary':'```text\n' + text + '\n```'}}
           pathlib.Path('/tmp/check.json').write_text(json.dumps(payload))
           PY
           gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" --input /tmp/check.json

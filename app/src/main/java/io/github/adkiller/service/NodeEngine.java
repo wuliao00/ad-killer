@@ -338,6 +338,9 @@ public final class NodeEngine {
         }
         if(!spec.compound && ordered)return io.github.adkiller.selector.SnapshotSelectors.findComplete(spec.expression(),snapshot.data,10000,10000000L);
         if(!spec.compound)return io.github.adkiller.selector.SnapshotSelectors.find(spec.expression(),snapshot.data,10000,10000000L);
+        // v7 matchRoot selects the query START, never root-only matching. Both true and false
+        // use this runtime's existing full window-root snapshot; descendants remain queryable.
+        // No event-source subtree or live-node fallback is introduced by queryScope metadata.
         // Do not turn incomplete negative queries into empty matches: matchRule must propagate failure.
         int target=io.github.adkiller.selector.SnapshotSelectors.matchRule(spec.positiveMatches,spec.anyMatches,
                 spec.excludeMatches,spec.excludeAllMatches,snapshot.data,10000,10000000L);

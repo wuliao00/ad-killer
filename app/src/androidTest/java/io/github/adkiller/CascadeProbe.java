@@ -228,6 +228,26 @@ final class CascadeProbe {
             check(attempts.get()==beforeInput && stats.json().getInt("samples")==3,"Ordered mixed legacy path bypassed complete-tree rejection");
             assertClicks(automation,0);assertSecondClicks(automation,0);
 
+            // matchRoot is a query START, not root-only matching. Descendant controls remain targets.
+            for(int scopeCase=0;scopeCase<4;scopeCase++){
+                final int scenario=scopeCase;int scopeWindow=launchFixture(test,automation,ACTIVITY,false,scenario==3);
+                org.json.JSONObject group=new org.json.JSONObject().put("matchRoot",true);
+                org.json.JSONObject definition=new org.json.JSONObject().put("matches",scenario==2
+                        ?"[parent=null && id='"+PKG+":id/skip']":"[id='"+PKG+":id/skip']");
+                if(scenario==1){group.put("order",-3);definition.put("matchRoot",false);}
+                Rule scoped=referenceSpec(definition,group);final int beforeScope=attempts.get();
+                check(scoped.gkd.queryScope!=null && scoped.gkd.queryScope.matchRoot!=(scenario==1),"Query-start fixture lost override");
+                on(handler,()->{config.rules.clear();config.rules.add(scoped);config.localRevision++;
+                    engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,scopeWindow,0);});
+                SystemClock.sleep(2400);on(handler,()->{});boolean hit=scenario<2;
+                check(attempts.get()==beforeScope+(hit?1:0),"Query-start descendant/root predicate/input gate mismatch in "+scenario+": "+stats.json());
+                check(stats.json().getInt("samples")== (hit?1:3),"Query-start changed three-pass/stop-on-hit policy");
+                assertClicks(automation,hit?1:0);
+                on(handler,()->{for(int i=0;i<100;i++)engine.event(WindowGate.STATE,PKG,ACTIVITY,scopeWindow,0);});
+                SystemClock.sleep(500);on(handler,()->{});
+                check(attempts.get()==beforeScope+(hit?1:0),"Query-start rearmed attempts");
+            }
+
         }finally{
             on(handler,engine::reset);thread.quitSafely();thread.join(3000);
         }

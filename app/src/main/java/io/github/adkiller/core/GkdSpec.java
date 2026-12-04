@@ -7,6 +7,7 @@ import java.util.*;
 public final class GkdSpec {
     private final JSONObject data,wire;
     public final GkdOrder order;
+    public final GkdQueryScope queryScope;
     private final NodeSelector selector;
     private final JSONArray contexts;
     public final long windowMs;
@@ -17,13 +18,18 @@ public final class GkdSpec {
     private final String expression;
     public GkdSpec(JSONObject input) throws JSONException {
         wire=new JSONObject(input.toString());
-        if("gkd-reference-v6".equals(wire.opt("engine"))){
-            if(!keys(wire,"engine","base","order"))throw new IllegalArgumentException("未知排序包装条件");
-            data=wire.getJSONObject("base");order=new GkdOrder(wire.getJSONArray("order"));
-            Object base=data.opt("engine");
-            if(!(base instanceof String) || !Arrays.asList("gkd-reference-v1","gkd-reference-v2","gkd-reference-v3","gkd-reference-v4","gkd-reference-v5").contains(base))
-                throw new IllegalArgumentException("排序包装必须为已知引用引擎且不可嵌套");
-        }else{data=wire;order=null;}
+        JSONObject payload=wire;
+        if("gkd-reference-v7".equals(payload.opt("engine"))){
+            if(!keys(payload,"engine","base","queryScope"))throw new IllegalArgumentException("未知查询起点包装条件");
+            queryScope=new GkdQueryScope(payload.getJSONArray("queryScope"));
+            payload=payload.getJSONObject("base");
+            if(!knownBase(payload,true))throw new IllegalArgumentException("查询起点包装必须为已知引用引擎且不可嵌套");
+        }else queryScope=null;
+        if("gkd-reference-v6".equals(payload.opt("engine"))){
+            if(!keys(payload,"engine","base","order"))throw new IllegalArgumentException("未知排序包装条件");
+            data=payload.getJSONObject("base");order=new GkdOrder(payload.getJSONArray("order"));
+            if(!knownBase(data,false))throw new IllegalArgumentException("排序包装必须为已知引用引擎且不可嵌套");
+        }else{data=payload;order=null;}
         String engine=data.has("engine")?data.getString("engine"):"";
         reference=data.has("engine");
         boolean shared="gkd-reference-v5".equals(engine);
@@ -68,6 +74,11 @@ public final class GkdSpec {
                 }
             }
         }
+    }
+    private static boolean knownBase(JSONObject data,boolean allowOrder){
+        Object base=data.opt("engine");
+        return base instanceof String && (Arrays.asList("gkd-reference-v1","gkd-reference-v2","gkd-reference-v3","gkd-reference-v4","gkd-reference-v5").contains(base)
+                || allowOrder && "gkd-reference-v6".equals(base));
     }
     private static List<String> readSelectors(JSONObject data,String key)throws JSONException {
         JSONArray values=data.getJSONArray(key);if(values.length()>16)throw new IllegalArgumentException("选择器数量超限");

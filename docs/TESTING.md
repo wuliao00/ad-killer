@@ -276,3 +276,27 @@ images, in addition to diagonal/noise/capacity/bounds/read/cancel tests. The rea
 fixture and actual-window assertions are unchanged. No TIME-success branch, dimension reduction,
 production clock seam, automatic retry or budget extension was added. Algorithmic equivalence and
 a green run do not establish real-device latency/success rate or eliminate preemption risk.
+
+## Query-start metadata and current-attempt diagnostics
+
+`GkdQueryScopeTest` adds nine JVM cases for the v7 matchRoot envelope: strict boolean and rule-over-group
+resolution (including shadowed invalid values), app-layer rejection, nested v6 order/v5 timing and shared
+cells, atomic group rejection, backup master-off vs individual flags, canonical version boundaries,
+legacy/compiler fail-closed behavior, defensive copies, and full-root descendant/negative-query semantics.
+`matchRoot` means the query START, not root-only matching; the local engine already starts at a complete
+window root. No new selector evaluator/filter or subtree fallback is added. `CascadeProbe` adds four
+actual-tree cases (true descendant hit; false override plus order hit; root-only selector miss; input-tree
+refusal), checking stop/three-pass limits and no rearm. `LocaleProbe` now imports v7 with nested v6 order
+and verifies the localized query-start hint in the existing read-only, unchanged-revision flow.
+
+The previous source SHA `83cb228d3fc3d2d1912c8ee5cbd96023a7dabb25` passed workflow
+[47349165502 attempt 3](https://github.com/wuliao00/ad-killer/actions/runs/47349165502/attempts/3):
+build/Lint/JVM/189/API26/34/35, each UI diagnostic 22 PASS and zero FAIL. Attempts 1–2 failed before
+compilation with Maven Central HTTP429 for jsr305's POM. GitHub retained a supplemental build-failure
+check after the successful rerun because the workflow formerly only published that check on failure.
+The build reporter now always publishes the *current build job status*, attempt identity and exact
+attempt URL, not an aggregate UI result. Failure/cancellation logs remain available, prior checks are
+not edited/deleted, and the UI matrix gates remain independent. `check_ci_diagnostics.py` executes the
+actual embedded payload builder offline for success/failure/cancelled/unknown states with and without
+a build log; it never sends a request. A current successful check must not be treated as success for an
+old failing attempt or vice versa. Current-SHA full CI is still required; no old result transfers.
