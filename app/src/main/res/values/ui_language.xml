@@ -45,7 +45,7 @@
     <string name="learn_expired">"截图学习已过期，已清除"</string>
     <string name="learn_missing">"没有有效定格；请重新单次采集"</string>
     <string name="learn_title">"定格学习 · 不执行点击"</string>
-    <string name="learn_hint">"单次内存预览，60 秒内有效；切到后台或失去焦点即清除。点选/拖动查看坐标，保存项默认禁用。"</string>
+    <string name="learn_hint">"定格图仅在内存中保留 60 秒，离开或失焦即清除。点选/拖动查看坐标，草稿默认禁用。另行确认的内存参考也不超过原截图期限。"</string>
     <string name="learn_select">"请点选图片或选择候选"</string>
     <string name="learn_coordinates">"屏幕坐标 (%1$d, %2$d) · 窗口归一化 (%3$.4f, %4$.4f)"</string>
     <string name="learn_no_target">"此处没有安全的跳过候选，不生成坐标点击规则"</string>

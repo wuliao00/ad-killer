@@ -404,7 +404,7 @@
   <string name="learn_expired">"截图学习已过期，已清除"</string>
   <string name="learn_missing">"没有有效定格；请重新单次采集"</string>
   <string name="learn_title">"定格学习 · 不执行点击"</string>
-  <string name="learn_hint">"单次内存预览，60 秒内有效；切到后台或失去焦点即清除。点选/拖动查看坐标，保存项默认禁用。"</string>
+  <string name="learn_hint">"定格图仅在内存中保留 60 秒，离开或失焦即清除。点选/拖动查看坐标，草稿默认禁用。另行确认的内存参考也不超过原截图期限。"</string>
   <string name="learn_select">"请点选图片或选择候选"</string>
   <string name="learn_coordinates">"屏幕坐标 (%1$d, %2$d) · 窗口归一化 (%3$.4f, %4$.4f)"</string>
   <string name="learn_no_target">"此处没有安全的跳过候选，不生成坐标点击规则"</string>
@@ -419,8 +419,17 @@
   <string name="learn_too_large">"超出配置容量，未保存"</string>
   <string name="learn_preview_description">"定格截图预览。可点选或拖动查看坐标，也可使用下个候选按钮；不会点击原应用。"</string>
   <string name="learn_visual_analyze">"校验候选图像 · 不执行动作"</string>
-  <string name="learn_visual_idle">"仅比较当前定格中已有候选的 ROI、63 位 pHash、灰度和边缘。不是广告语义识别，也不是安全或点击授权；不会新增截图或保存图像特征。"</string>
+  <string name="learn_visual_idle">"仅比较当前定格中已有候选的 ROI、63 位 pHash、灰度和边缘。不是广告语义识别，也不是安全或点击授权；本次校验不新增截图或保留图像特征；保留跨帧参考需另行二次确认。"</string>
   <string name="learn_visual_running">"正在工作线程校验；切换候选、离开或超时会取消。"</string>
   <string name="learn_visual_incomplete">"校验未完成：已取消、超预算、读取失败、候选超过 32 个或工作线程忙。不把它当作“没有相似项”。"</string>
   <string name="learn_visual_report">"已比较 %1$d 个候选区域；相似 %2$d 个（包含参考区域，低细节区域不计入）。图像相似不代表可安全点击；没有执行或保存任何动作。"</string>
+  <string name="learn_ref_prepare">"保留候选参考… · 仅内存"</string>
+  <string name="learn_ref_notice">"二次确认：保留所选 ROI 的 32×32 灰度特征与哈希，灰度内容仍可能透露信息。仅一份，最多保留到原截图的 60 秒期限；离开本预览后也暂留。只供你再次主动截图后跨帧比较，同包、同尺寸、同配置及相同控件身份才可用。不写文件、不新增截图、不执行动作；可随时清除，锁屏、配置变化或服务中断也会清除。"</string>
+  <string name="learn_ref_confirm">"确认保留 · 不开启自动化"</string>
+  <string name="learn_ref_cancel">"取消保留"</string>
+  <string name="learn_ref_compare">"与已确认参考比较 · 不执行动作"</string>
+  <string name="learn_ref_clear">"清除内存参考"</string>
+  <string name="learn_ref_kept">"参考已确认，仅保留到原截图的 60 秒期限。现在可主动采集下一张并比较；不会自动采集或续期。"</string>
+  <string name="learn_ref_missing">"没有适用于当前定格的有效参考，或参考已清除/过期。"</string>
+  <string name="learn_ref_report">"跨帧比较 %1$d 个身份一致的候选；相似 %2$d 个。相似不代表广告或安全点击，没有保存规则或执行动作。"</string>
 </resources>

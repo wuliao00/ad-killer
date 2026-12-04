@@ -164,3 +164,15 @@ production clock's 1ns refusal path is also checked. `scripts/check_visual.py` a
 Real private-preview tests exercise the localized async control, stale selection cancellation, no configuration
 change and the unchanged disabled-draft save path; actual window capture tests analyze fixture pixels without
 another screenshot or source click. None of these tests prove automatic L3 integration or real ad accuracy.
+
+### Explicit cross-frame reference lifecycle
+
+`VisualReferenceTest` adds nine SDK-free/JVM cases for independent frames, identity/scope isolation, original-capture
+TTL, no refresh on comparison, stale-worker generations, revocation/rollback and malformed sources. ROI extraction
+also has a typed incomplete result test. `VisualReferenceProbe` runs through actual private Activities in the existing
+locale and seven-layout scenarios: two-step consent/cancel, reference survival without the original preview, a second
+independent frame, explicit clearing, identical paused-policy revision changes and whitelist revocation. It never
+saves/enables automation. TIME remains refusal; deterministic synthetic fixtures may isolate later lifecycle assertions
+when a real-clock extraction times out, and the instrumentation stream records that distinction. The real window
+screenshot scenario separately requires successful production-budget descriptor extraction. No automatic screenshots,
+physical/OEM lifecycle coverage, real-ad recognition accuracy or power claim follows from these tests.

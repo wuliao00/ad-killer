@@ -21,7 +21,56 @@ public final class LearningVisual {
         try{return WORKERS.submit(()->{
             RoiTemplate.Result result;
             try{
-                RoiTemplate.Pixels pixels=new RoiTemplate.Pixels(){
+                RoiTemplate.Pixels pixels=pixels(bitmap,current);
+                if(!current.getAsBoolean())return;
+                if(bitmap.isRecycled() || bitmap.getWidth()!=frame.width || bitmap.getHeight()!=frame.height)
+                    throw new IllegalStateException("Private image no longer readable");
+                RoiTemplate.Budget budget=new RoiTemplate.Budget(1000000,150000000L);
+                List<RoiTemplate.Roi> candidates=new ArrayList<>();
+                for(LearningFrame.Target target:frame.targets)candidates.add(roi(frame,target));
+                result=RoiTemplate.analyze(pixels,roi(frame,selected),candidates,budget);
+            }catch(RuntimeException|OutOfMemoryError unavailable){
+                // A null result is incomplete, never a zero-hit recognition result.
+                result=null;
+            }
+            if(current.getAsBoolean() && !Thread.currentThread().isInterrupted())completed.accept(result);
+        });}catch(RejectedExecutionException busy){return null;}
+    }
+    /** Explicit extraction only; caller must separately confirm and publish to its scoped memory slot. */
+    public static Future<?> remember(Bitmap bitmap,LearningFrame frame,LearningFrame.Target selected,
+            BooleanSupplier current,Consumer<RoiTemplate.Extraction> completed){
+        if(bitmap==null || frame==null || !frame.targets.contains(selected) || current==null || completed==null)return null;
+        try{return WORKERS.submit(()->{
+            RoiTemplate.Extraction extraction=null;
+            try{
+                if(!current.getAsBoolean())return;
+                validate(bitmap,frame);
+                extraction=RoiTemplate.extract(pixels(bitmap,current),roi(frame,selected),new RoiTemplate.Budget(1000000,150000000L));
+            }catch(RuntimeException|OutOfMemoryError unavailable){ /* No partial reference. */ }
+            if(current.getAsBoolean() && !Thread.currentThread().isInterrupted())completed.accept(extraction);
+        });}catch(RejectedExecutionException busy){return null;}
+    }
+    /** Recognition only against a different explicitly captured image; no implicit screenshot request. */
+    public static Future<?> compare(io.github.adkiller.core.VisualReference.Snapshot reference,Bitmap bitmap,LearningFrame frame,
+            BooleanSupplier current,Consumer<RoiTemplate.Result> completed){
+        if(reference==null || bitmap==null || frame==null || frame.targets.size()>32 || current==null || completed==null)return null;
+        try{return WORKERS.submit(()->{
+            RoiTemplate.Result report=null;
+            try{
+                if(!current.getAsBoolean())return;
+                validate(bitmap,frame);List<RoiTemplate.Roi> candidates=new ArrayList<>();
+                for(LearningFrame.Target target:reference.candidates(frame))candidates.add(roi(frame,target));
+                report=reference.template.compare(pixels(bitmap,current),candidates,new RoiTemplate.Budget(1000000,150000000L));
+            }catch(RuntimeException|OutOfMemoryError unavailable){ /* Incomplete, not a negative match. */ }
+            if(current.getAsBoolean() && !Thread.currentThread().isInterrupted())completed.accept(report);
+        });}catch(RejectedExecutionException busy){return null;}
+    }
+    private static void validate(Bitmap bitmap,LearningFrame frame){
+        if(bitmap.isRecycled() || bitmap.getWidth()!=frame.width || bitmap.getHeight()!=frame.height)
+            throw new IllegalStateException("Private image no longer readable");
+    }
+    private static RoiTemplate.Pixels pixels(Bitmap bitmap,BooleanSupplier current){
+        return new RoiTemplate.Pixels(){
                     private int[] row;
                     private int left,lastY=-1;
                     public int width(){return bitmap.getWidth();}
@@ -39,19 +88,6 @@ public final class LearningVisual {
                         return row[x-left];
                     }
                 };
-                if(!current.getAsBoolean())return;
-                if(bitmap.isRecycled() || bitmap.getWidth()!=frame.width || bitmap.getHeight()!=frame.height)
-                    throw new IllegalStateException("Private image no longer readable");
-                RoiTemplate.Budget budget=new RoiTemplate.Budget(1000000,150000000L);
-                List<RoiTemplate.Roi> candidates=new ArrayList<>();
-                for(LearningFrame.Target target:frame.targets)candidates.add(roi(frame,target));
-                result=RoiTemplate.analyze(pixels,roi(frame,selected),candidates,budget);
-            }catch(RuntimeException|OutOfMemoryError unavailable){
-                // A null result is incomplete, never a zero-hit recognition result.
-                result=null;
-            }
-            if(current.getAsBoolean() && !Thread.currentThread().isInterrupted())completed.accept(result);
-        });}catch(RejectedExecutionException busy){return null;}
     }
     private static RoiTemplate.Roi roi(LearningFrame frame,LearningFrame.Target target){
         return new RoiTemplate.Roi(target.left-frame.left,target.top-frame.top,target.right-frame.left,target.bottom-frame.top);

@@ -26,6 +26,7 @@ public final class AdAccessibilityService extends AccessibilityService {
     private boolean screenReceiverRegistered;
     private final android.content.BroadcastReceiver screenOff = new android.content.BroadcastReceiver() {
         @Override public void onReceive(android.content.Context context, Intent intent) {
+            io.github.adkiller.learning.LearningReference.clear();
             if (learning != null) learning.cancel("屏幕已关闭，截图学习已清除");
         }
     };
@@ -43,6 +44,7 @@ public final class AdAccessibilityService extends AccessibilityService {
         return s.learning==null ? "截图学习尚未初始化" : s.learning.status();
     }
     public static void clearLearningCapture() {
+        io.github.adkiller.learning.LearningReference.clear();
         AdAccessibilityService s=instance;
         if(s!=null && s.learning!=null)s.learning.cancel("截图学习已清除");
         else io.github.adkiller.learning.LearningBuffer.clear();
@@ -211,10 +213,12 @@ public final class AdAccessibilityService extends AccessibilityService {
         }
     }
     @Override public void onInterrupt() {
+        io.github.adkiller.learning.LearningReference.clear();
         if (learning != null) learning.cancel("服务已中断，截图学习已清除");
         if (store != null) store.setMaster(false);
     }
     @Override public void onDestroy() {
+        io.github.adkiller.learning.LearningReference.clear();
         alive = false;
         instance = null;
         if (learning != null) learning.destroy();

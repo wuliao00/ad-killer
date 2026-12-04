@@ -45,7 +45,7 @@
     <string name="learn_expired">"Preview expired and was cleared"</string>
     <string name="learn_missing">"No valid frame; capture again explicitly"</string>
     <string name="learn_title">"Frozen preview · no live clicks"</string>
-    <string name="learn_hint">"One memory-only preview, valid for 60 seconds. Cleared on backgrounding or loss of focus. Tap or drag to inspect coordinates; saved drafts are disabled."</string>
+    <string name="learn_hint">"The frozen image stays in memory for 60 seconds and is cleared when you leave or lose focus. Tap or drag to inspect coordinates; drafts are disabled. A separately confirmed reference cannot outlive the original capture deadline."</string>
     <string name="learn_select">"Tap the image or select a candidate"</string>
     <string name="learn_coordinates">"Screen (%1$d, %2$d) · normalized window (%3$.4f, %4$.4f)"</string>
     <string name="learn_no_target">"No safe skip target here; no coordinate-click rule will be created"</string>

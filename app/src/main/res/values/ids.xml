@@ -9,4 +9,9 @@
     <item name="rule_package" type="id" />
     <item name="rule_text" type="id" />
     <item name="rule_view_id" type="id" />
+    <item name="learning_ref_prepare" type="id" />
+    <item name="learning_ref_confirm" type="id" />
+    <item name="learning_ref_cancel" type="id" />
+    <item name="learning_ref_compare" type="id" />
+    <item name="learning_ref_clear" type="id" />
 </resources>

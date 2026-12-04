@@ -120,6 +120,13 @@ public class LearningCaptureInstrumentation extends Instrumentation {
                     captured[0].frame.targets.get(0),()->false,report->stale.incrementAndGet());
             check(canceled!=null,"Canceled analysis was unexpectedly queued");canceled.get(5,java.util.concurrent.TimeUnit.SECONDS);
             check(stale.get()==0,"Revoked visual request published a result");
+            java.util.concurrent.CountDownLatch extracted=new java.util.concurrent.CountDownLatch(1);
+            final io.github.adkiller.core.RoiTemplate.Extraction[] reference={null};
+            java.util.concurrent.Future<?> extraction=io.github.adkiller.learning.LearningVisual.remember(captured[0].bitmap,captured[0].frame,
+                    captured[0].frame.targets.get(0),()->true,result->{reference[0]=result;extracted.countDown();});
+            check(extraction!=null && extracted.await(5,java.util.concurrent.TimeUnit.SECONDS),"Actual reference extraction did not finish");
+            check(reference[0]!=null && reference[0].template!=null && reference[0].failure==io.github.adkiller.core.RoiTemplate.Failure.NONE,
+                    "Actual screenshot did not produce a complete reference descriptor");
             captured[0].bitmap.recycle();captured[0]=null;
             android.view.accessibility.AccessibilityNodeInfo root=automation.getRootInActiveWindow();
             check(root!=null,"Fixture window disappeared before click-counter assertion");

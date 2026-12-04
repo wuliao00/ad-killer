@@ -76,6 +76,15 @@ public final class RoiTemplate {
         try{return capture(pixels,reference,budget).compare(pixels,candidates,budget);}
         catch(RuntimeException unavailable){return failed(unavailable);}
     }
+    public static final class Extraction {
+        public final RoiTemplate template;
+        public final Failure failure;
+        private Extraction(RoiTemplate template,Failure failure){this.template=template;this.failure=failure;}
+    }
+    public static Extraction extract(Pixels pixels,Roi roi,Budget budget){
+        try{return new Extraction(capture(pixels,roi,budget),Failure.NONE);}
+        catch(RuntimeException unavailable){return new Extraction(null,failed(unavailable).failure);}
+    }
     public static RoiTemplate capture(Pixels pixels,Roi roi,Budget budget){
         if(pixels==null || roi==null || budget==null || pixels.width()<1 || pixels.height()<1
                 || pixels.width()>8192 || pixels.height()>8192 || (long)pixels.width()*pixels.height()>8000000 || !roi.valid(pixels))

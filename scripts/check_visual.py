@@ -28,3 +28,27 @@ for folder in ('service','privileged'):
     for file in (base/folder).glob('*.java'):
         assert 'RoiTemplate' not in file.read_text() and 'LearningVisual' not in file.read_text(),file
 print('PASS: bounded private ROI analysis, two-worker/no-queue limit, cancel generation and no action/image sinks (source checks only)')
+
+slot=(base/'core/VisualReference.java').read_text()
+reference=(base/'learning/LearningReference.java').read_text()
+for source in (slot,reference):
+    for forbidden in ('FileOutputStream','MediaStore','openOutputStream','getContentResolver','.compress(',
+                      'ClipboardManager','Socket(','HttpURLConnection','Base64','performAction','dispatchGesture','takeScreenshot','.edit(', 'System.out'):
+        assert forbidden not in source,forbidden
+assert 'expectedGeneration!=generation' in slot and 'LearningFrame.fresh(now,capturedAt)' in slot
+assert 'label.equals(target.label) && id.equals(target.viewId) && textOnly==target.textOnly' in slot
+assert 'width==frame.width && height==frame.height' in slot
+assert 'registerOnSharedPreferenceChangeListener' in reference and 'unregisterOnSharedPreferenceChangeListener' in reference
+assert 'config.localRevision!=frame.revision' in reference and 'Policy.allowedPackage' in reference
+assert 'LearningFrame.KEEP_MS-(now-capturedAt)' in reference
+assert 'getApplicationContext()' in reference and 'MAIN.removeCallbacks(EXPIRE)' in reference
+assert 'referenceConsent.getVisibility()!=View.VISIBLE' in preview
+assert 'reference!=io.github.adkiller.learning.LearningReference.get' in preview
+assert 'referenceGeneration==io.github.adkiller.learning.LearningReference.generation()' in preview
+assert 'confirmReference.setOnClickListener(v->rememberVisual())' in preview
+service=(base/'service/AdAccessibilityService.java').read_text()
+assert service.count('LearningReference.clear()')==4
+for path in base.rglob('*.java'):
+    if path.name not in ('LearningActivity.java','LearningReference.java'):
+        assert 'LearningReference.publish(' not in path.read_text(),path
+print('PASS: explicit memory reference, original TTL, scoped candidates, observer revocation and late-worker guardrails (source checks only)')

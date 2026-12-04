@@ -108,5 +108,12 @@ public final class RoiTemplateTest {
         RoiTemplate.Result invalid=RoiTemplate.analyze(batched,new RoiTemplate.Roi(-1,0,32,32),Collections.singletonList(roi),budget());
         assertEquals(RoiTemplate.Failure.READ,invalid.failure);assertEquals(2,prepared[0]);
     }
+    @Test public void extractionNeverPublishesPartialDescriptor(){
+        RoiTemplate.Extraction good=RoiTemplate.extract(reference(),roi,budget());assertNotNull(good.template);assertEquals(RoiTemplate.Failure.NONE,good.failure);
+        RoiTemplate.Extraction exhausted=RoiTemplate.extract(reference(),roi,new RoiTemplate.Budget(1,150000000L,()->0L));
+        assertNull(exhausted.template);assertEquals(RoiTemplate.Failure.OPERATIONS,exhausted.failure);
+        final long[] clock={0};RoiTemplate.Extraction timeout=RoiTemplate.extract(reference(),roi,new RoiTemplate.Budget(1000000,50,()->clock[0]++));
+        assertNull(timeout.template);assertEquals(RoiTemplate.Failure.TIME,timeout.failure);
+    }
     private void incomplete(RoiTemplate.Result report){assertEquals(RoiTemplate.Status.INCOMPLETE,report.status);assertTrue(report.scores.isEmpty());assertEquals(0,report.similarCount);}
 }

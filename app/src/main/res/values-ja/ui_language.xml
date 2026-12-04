@@ -45,7 +45,7 @@
     <string name="learn_expired">"プレビューの期限が切れ、消去しました"</string>
     <string name="learn_missing">"有効な静止画がありません。再度明示的に撮影してください"</string>
     <string name="learn_title">"静止画で学習 · 実画面はタップしません"</string>
-    <string name="learn_hint">"メモリ内の一度限りのプレビューです。有効期間は60秒で、背面移動やフォーカス喪失時に消去します。タップやドラッグで座標を確認できます。保存する下書きは無効状態です。"</string>
+    <string name="learn_hint">"静止画はメモリ内で60秒間有効で、この画面を離れるかフォーカスを失うと消去します。タップやドラッグで座標を確認でき、下書きは無効状態です。別途確認した参照も元画像の期限を超えて保持しません。"</string>
     <string name="learn_select">"画像をタップするか、候補を選択してください"</string>
     <string name="learn_coordinates">"画面座標 (%1$d, %2$d) · ウィンドウ正規化 (%3$.4f, %4$.4f)"</string>
     <string name="learn_no_target">"安全なスキップ候補がありません。座標タップのルールは作成しません"</string>
