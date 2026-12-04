@@ -2,5 +2,6 @@
     <application android:allowBackup="false" android:label="净启测试窗口（非正式应用）"
         android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity android:name=".FixtureActivity" android:exported="true" />
+        <activity android:name=".AlternateFixtureActivity" android:exported="true" />
     </application>
 </manifest>

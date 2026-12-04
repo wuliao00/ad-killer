@@ -42,7 +42,7 @@ public final class NodeEngine {
     private final PauseGate videoGate = new PauseGate();
     private String foreground, pendingPackage, currentActivity;
     private boolean startupOpen;
-    private long lastScan, foregroundSince;
+    private long lastScan, foregroundSince, activitySince=-1;
     private long appVersion = -1;
     private long lastAction = -3000;
     private final WindowGate windowGate=new WindowGate();
@@ -75,7 +75,7 @@ public final class NodeEngine {
         handler.removeCallbacks(scanTask);
         handler.removeCallbacks(expireTask);
 
-        foreground = null; currentActivity = null; startupOpen = false;
+        foreground = null; currentActivity = null; activitySince=-1; startupOpen = false;
         pauseGate.leave(); videoGate.leave();
         gate.reset();
         budget.reset();
@@ -141,12 +141,14 @@ public final class NodeEngine {
             finally{active.recycle();}
             now=SystemClock.elapsedRealtime(); // The active-window Binder read may have blocked.
             cancelVerification();handler.removeCallbacks(scanTask);handler.removeCallbacks(expireTask);
-            foreground=pkg;currentActivity=null;startupOpen=allowed;foregroundSince=now;timingStates.clear();
+            foreground=pkg;currentActivity=null;activitySince=-1;startupOpen=allowed;foregroundSince=now;timingStates.clear();
             appVersion=-1;
             gate.foreground(pkg,now);budget.reset();pauseGate.leave();videoGate.leave();
             if(allowed)handler.postDelayed(expireTask,SessionGate.WINDOW_MS);
         }
-        if(type==WindowGate.STATE && activity!=null && activity.startsWith(pkg+"."))currentActivity=activity;
+        if(type==WindowGate.STATE && activity!=null && activity.startsWith(pkg+".") && !activity.equals(currentActivity)){
+            currentActivity=activity;activitySince=now;
+        }
         windowGate.foreground(pkg,config.localRevision);
         if(!allowed || (!(startupOpen && gate.canAttempt(pkg,now)) && !contextual(config) && !video(config))
                 || !windowGate.admit(windowId,currentActivity)){rejectedEvents++;return;}
@@ -235,6 +237,10 @@ public final class NodeEngine {
                     passTier,passNodes,passQueries,eventCount,rejectedEvents,passMemoHit);}catch(RuntimeException ignored){}
         }
     }
+    private long timingElapsed(io.github.adkiller.core.GkdTiming timing,long now){
+        long origin=timing.inherited && timing.reset==io.github.adkiller.core.GkdTiming.Reset.ACTIVITY?activitySince:foregroundSince;
+        return origin<0 || now<origin?-1:now-origin;
+    }
     private void clearPendingTiming(){
         for(io.github.adkiller.core.GkdTiming.State state:timingStates.values())state.missing();
     }
@@ -247,7 +253,7 @@ public final class NodeEngine {
         long eligibleAt=SystemClock.elapsedRealtime();
         references.removeIf(rule->!rule.gkd.contextMatches(pkg,currentActivity,appVersion,eligibleAt-foregroundSince)
                 || rule.gkd.timing!=null && !timingStates.computeIfAbsent(rule,ignored->new io.github.adkiller.core.GkdTiming.State())
-                        .eligible(rule.gkd.timing,eligibleAt-foregroundSince,eligibleAt));
+                        .eligible(rule.gkd.timing,timingElapsed(rule.gkd.timing,eligibleAt),eligibleAt));
         if(references.isEmpty())return false;
         long started=SystemClock.elapsedRealtime();int evaluated=0,candidates=0;
         AccessibilityNodeInfo root=environment.root();if(root==null){clearPendingTiming();return false;}
@@ -263,12 +269,12 @@ public final class NodeEngine {
                     io.github.adkiller.core.GkdTiming.State timing=rule.gkd.timing==null?null:
                             timingStates.computeIfAbsent(rule,ignored->new io.github.adkiller.core.GkdTiming.State());
                     long observed=SystemClock.elapsedRealtime();
-                    if(timing!=null && !timing.eligible(rule.gkd.timing,observed-foregroundSince,observed))continue;
+                    if(timing!=null && !timing.eligible(rule.gkd.timing,timingElapsed(rule.gkd.timing,observed),observed))continue;
                     int[] matches=referenceTargets(rule.gkd,snapshot);
                     if(timing!=null){
                         if(matches.length==0){timing.missing();continue;}
                         observed=SystemClock.elapsedRealtime();
-                        if(!timing.positive(rule.gkd.timing,observed-foregroundSince,observed))continue;
+                        if(!timing.positive(rule.gkd.timing,timingElapsed(rule.gkd.timing,observed),observed))continue;
                     }
                     for(int target:matches){
                         AccessibilityNodeInfo node=snapshot.nodes.get(target);
@@ -288,7 +294,7 @@ public final class NodeEngine {
                             return valid;
                           }
                           @Override public boolean ready(long now){
-                              return timing==null || timing.ready(rule.gkd.timing,now-foregroundSince,now);
+                              return timing==null || timing.ready(rule.gkd.timing,timingElapsed(rule.gkd.timing,now),now);
                           }
                           @Override public void attempted(long now){if(timing!=null)timing.attempted(now);}
                         };

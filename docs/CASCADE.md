@@ -79,7 +79,7 @@ L2 的原单节点规则没有命中后才运行关系路径，两套引擎共�
 ## 有界时序条件（gkd-reference-v3）
 
 UI 扩展导入遇到 `matchDelay`、`actionDelay`、`actionCd`、`actionMaximum` 或
-`matchTime` 时使用显式 v3，不会把这些元数据删除后当成立即点击的单式规则：
+`matchTime` 时，历史版本使用显式 v3（新导入的 v4 分流见下文），不会把这些元数据删除后当成立即点击的单式规则：
 
 - 保存应用/组/规则三层原始整数约束，各层取交集（延迟与冷却取较大值、次数与结束时间取较小值），不是声称完整复刻上游的 rule-over-group 覆盖机制。默认仍受前台会话最多一次动作、10 秒和窗口最多三次查询的独立更严格限制。
 - `matchDelay` 以进入已选前台应用的单调时钟为基准；该层 `matchTime` 的结束点是本层 matchDelay + matchTime，且不能超过既有 10 秒会话上限；0 不会被当作缺省无限时长。显式 `actionMaximum: 0` 可以导入但永不动作。
@@ -89,3 +89,25 @@ UI 扩展导入遇到 `matchDelay`、`actionDelay`、`actionCd`、`actionMaximum
 
 语义参考固定 GKD 提交 `301e7e0a2aeb6ede954dcb93dbf53e56ae45a57d` 的
 `rule/RuleExecutionParameters.kt`、`RuleExecutionState.kt`、`RuleStatus.kt`；本地代码是保守有界适配，不应把三层交集、三次查询或更严格的一次尝试说成上游完整调度。
+
+## 版本化继承与 Activity 时钟（gkd-reference-v4）
+
+扩展导入现在对**应用层没有时序字段**、组/规则含时序字段或 `resetMatch` 的输入保存 v4。
+规则字段存在时覆盖组字段（包括显式 0），不存在才继承；不是先取交集再覆盖。
+默认 matchDelay/actionDelay 为 0、actionCd 为 1000ms、actionMaximum 受本地 1000 上限约束、
+matchTime 缺省仍受本地 10 秒窗口限制。结束点是解析后的 matchDelay + matchTime，截到 10 秒；
+显式 matchTime=0 不是无限。未知、错误类型、越界、`resetMatch: match` 等即使被规则覆盖也整条拒绝。
+
+- resetMatch 默认 `activity`，也支持显式 `app`。Activity 时钟仅由已选包的 STATE 事件里包名前缀匹配的 Activity 名变化更新；
+  重复 STATE 不重启，同 Activity 的新窗口只清 pending positive，不重置次数/冷却；没有已知 Activity 时 activity 模式拒绝执行。
+- 单规则私有计时状态在观察到更新的时钟原点时清除 pending/count/cooldown；单调时钟倒退或旧原点均拒绝。
+  `app` 和旧 v3 仍用前台基准。**两种模式都不能重置独立的前台单次尝试/10 秒总预算**；Activity 切换不是获得多次点击的手段。
+- 保存的 v1/v2/v3 不迁移、不改义；带非标准应用层时序字段的新导入继续使用显式 v3 三层交集。
+  v4 必须恰有三个 timing 对象，首个应用层为空，不能改引擎标记后默默降级。
+- 只有参数/时钟语义这一部分更接近固定上游；上下文仍按本地三层交集、仅 click、安全“跳过”目标、
+  动作前完整复核、150/600/1500ms 三次扫描和暂停/白名单/授权门均保持。
+  参数等待超过现有三次机会不会补轮询；默认无时序的旧单节点转换不在本增量自动改成上游调度。
+
+增加 GkdInheritanceTest 的覆盖/缺省/零值/非法遮蔽值/时钟/备份回归，保留 GkdTimingTest 的旧 v3 测试；
+CascadeProbe 用实际独立 fixture 的两个 Activity、真实树和合成事件检查规则覆盖、白名单、app/activity/default 时钟及三次预算。
+这些是模拟器验证，不证明 OEM Activity 事件识别、真实广告、Shizuku 授权或功耗；完整关联/共享状态/全局组/动作调度仍未完成。

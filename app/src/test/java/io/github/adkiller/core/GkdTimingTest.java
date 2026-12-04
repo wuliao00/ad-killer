@@ -57,7 +57,7 @@ public final class GkdTimingTest {
         assertTrue(RuleImport.parse(input,Collections.emptyList()).rules.isEmpty());
         RuleImport.Report report=parse(input);assertEquals(report.summary().toString(),1,report.rules.size());
         Rule r=report.rules.get(0);assertFalse(r.enabled);assertTrue(r.gkd.reference);assertTrue(r.gkd.compound);
-        assertEquals("gkd-reference-v3",r.gkd.json().getString("engine"));assertEquals(200,r.gkd.timing.matchDelay);
+        assertEquals("gkd-reference-v4",r.gkd.json().getString("engine"));assertEquals(200,r.gkd.timing.matchDelay);
         assertEquals(1000,r.gkd.timing.matchDeadline);assertEquals(5000,r.gkd.timing.cooldown);
         assertTrue(r.gkd.expression().contains("timing"));
         Config c=new Config();c.master=true;c.rules.add(r);Config restored=Config.fromImport(c.toJson().toString());
@@ -74,7 +74,7 @@ public final class GkdTimingTest {
         }
         assertTrue(parse(source(new JSONObject().put("matches","[text='跳过广告']").put("priorityTime",100))).rules.isEmpty());
         assertTrue(parse(source(new JSONObject().put("matches","[text='跳过广告']").put("order",-1))).rules.isEmpty());
-        for(String reset:Arrays.asList("activity","match","unknown"))
+        for(String reset:Arrays.asList("match","unknown"))
             assertTrue(parse(source(new JSONObject().put("matches","[text='跳过广告']").put("actionDelay",100).put("resetMatch",reset))).rules.isEmpty());
         assertTrue(parse(source(new JSONObject().put("matches","[text='跳过广告']").put("actionDelay",-1))).rules.isEmpty());
     }

@@ -66,7 +66,7 @@ public final class RuleImport {
         names.add(app?"groups":"rules");if(app)names.add("id");
         while(it.hasNext())if(!names.contains(it.next()))return false;return true;
     }
-    private static JSONObject specData(boolean timed,JSONObject...layers)throws JSONException {
+    private static JSONObject specData(boolean timed,boolean inherited,JSONObject...layers)throws JSONException {
         long window=10000;JSONArray contexts=new JSONArray();
         for(JSONObject layer:layers){
             JSONObject context=new JSONObject();
@@ -78,12 +78,12 @@ public final class RuleImport {
                 if(n<0 || !timed && (k.equals("actionMaximum")&&n<1 || k.equals("actionCd")&&n>1500))throw new IllegalArgumentException("不支持的时序或次数条件");
                 if(!timed && k.equals("matchTime")&&n>0)window=Math.min(window,n);
             }
-            if(layer.has("resetMatch")&&!"app".equals(layer.optString("resetMatch")))throw new IllegalArgumentException("不支持的重置条件");
+            if(layer.has("resetMatch") && !("app".equals(layer.opt("resetMatch")) || inherited && "activity".equals(layer.opt("resetMatch"))))throw new IllegalArgumentException("不支持的重置条件");
         }
         return new JSONObject().put("contexts",contexts).put("windowMs",window);
     }
     private static GkdSpec spec(String selector,java.util.function.Consumer<String> referenceValidator,JSONObject...layers)throws JSONException {
-        JSONObject data=specData(false,layers).put("selector",selector);
+        JSONObject data=specData(false,false,layers).put("selector",selector);
         try{return new GkdSpec(data);}catch(IllegalArgumentException unsupported){
             if(referenceValidator==null)throw unsupported;
             referenceValidator.accept(selector);
@@ -93,12 +93,16 @@ public final class RuleImport {
     private static GkdSpec compound(JSONObject rule,java.util.function.Consumer<String> validator,JSONObject...layers)throws JSONException {
         if(validator==null)throw new IllegalArgumentException("复合选择器需要引用引擎");
         boolean timed=hasTiming(layers);
-        JSONObject data=specData(timed,layers).put("engine",timed?"gkd-reference-v3":"gkd-reference-v2");
+        // Nonstandard app-layer execution constraints retain the explicit legacy v3 intersection.
+        // A normal GKD app has only id/name/groups; v4 resolves its group/rule execution parameters.
+        boolean inherited=timed && layers.length==3 && !hasTiming(layers[0]);
+        JSONObject data=specData(timed,inherited,layers).put("engine",timed?(inherited?"gkd-reference-v4":"gkd-reference-v3"):"gkd-reference-v2");
         if(timed){
             JSONArray constraints=new JSONArray();
             for(JSONObject layer:layers){
                 JSONObject values=new JSONObject();
-                for(String key:new String[]{"matchDelay","actionDelay","actionCd","actionMaximum","matchTime"})
+                for(String key:(inherited?new String[]{"matchDelay","actionDelay","actionCd","actionMaximum","matchTime","resetMatch"}
+                        :new String[]{"matchDelay","actionDelay","actionCd","actionMaximum","matchTime"}))
                     if(layer.has(key))values.put(key,layer.get(key));
                 constraints.put(values);
             }
@@ -111,7 +115,7 @@ public final class RuleImport {
         return result;
     }
     private static boolean hasTiming(JSONObject...layers){
-        for(JSONObject layer:layers)for(String key:new String[]{"matchDelay","actionDelay","actionCd","actionMaximum","matchTime"})
+        for(JSONObject layer:layers)for(String key:new String[]{"matchDelay","actionDelay","actionCd","actionMaximum","matchTime","resetMatch"})
             if(layer.has(key))return true;
         return false;
     }

@@ -10,7 +10,7 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 
 /** Standalone CI-only window, no ad SDK, permissions or private data; click counter is observable by tests. Not bundled in user APK. */
-public final class FixtureActivity extends Activity {
+public class FixtureActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         if(getIntent().getBooleanExtra("secure",false))getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);

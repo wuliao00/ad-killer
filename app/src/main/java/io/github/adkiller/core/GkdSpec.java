@@ -3,7 +3,7 @@ package io.github.adkiller.core;
 import org.json.*;
 import java.util.*;
 
-/** Immutable imported conditions. Layer constraints are intersected, never widened by dropping one. */
+/** Immutable imported conditions. Contexts intersect; execution parameters use an explicit schema version. */
 public final class GkdSpec {
     private final JSONObject data;
     private final NodeSelector selector;
@@ -17,9 +17,10 @@ public final class GkdSpec {
         data=new JSONObject(input.toString());
         String engine=data.has("engine")?data.getString("engine"):"";
         reference=data.has("engine");
-        boolean timed="gkd-reference-v3".equals(engine);
+        boolean inherited="gkd-reference-v4".equals(engine);
+        boolean timed=inherited || "gkd-reference-v3".equals(engine);
         compound=timed || "gkd-reference-v2".equals(engine);
-        timing=timed?new GkdTiming(data.getJSONArray("timing")):null;
+        timing=timed?new GkdTiming(data.getJSONArray("timing"),inherited):null;
         if(reference && !compound && !"gkd-reference-v1".equals(engine))throw new IllegalArgumentException("未知选择器引擎");
         if(compound){
             if(!keys(data,"engine","contexts","windowMs","matches","anyMatches","excludeMatches","excludeAllMatches",timed?"timing":"engine"))throw new IllegalArgumentException("未知复合规则条件");
@@ -30,7 +31,7 @@ public final class GkdSpec {
                 count+=list.size();for(String value:list)chars+=value.length();
             }
             if(positiveMatches.isEmpty() && anyMatches.isEmpty() || count>16 || chars>16384)throw new IllegalArgumentException("复合选择器预算或正向条件无效");
-            expression="matches: "+positiveMatches+"\nanyMatches: "+anyMatches+"\nexcludeMatches: "+excludeMatches+"\nexcludeAllMatches: "+excludeAllMatches+(timed?"\ntiming (intersected): "+timing.json():"");
+            expression="matches: "+positiveMatches+"\nanyMatches: "+anyMatches+"\nexcludeMatches: "+excludeMatches+"\nexcludeAllMatches: "+excludeAllMatches+(timed?"\ntiming ("+(inherited?"rule > group; reset="+timing.reset:"intersected")+"): "+timing.json():"");
         }else{
             if(!keys(data,"selector","contexts","windowMs","engine"))throw new IllegalArgumentException("未知规则条件");
             Object expr=data.get("selector");if(!(expr instanceof String))throw new IllegalArgumentException("选择器类型错误");

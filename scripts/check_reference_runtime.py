@@ -26,4 +26,13 @@ assert 'input, maxOperations, timeoutNanos, System::nanoTime)' in bridge
 assert 'reference.ready(now)' in engine and engine.index('!reference.ready(now)') > engine.index('// Revalidate latest configuration immediately before any side effect.')
 assert engine.index('reference.attempted(now)') < engine.index('boolean success = node.performAction')
 assert 'timingStates.clear()' in engine
+timing = (base / 'core/GkdTiming.java').read_text()
+spec = (base / 'core/GkdSpec.java').read_text()
+assert '"gkd-reference-v4".equals(engine)' in spec
+assert 'data.length()!=3 || data.getJSONObject(0).length()!=0' in timing
+assert 'rule.has(key)?rule:group' in timing and 'origin<clockOrigin' in timing
+assert 'timing.reset==io.github.adkiller.core.GkdTiming.Reset.ACTIVITY?activitySince:foregroundSince' in engine
+assert '!activity.equals(currentActivity)' in engine
+for call in ('eligibleAt', 'observed', 'now'):
+    assert 'timingElapsed(rule.gkd.timing,'+call+')' in engine
 print('PASS: typed immutable bounded reference matching, complete sensitive-free trees and pre-action revalidation (source checks only)')

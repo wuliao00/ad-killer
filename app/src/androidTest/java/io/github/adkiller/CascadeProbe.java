@@ -142,6 +142,40 @@ final class CascadeProbe {
             check(authorizationTime.get()-delayedEpoch>=1000,"Delay was bypassed before synchronous authorization");
             SystemClock.sleep(700);on(handler,()->{});assertClicks(automation,4);
             check(stats.json().getInt("samples")==3,"Delayed action did not use exactly the existing three passes");
+            // Explicit v4 inheritance must reach the same safe action path, while whitelist still wins.
+            Rule overriding=referenceSpec(new org.json.JSONObject().put("matches",skip).put("matchDelay",0)
+                    .put("actionDelay",0).put("actionMaximum",1),new org.json.JSONObject()
+                    .put("matchDelay",9000).put("actionDelay",9000).put("actionMaximum",0));
+            check("gkd-reference-v4".equals(overriding.gkd.json().getString("engine")),"Missing v4 marker");
+            on(handler,()->{config.rules.clear();config.rules.add(overriding);config.whitelist.add(PKG);config.localRevision++;
+                engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0);});
+            SystemClock.sleep(700);on(handler,()->{});
+            check(attempts.get()==4 && stats.json().getInt("samples")==0,"Inheritance bypassed whitelist");assertClicks(automation,4);
+            on(handler,()->{config.whitelist.clear();config.localRevision++;engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0);});
+            SystemClock.sleep(2400);on(handler,()->{});
+            check(attempts.get()==5 && stats.json().getInt("samples")==1,"Rule values did not override group values");assertClicks(automation,5);
+            // Switching actual Activities inside one selected package must not restart the app/session clock.
+            // The same 2500ms delay is already elapsed for reset=app, but not for reset=activity/default.
+            int expectedAttempts=5;
+            for(String resetMode:new String[]{"activity","app","default"}){
+                int firstWindow=launchFixture(test,automation,ACTIVITY);
+                org.json.JSONObject definition=new org.json.JSONObject().put("matches",skip).put("matchDelay",2500);
+                if(!"default".equals(resetMode))definition.put("resetMatch",resetMode);
+                Rule switching=referenceSpec(definition);
+                on(handler,()->{config.rules.clear();config.rules.add(switching);config.localRevision++;engine.reset();stats.clear();
+                    engine.event(WindowGate.STATE,PKG,ACTIVITY,firstWindow,0);});
+                SystemClock.sleep(2700);on(handler,()->{});
+                check(attempts.get()==expectedAttempts,"Delay executed in exhausted first Activity");assertClicks(automation,0);
+                String alternate=PKG+".AlternateFixtureActivity";
+                int secondWindow=launchFixture(test,automation,alternate);
+                on(handler,()->{stats.clear();engine.event(WindowGate.STATE,PKG,alternate,secondWindow,0);
+                    for(int i=0;i<100;i++)engine.event(WindowGate.STATE,PKG,alternate,secondWindow,0);});
+                SystemClock.sleep(2400);on(handler,()->{});
+                if("app".equals(resetMode))expectedAttempts++;
+                check(attempts.get()==expectedAttempts,"Wrong reset clock for "+resetMode+": "+stats.json());
+                assertClicks(automation,"app".equals(resetMode)?1:0);
+                check(stats.json().getInt("samples")==("app".equals(resetMode)?1:3),"Reset changed the bounded pass count");
+            }
             // A full input-bearing tree must not become a pruned tree that satisfies a negative rule.
             test.getTargetContext().startActivity(new Intent(test.getTargetContext(),io.github.adkiller.ui.MainActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));waitWindow(automation,test.getTargetContext().getPackageName());
@@ -152,7 +186,7 @@ final class CascadeProbe {
             on(handler,()->{config.rules.clear();config.rules.add(inputRule);config.localRevision++;
                 engine.reset();engine.event(WindowGate.STATE,PKG,ACTIVITY,inputWindow,0);});
             SystemClock.sleep(2400);on(handler,()->{});
-            check(attempts.get()==4,"Input-bearing reference tree was accepted");assertClicks(automation,0);
+            check(attempts.get()==6,"Input-bearing reference tree was accepted");assertClicks(automation,0);
         }finally{
             on(handler,engine::reset);thread.quitSafely();thread.join(3000);
         }
@@ -161,13 +195,22 @@ final class CascadeProbe {
         return referenceExpression("@Button[text='跳过广告' && parent.getChild(0).text='"+expectedCounter+"'] <n FrameLayout[childCount=2]");
     }
     private static Rule referenceExpression(String expression) throws Exception {return referenceSpec(expression);}
-    private static Rule referenceSpec(Object definition) throws Exception {
+    private static Rule referenceSpec(Object definition) throws Exception {return referenceSpec(definition,new org.json.JSONObject());}
+    private static Rule referenceSpec(Object definition,org.json.JSONObject group) throws Exception {
         String source=new org.json.JSONObject().put("apps",new org.json.JSONArray().put(new org.json.JSONObject().put("id",PKG)
-                .put("groups",new org.json.JSONArray().put(new org.json.JSONObject().put("key",1).put("rules",new org.json.JSONArray().put(definition)))))).toString();
+                .put("groups",new org.json.JSONArray().put(group.put("key",1).put("rules",new org.json.JSONArray().put(definition)))))).toString();
         RuleImport.Report report=RuleImport.parseForApps(source,java.util.Collections.emptyList(),null,io.github.adkiller.selector.SnapshotSelectors::validate);
         check(report.rules.size()==1,"Reference import rejected fixture relation: "+report.summary());
         Rule r=report.rules.get(0);check(r.gkd.reference,"Fixture relation silently downgraded");
         return new Rule(r.id,r.packageName,r.label,r.viewId,true,r.textOnly,r.gkd);
+    }
+    private static int launchFixture(Instrumentation test,UiAutomation automation,String activity){
+        // Wait for a different package first, so package equality cannot select a stale old window.
+        test.getTargetContext().startActivity(new Intent(test.getTargetContext(),io.github.adkiller.ui.MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));waitWindow(automation,test.getTargetContext().getPackageName());
+        test.getTargetContext().startActivity(new Intent().setComponent(new ComponentName(PKG,activity))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        int window=waitWindow(automation,PKG);SystemClock.sleep(400);return window;
     }
     private static int waitWindow(UiAutomation automation,String pkg){
         for(int tries=0;tries<80;tries++){
