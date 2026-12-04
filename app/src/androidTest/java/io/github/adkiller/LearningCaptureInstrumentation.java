@@ -127,6 +127,7 @@ public class LearningCaptureInstrumentation extends Instrumentation {
             check(extraction!=null && extracted.await(5,java.util.concurrent.TimeUnit.SECONDS),"Actual reference extraction did not finish");
             check(reference[0]!=null && reference[0].template!=null && reference[0].failure==io.github.adkiller.core.RoiTemplate.Failure.NONE,
                     "Actual screenshot did not produce a complete reference descriptor");
+            io.github.adkiller.learning.LearningPerformance.clear();
             java.util.concurrent.CountDownLatch componentsDone=new java.util.concurrent.CountDownLatch(1);
             final io.github.adkiller.learning.LearningVisual.ComponentInspection[] components={null};
             java.util.concurrent.Future<?> componentTask=io.github.adkiller.learning.LearningVisual.components(captured[0].bitmap,captured[0].frame,
@@ -139,10 +140,24 @@ public class LearningCaptureInstrumentation extends Instrumentation {
             check(components[0]!=null && components[0].result!=null && components[0].result.complete(),
                     "Actual screenshot did not produce a complete structural report: "+componentOutcome+" phase="+componentPhase+" "+componentTiming);
             check(components[0].timing.wallNanos>=0 && components[0].timing.cpuNanos>=0,"Actual component worker clocks unavailable");
+            check(io.github.adkiller.learning.LearningPerformance.components().all.samples==1
+                    && io.github.adkiller.learning.LearningPerformance.components().complete.samples==1,"Actual complete worker did not enter manual metrics");
             java.util.concurrent.Future<?> revokedComponents=io.github.adkiller.learning.LearningVisual.components(captured[0].bitmap,captured[0].frame,
                     captured[0].frame.targets.get(0),()->false,report->stale.incrementAndGet());
             check(revokedComponents!=null,"Revoked component inspection was unexpectedly queued");revokedComponents.get(5,java.util.concurrent.TimeUnit.SECONDS);
             check(stale.get()==0,"Revoked components published a result");
+            check(io.github.adkiller.learning.LearningPerformance.components().all.samples==1,"Revoked-before-start work entered manual worker metrics");
+            java.util.concurrent.atomic.AtomicInteger checks=new java.util.concurrent.atomic.AtomicInteger();
+            java.util.concurrent.Future<?> revokedAfterStart=io.github.adkiller.learning.LearningVisual.components(captured[0].bitmap,captured[0].frame,
+                    captured[0].frame.targets.get(0),()->checks.incrementAndGet()==1,report->stale.incrementAndGet());
+            check(revokedAfterStart!=null,"Revoked-after-start component task was unexpectedly queued");revokedAfterStart.get(5,java.util.concurrent.TimeUnit.SECONDS);
+            io.github.adkiller.core.ComponentPerformanceWindow.Snapshot manual=io.github.adkiller.learning.LearningPerformance.components();
+            check(stale.get()==0 && manual.all.samples==2 && manual.incomplete.samples==1 && manual.callbackEligible==1,
+                    "Revoked-at-end work was dropped from metrics or delivered a stale callback");
+            check(io.github.adkiller.learning.LearningVisual.components(null,captured[0].frame,captured[0].frame.targets.get(0),()->true,report->stale.incrementAndGet())==null,
+                    "Invalid manual component request was accepted");
+            check(io.github.adkiller.learning.LearningPerformance.components().all.samples==2,"Invalid unstarted work entered manual metrics");
+            io.github.adkiller.learning.LearningPerformance.clear();check(io.github.adkiller.learning.LearningPerformance.components().all.samples==0,"Manual metrics clear failed");
             captured[0].bitmap.recycle();captured[0]=null;
             android.view.accessibility.AccessibilityNodeInfo root=automation.getRootInActiveWindow();
             check(root!=null,"Fixture window disappeared before click-counter assertion");

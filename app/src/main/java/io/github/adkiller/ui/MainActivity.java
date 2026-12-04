@@ -924,6 +924,7 @@ public final class MainActivity extends LocalizedActivity {
         });
         divider(body);
         action(body,"i",getString(R.string.tools_performance),getString(R.string.tools_performance_hint),getString(R.string.common_view),()->message(getString(R.string.tools_performance_title), getString(R.string.tools_performance_notice)+AdAccessibilityService.performanceReport()+getString(R.string.tools_performance_shizuku)+io.github.adkiller.service.EngineHostService.performanceReport()));
+        action(body,"i",getString(R.string.component_metrics_title),getString(R.string.component_metrics_hint),getString(R.string.common_view),this::componentPerformanceDialog);
         action(body,"×",getString(R.string.tools_performance_clear),getString(R.string.tools_performance_clear_hint),getString(R.string.common_clear),()->{AdAccessibilityService.clearPerformance();io.github.adkiller.service.EngineHostService.clearPerformance();toast(getString(R.string.tools_performance_cleared));});
         divider(body);
         action(body,"≡",getString(R.string.tools_snapshot),getString(R.string.tools_snapshot_hint),getString(R.string.tools_capture),()->{
@@ -939,6 +940,14 @@ public final class MainActivity extends LocalizedActivity {
         action(body,"×",getString(R.string.tools_clear),getString(R.string.tools_clear_hint),getString(R.string.common_clear),()->{AdAccessibilityService.clearLearningCapture();local().edit().remove("structureSnapshot").remove("windowEvents").remove("lastImportReport").apply();toast(getString(R.string.history_cleared));});
         marginAdd(body,text(getString(R.string.tools_incomplete),13,MUTED,false),20);
         return new AlertDialog.Builder(this).setTitle(getString(R.string.tools_title)).setView(dialogBody(body)).setPositiveButton(getString(R.string.common_done),null).show();
+    }
+
+    private AlertDialog componentPerformanceDialog(){
+        return new AlertDialog.Builder(this).setTitle(getString(R.string.component_metrics_title))
+                .setMessage(ComponentPerformanceUi.text(this,io.github.adkiller.learning.LearningPerformance.components()))
+                .setPositiveButton(getString(R.string.common_done),null)
+                .setNeutralButton(getString(R.string.common_clear),(dialog,which)->io.github.adkiller.learning.LearningPerformance.clear())
+                .show();
     }
 
     // Small native UI toolkit: consistent spacing, large touch targets, no external resources.

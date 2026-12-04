@@ -21,6 +21,7 @@ final class RoiComponentsProbe {
         LearningFrame.Target target=new LearningFrame.Target(800,100,950,160,"跳过广告","com.example.video:id/skip",true);
         LearningFrame frame=new LearningFrame("com.example.video",0,0,1000,2000,store.load().localRevision,Collections.singletonList(target));
         Activity activity=null;
+        int metricsBefore=io.github.adkiller.learning.LearningPerformance.components().all.samples;
         try{
             test.runOnMainSync(()->{
                 Bitmap bitmap=Bitmap.createBitmap(1000,2000,Bitmap.Config.ARGB_8888);bitmap.eraseColor(0xff808080);
@@ -56,6 +57,7 @@ final class RoiComponentsProbe {
                 check(measured instanceof io.github.adkiller.core.WorkTiming,"Missing anonymous component worker timings");
                 io.github.adkiller.core.WorkTiming timing=(io.github.adkiller.core.WorkTiming)measured;
                 check(timing.wallNanos>=0 && timing.cpuNanos>=0,"Invalid Android worker clocks: "+diagnostic);
+                check(io.github.adkiller.learning.LearningPerformance.components().all.samples==Math.min(128,metricsBefore+1),"Actual preview worker did not record one anonymous sample");
                 check(report.getText().equals(preview.getString(R.string.learn_components_report,64,60,1,1,3840,1920)),"Incorrect sampled component areas");
                 check(store.load().toJson().toString().equals(original),"Components changed automation config");
                 Button button=preview.findViewById(R.id.learning_components);check(button.isEnabled(),"Components control remained busy");

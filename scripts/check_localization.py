@@ -110,3 +110,15 @@ store=Path('app/src/main/java/io/github/adkiller/data/Store.java').read_text()
 assert 'public io.github.adkiller.core.HistoryLog.Result events()' in store
 assert '"目标消失已确认"' not in store
 print('PASS: display-only status/history localization, complete emitted-status inventory, bounded read-only history (source checks only)')
+
+metrics=(base/'ComponentPerformanceUi.java').read_text()
+for forbidden in ('Store(', '.edit(', 'setMaster(', 'startService(', 'bindService(', 'requestPermission(', 'performAction(', 'Locale.getDefault(', 'LearningPerformance.clear('):
+    assert forbidden not in metrics,forbidden
+assert 'getConfiguration().getLocales().get(0)' in metrics and 'value==null?' in metrics
+assert 'ComponentMetricsProbe.run(test,main)' in probe
+assert 'this::componentPerformanceDialog' in main
+assert 'ComponentPerformanceUi.text(this,io.github.adkiller.learning.LearningPerformance.components())' in main
+for items in resources:
+    assert all(key in items for key in ('component_metrics_notice','component_metrics_counts','component_metrics_summary'))
+    for token in ('128','150ms','P50/P95','L3–L6'):assert token in items['component_metrics_notice'],token
+print('PASS: localized manual-only component metrics, Activity-local numeric formatting, explicit clear separated from engines/config (source checks only)')

@@ -465,4 +465,23 @@
     <string name="rules_order_hint">"\nL2 静态顺序：%1$d（数值小的先查，同值保持保存次序）。不代表动作优先权；本地 L1 仍先执行，不启用优先窗口、强制扫描或动作链。"</string>
   <string name="rules_match_root_true_hint">"\n查询起点 matchRoot：true（规则覆盖组）。从窗口根开始，仍可查询后代，不是仅匹配根节点；本地安全引擎始终使用完整窗口根快照。不会授予额外动作或改用事件源子树。"</string>
   <string name="rules_match_root_false_hint">"\n查询起点 matchRoot：false（规则覆盖组）。沿用本地完整窗口根快照起点，仍可查询后代，不改用事件源子树，也不授予额外动作。"</string>
+  <string name="component_metrics_title">"手动连通域统计"</string>
+  <string name="component_metrics_hint">"最近 128 次手动 worker 的匿名 CPU / 墙钟 P50/P95，包含未完成结果"</string>
+  <string name="component_metrics_notice">"仅统计当前进程中你明确请求的手动连通域检查，不是自动 L3–L6 或广告识别性能。仅内存保留最近 128 个已开始且返回的 worker 观察，清除或进程退出后消失；不保存图片、包名、文字、坐标或绝对时间。\n\n计时包括 worker 验证至内核返回，不包括等待线程或 UI 显示；CPU 仅当前线程，墙钟还可能包含调度、GC 与平台等待。P50/P95 按有效时钟分别取 nearest-rank；未知不是 0，未完成也纳入总体分位数。\n\n无效/忙碌请求及开始前已撤回的请求不计；结束时撤回的工作仍计入，但不回调 UI。worker 结束时可回调，不代表 UI 最终显示、广告命中或操作成功。暂停、过期或取消不因统计而恢复。不会更改 150ms 截止或重试。\n\n这些不是实机耗电、电池百分比、自动视觉触发率或稳定延迟验收。清除此统计不影响规则、权限或引擎；只删除已有观察，不取消进行中的工作，也不阻止后续统计。"</string>
+  <string name="component_metrics_counts">"保留观察：%1$d；worker 结束时可回调：%2$d；不可回调：%3$d。"</string>
+  <string name="component_metrics_summary">"%1$s：%2$d 个观察（有效墙钟 %3$d / CPU %4$d）\n墙钟 P50 / P95：%5$s / %6$s ms\n线程 CPU P50 / P95：%7$s / %8$s ms"</string>
+  <string name="component_metrics_all">"全部结果（含未完成）"</string>
+  <string name="component_metrics_complete">"内核完成（不代表广告识别）"</string>
+  <string name="component_metrics_incomplete">"未完成 / 不可用"</string>
+  <string name="component_metrics_outcomes">"结果计数（仅当前保留窗口）"</string>
+  <string name="component_metrics_outcome_count">"%1$s：%2$d"</string>
+  <string name="component_metrics_unknown">"未知"</string>
+  <string name="component_metrics_none">"完成"</string>
+  <string name="component_metrics_read">"读取或输入失败"</string>
+  <string name="component_metrics_operations">"操作预算耗尽"</string>
+  <string name="component_metrics_time">"超时"</string>
+  <string name="component_metrics_clock">"时钟异常"</string>
+  <string name="component_metrics_interrupted">"线程中断"</string>
+  <string name="component_metrics_capacity">"连通域 / 队列容量限制"</string>
+  <string name="component_metrics_unavailable">"没有完整结果对象"</string>
 </resources>

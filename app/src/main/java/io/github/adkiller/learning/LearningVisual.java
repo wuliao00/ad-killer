@@ -65,7 +65,12 @@ public final class LearningVisual {
             // Measurement surrounds the worker operation, NOT queue wait or UI delivery. It never
             // replaces the kernel budget or changes its 150ms start, checks, failure or final deadline.
             io.github.adkiller.core.WorkTiming timing=io.github.adkiller.core.WorkTiming.between(wallStart,wallEnd,cpuStart,cpuEnd);
-            if(current.getAsBoolean() && !Thread.currentThread().isInterrupted())completed.accept(new ComponentInspection(report,timing));
+            boolean callbackEligible=current.getAsBoolean() && !Thread.currentThread().isInterrupted();
+            // Include completed failures and revoked-at-end work, not just successful UI deliveries.
+            // Bounded scalar diagnostics cannot change the original result or authorize an action.
+            try{LearningPerformance.componentCompleted(timing,report,callbackEligible);}
+            catch(RuntimeException|OutOfMemoryError diagnosticsUnavailable){ /* Diagnostics must not replace a result. */ }
+            if(callbackEligible && current.getAsBoolean() && !Thread.currentThread().isInterrupted())completed.accept(new ComponentInspection(report,timing));
         });}catch(RejectedExecutionException busy){return null;}
     }
     /** Explicit extraction only; caller must separately confirm and publish to its scoped memory slot. */

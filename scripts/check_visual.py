@@ -79,3 +79,21 @@ assert 'new RoiTemplate.Budget(1000000,150000000L)' in worker
 assert 'setTag(R.id.learning_components_timing,null)' in preview
 assert 'token!=visualGeneration || !valid()' in preview
 print('PASS: ephemeral anonymous worker wall/CPU durations, generation-cleared, no deadline/action authority or data sink (source checks only)')
+
+# Diagnostic retention is scalar-only and cannot become an input to engines or deadline decisions.
+metrics=(base/'core/ComponentPerformanceWindow.java').read_text()
+collector=(base/'learning/LearningPerformance.java').read_text()
+for source in (metrics,collector):
+    for forbidden in ('android.', 'Store(', 'getSharedPreferences', 'FileOutputStream', 'System.nanoTime(',
+                      'Bitmap ', 'Pixels ', 'AccessibilityNodeInfo', 'HttpURLConnection', 'Executor', 'Thread(', 'setMaster(', 'performAction('):
+        assert forbidden not in source,forbidden
+assert 'CAPACITY=128' in metrics and 'Collections.unmodifiableMap' in metrics
+assert 'filter==2 && complete' in metrics and 'wall[i]>=0' in metrics and 'cpu[i]>=0' in metrics
+assert 'nearest-rank-per-valid-clock-including-incomplete' in metrics
+assert 'callbackEligible=current.getAsBoolean() && !Thread.currentThread().isInterrupted()' in worker
+assert worker.index('LearningPerformance.componentCompleted(timing,report,callbackEligible)') < worker.index('if(callbackEligible && current.getAsBoolean() && !Thread.currentThread().isInterrupted())completed.accept')
+assert 'catch(RuntimeException|OutOfMemoryError diagnosticsUnavailable)' in worker
+for folder in ('service','privileged'):
+    for file in (base/folder).glob('*.java'):
+        assert 'LearningPerformance' not in file.read_text() and 'ComponentPerformanceWindow' not in file.read_text(),file
+print('PASS: anonymous 128-sample manual-only ring includes incomplete/revoked work, per-clock quantiles, no automatic engine/action/deadline dependency (source checks only)')

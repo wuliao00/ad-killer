@@ -323,3 +323,24 @@ component callback to carry timings; hosted compilation rejected `ComponentInspe
 `Result` (run 47358679973). The capture probe now unwraps the same result explicitly and also emits
 anonymous worker timing/phase/outcome before its unchanged strict completeness assertion. Revoked
 callbacks must still emit no result. This was a test-caller migration error, not a relaxed kernel check.
+
+
+## Manual component metric window (not automatic vision acceptance)
+
+`ComponentPerformanceWindowTest` adds ten JVM cases: empty/unknown clocks; complete+TIME+unavailable
+retention; independent per-clock nearest-rank; eviction of old outliers AND their counters; immutable
+snapshots/maps/JSON; clear; zero vs unavailable clocks; phase/callback eligibility independent of kernel
+success; a fixed anonymous JSON schema; concurrent record/snapshot bounded consistency. Only 128
+primitive observations are retained, not image/node/ROI/result references. Success, failure and revoked
+at-end workers count; invalid/busy/revoked-before-start requests do not. Recording happens after the
+unchanged kernel budget and cannot affect its result. Final generation/interruption checks remain.
+
+`ComponentMetricsProbe` is invoked by the independent locale scenario for all four app-language choices.
+It seeds synthetic anonymous complete/TIME/unknown samples to verify exact localized numbers and
+ALL outcome labels, an unchanged ring after reading/cancelling, explicit clear and empty unknown state,
+with no changes to private preferences/DNS/ordinary or Shizuku performance windows. These seeded numbers
+are presentation fixtures, NOT measurements. The actual private-preview fixture checks one new worker
+observation. The real screenshot test separately checks complete work recorded, before-start revocation
+excluded, after-start revocation recorded as incomplete without a callback, invalid requests excluded,
+and explicit clear. It still strictly requires actual component success: no TIME-as-success, retries,
+size reduction, timeout increase, prewarming or priority change. Current-SHA CI must pass independently.
