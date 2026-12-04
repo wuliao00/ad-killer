@@ -33,4 +33,8 @@ for locale in ('values','values-en','values-ja'):
     resources=ET.parse(f'app/src/main/res/{locale}/private_dns.xml').getroot()
     sets.append({node.get('name') for node in resources})
 assert sets[0]==sets[1]==sets[2]
+workflow=Path('.github/workflows/android.yml').read_text()
+assert "'cascade.txt', 'private-dns.txt'" in workflow
+assert 'ok = dns_ok and cascade_ok' in workflow
+assert 'len(logs) == 7' in workflow
 print('PASS: optional private DNS narrow UID-gated IPC, durable recovery before write, no shell/network/component disabling; source checks only')

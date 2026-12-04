@@ -153,7 +153,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os, pathlib, io, base64
-          logs = [p for p in pathlib.Path('.test-screenshots').glob('*.txt') if p.name not in ('learning-capture.txt', 'cascade.txt')]
+          logs = [p for p in pathlib.Path('.test-screenshots').glob('*.txt') if p.name not in ('learning-capture.txt', 'cascade.txt', 'private-dns.txt')]
           setup = pathlib.Path('.test-screenshots/emulator-setup.log')
           setup_text = setup.read_text(errors='replace')[-10000:] if setup.exists() else 'Emulator script did not start'
           capture = pathlib.Path('.test-screenshots/learning-capture.txt')
@@ -162,7 +162,10 @@ jobs:
           cascade = pathlib.Path('.test-screenshots/cascade.txt')
           cascade_ok = cascade.exists() and 'PASS: bounded cascade' in cascade.read_text() and 'FAIL:' not in cascade.read_text()
           text += '\n' + (cascade.read_text(errors='replace') if cascade.exists() else 'Cascade probe did not run')
-          ok = cascade_ok and capture.exists() and capture_marker in capture.read_text() and 'FAIL:' not in capture.read_text() and len(logs) == 7 and all('PASS: launcher/icon' in p.read_text() and 'FAIL:' not in p.read_text() for p in logs)
+          dns = pathlib.Path('.test-screenshots/private-dns.txt')
+          dns_ok = dns.exists() and 'PASS: private DNS UID guard' in dns.read_text() and 'FAIL:' not in dns.read_text()
+          text += '\n' + (dns.read_text(errors='replace') if dns.exists() else 'Private DNS probe did not run')
+          ok = dns_ok and cascade_ok and capture.exists() and capture_marker in capture.read_text() and 'FAIL:' not in capture.read_text() and len(logs) == 7 and all('PASS: launcher/icon' in p.read_text() and 'FAIL:' not in p.read_text() for p in logs)
           payload = {'name':'Emulator UI diagnostics API '+os.environ['API_LEVEL'], 'head_sha':os.environ['GITHUB_SHA'], 'status':'completed', 'conclusion':'success' if ok else 'failure', 'output':{'title':'Android API '+os.environ['API_LEVEL']+' UI smoke results', 'summary':text[-45000:] or 'Emulator did not reach instrumentation; inspect setup step.'}}
           previews = {}
           try:
