@@ -1,6 +1,8 @@
 package io.github.adkiller;
 
 import android.app.Activity;
+import android.app.LocaleManager;
+import android.os.Build;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Resources;
@@ -51,7 +53,10 @@ final class LocaleProbe {
                 test.exerciseLearningPreview();
             }
         }finally{
-            test.runOnMainSync(()->AppLanguage.select(test.getTargetContext(),original));awaitLocale(test,original);
+            // Restore fixture preferences even when restoring/verifying the platform locale fails.
+            try{
+                test.runOnMainSync(()->AppLanguage.select(test.getTargetContext(),original));awaitLocale(test,original);
+            }finally{
             test.runOnMainSync(io.github.adkiller.learning.LearningBuffer::clear);
             SharedPreferences.Editor restore=prefs.edit().clear();
             for(Map.Entry<String,?> entry:originalPreferences.entrySet()){
@@ -61,19 +66,26 @@ final class LocaleProbe {
                 else if(value instanceof Float)restore.putFloat(key,(Float)value);else throw new AssertionError("Unknown test preference type");
             }
             check(restore.commit(),"Could not restore test preferences");
+            }
         }
     }
     private static void awaitLocale(UiSmokeInstrumentation test,UiLanguage language){
-        String expected=language==UiLanguage.SYSTEM?Resources.getSystem().getConfiguration().getLocales().get(0).getLanguage()
+        // Resources.getSystem() is process-local and can reflect the previous app override on API33+.
+        // LocaleManager is the authoritative device preference, independent of this app's override.
+        String expected=language==UiLanguage.SYSTEM?(Build.VERSION.SDK_INT>=33
+                ?test.getTargetContext().getSystemService(LocaleManager.class).getSystemLocales().get(0).getLanguage()
+                :Resources.getSystem().getConfiguration().getLocales().get(0).getLanguage())
                 :java.util.Locale.forLanguageTag(language.tag).getLanguage();
         long until=SystemClock.elapsedRealtime()+8000;
+        String actual="",choice="";
         while(SystemClock.elapsedRealtime()<until){
             test.waitForIdleSync();
-            String actual=AppLanguage.wrap(test.getTargetContext()).getResources().getConfiguration().getLocales().get(0).getLanguage();
-            if(expected.equals(actual) && AppLanguage.choice(test.getTargetContext())==language)return;
+            actual=AppLanguage.wrap(test.getTargetContext()).getResources().getConfiguration().getLocales().get(0).getLanguage();
+            choice=AppLanguage.choice(test.getTargetContext()).name();
+            if(expected.equals(actual) && choice.equals(language.name()))return;
             SystemClock.sleep(100);
         }
-        throw new AssertionError("Application locale transition timed out: "+language);
+        throw new AssertionError("Application locale transition timed out: "+language+", expected="+expected+", actual="+actual+", choice="+choice);
     }
     private static boolean contains(View view,String text){
         if(view instanceof TextView && ((TextView)view).getText().toString().equals(text))return true;
