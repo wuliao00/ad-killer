@@ -301,7 +301,7 @@ public final class MainActivity extends LocalizedActivity {
     }
 
     private void applicationPage() {
-        heading(getString(R.string.apps_title), getString(R.string.apps_subtitle));
+        heading(getString(R.string.nav_apps), getString(R.string.apps_title));
         LinearLayout intro = card();
         intro.addView(text(getString(R.string.apps_default), 15, GREEN, true));
         marginAdd(intro, text(getString(R.string.apps_hint), 12, MUTED, false), 8);
@@ -412,7 +412,7 @@ public final class MainActivity extends LocalizedActivity {
 
     private void rulesPage() {
         Config c = store.load();
-        heading(getString(R.string.rules_title), getString(R.string.rules_subtitle));
+        heading(getString(R.string.nav_rules), getString(R.string.rules_title));
         LinearLayout builtin = card();
         toggleRow(builtin, getString(R.string.rules_builtin), getString(R.string.rules_builtin_hint), c.builtin, checked -> {
             Config latest = store.load(); latest.builtin = checked; store.save(latest);
@@ -535,7 +535,7 @@ public final class MainActivity extends LocalizedActivity {
 
     private void settingsPage() {
         Config c = store.load();
-        heading(getString(R.string.settings_title), getString(R.string.settings_subtitle));
+        heading(getString(R.string.nav_settings), getString(R.string.settings_title));
         LinearLayout permissions = card();
         action(permissions, "A", getString(R.string.settings_accessibility), accessibilityEnabled() ? getString(R.string.settings_accessibility_on) : getString(R.string.settings_accessibility_off), getString(R.string.common_manage), this::showConsent);
         divider(permissions);
@@ -957,10 +957,8 @@ public final class MainActivity extends LocalizedActivity {
     private GradientDrawable round(int color, int radius) { GradientDrawable bg = new GradientDrawable(); bg.setColor(color); bg.setCornerRadius(dp(radius)); return bg; }
     private LinearLayout card() { LinearLayout c = column(); c.setPadding(dp(18), dp(18), dp(18), dp(18)); c.setBackground(round(SURFACE, 20)); c.setElevation(dp(1)); return c; }
     private void heading(String title, String subtitle) {
-        String label = page == 0 ? "概览" : page == 1 ? "应用" : page == 2 ? "规则" : "设置";
-        String detail = page == 0 ? "少一点打扰，多一点专注。" : page == 1 ? "只在你允许的地方生效。" : page == 2 ? "规则透明，行为可控。" : "权限、隐私与执行方式。";
-        content.addView(text(label, 28, INK, true));
-        marginAdd(content, text(detail, 14, MUTED, false), 8);
+        content.addView(text(title, 28, INK, true));
+        marginAdd(content, text(subtitle, 14, MUTED, false), 8);
         View gap = new View(this); content.addView(gap, new LinearLayout.LayoutParams(1, dp(24)));
     }
     private void section(String title, String subtitle) {

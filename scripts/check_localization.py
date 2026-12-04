@@ -42,6 +42,9 @@ pages=main[main.index('    private void applicationPage()'):main.index('    priv
 assert not any(re.search('[\u4e00-\u9fff]',literal) for literal in re.findall(r'"(?:\\.|[^"\\])*"',pages)),'Hardcoded primary-page Chinese display text'
 assert '当前界面仅简体中文' not in main,'Obsolete language-switch disclosure'
 assert 'store.engineStatus("已选择特权引擎 · 尚未开启")' in main,'Do not translate persisted engine status protocols'
+heading=main[main.index('    private void heading('):main.index('    private void section(')]
+assert 'text(title, 28' in heading and 'text(subtitle, 14' in heading,'Render localized heading arguments, not hidden page-dependent Chinese labels'
+assert not re.search('[\u4e00-\u9fff]',heading)
 assert 'getString(R.string.apps_description,app.label,status)' in main
 assert 'getString(R.string.rules_count,c.rules.size())' in main
 assert 'catch (Rule.ValidationException invalid)' in main

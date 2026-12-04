@@ -43,6 +43,7 @@ final class LocaleProbe {
                         check(main.findViewById(R.id.master_toggle).getContentDescription().equals(main.getString(R.string.home_toggle_accessibility)),"Unlocalized toggle description");
                         check(contains(main.getWindow().getDecorView(),main.getString(R.string.nav_home)),"Localized navigation missing");
                         check(contains(main.getWindow().getDecorView(),main.getString(R.string.home_toggle)),"Localized overview missing");
+                        check(contains(main.getWindow().getDecorView(),main.getString(R.string.home_subtitle)),"Localized overview heading ignored");
                         check(main.getString(R.string.learn_coordinates,875,130,.875,.065).contains("875"),"Broken coordinate format");
                         if(language==UiLanguage.ENGLISH)check(main.getString(R.string.home_toggle).equals("Auto-skip"),"English did not apply to Activity");
                         if(language==UiLanguage.JAPANESE)check(main.getString(R.string.home_toggle).equals("自動スキップ"),"Japanese did not apply to Activity");
@@ -126,7 +127,7 @@ final class LocaleProbe {
             final int index=page;
             onMain(test,()->activity.findViewById(tabs[index]).performClick());test.waitForIdleSync();
             onMain(test,()->{
-                for(int text:texts[index])check(contains(activity.getWindow().getDecorView(),activity.getString(text)),"Page resource missing: "+text);
+                for(int text:texts[index])check(contains(activity.getWindow().getDecorView(),activity.getString(text)),"Page resource missing: "+activity.getResources().getResourceEntryName(text));
                 if(index==1)check(contains(activity.getWindow().getDecorView(),"跳过广告"),"Rules page translated original rule data");
                 if(index==0)check(activity.getString(R.string.apps_description,"原始应用名","state").contains("原始应用名"),"App label was translated");
                 check(activity.getString(R.string.rules_count,7).contains("7"),"Broken rule count format");
