@@ -102,7 +102,7 @@ public final class AdAccessibilityService extends AccessibilityService {
         if (service != null && service.alive) service.handler.post(() -> {
             boolean done = service.engine.manualBack();
             new Handler(android.os.Looper.getMainLooper()).post(() -> android.widget.Toast.makeText(service,
-                    done ? "已发送一次返回；奖励与位置由原应用决定" : "未返回：请检查总开关、应用选择、白名单与窗口状态", android.widget.Toast.LENGTH_SHORT).show());
+                    io.github.adkiller.ui.ServiceMessageUi.backResult(service,done), android.widget.Toast.LENGTH_SHORT).show());
         });
     }
     private Store store;

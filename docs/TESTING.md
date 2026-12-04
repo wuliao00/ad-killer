@@ -344,3 +344,23 @@ observation. The real screenshot test separately checks complete work recorded, 
 excluded, after-start revocation recorded as incomplete without a callback, invalid requests excluded,
 and explicit clear. It still strictly requires actual component success: no TIME-as-success, retries,
 size reduction, timeout increase, prewarming or priority change. Current-SHA CI must pass independently.
+
+The first manual metrics commit `d7b4f0dd69e844f8e54f85382db9b1b94c0f71ff` passed
+build/Lint/all JVM (including ten new ring tests)/189/source guards and the complete API34 matrix
+([47447093794](https://github.com/wuliao00/ad-killer/actions/runs/47447093794), check 145444256001,
+22 PASS). The full run FAILED: API26 passed capture-refusal/cascade/DNS/locales and five layouts,
+then adb went offline before reduced-motion/tablet finished. API35 retained the strict fixture failure:
+`TIME phase=COMPONENTS wallNs=158884558 threadCpuNs=5074261`. Wall/CPU differ significantly,
+but this alone does not identify scheduling, GC or platform wait as the specific cause. No unchanged
+rerun, budget increase, retry, prewarm, priority change or TIME-success branch was used to hide it.
+
+`LearningStatusTest` adds four JVM cases: 33 exact diagnostics, bounded whole-string dimensions,
+unknown/translated/prefix/suffix and malformed inputs, and unchanged raw service timing literals.
+The display-only decoder/resource adapter leaves capture status/control APIs unchanged. `LearningStatusProbe`
+checks all 35 display categories and text-only ready/Back-result builders in the actual four-language
+Activity contexts, then opens/cancels the real learning disclosure dialog and asserts unchanged raw
+status/preferences/DNS. No Toast is posted, capture armed or Back requested by this test. Actual service
+capture tests still read the original diagnostics and use the original screenshot/TTL/safety behavior.
+The generic rule-save exception no longer echoes raw messages; capacity remains separately localized.
+A current source guard prevents using the display decoder as capture authority and detects added raw
+producer statuses that would need display mapping. Current-SHA build/device regression remains required.

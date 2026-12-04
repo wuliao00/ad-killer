@@ -165,7 +165,7 @@ public final class LearningCapture implements LearningController {
             }
             if(published)main.post(()->{
                 if(token==generation && LearningBuffer.available())android.widget.Toast.makeText(service,
-                        "定格已就绪，请在 60 秒内返回净启→工具→打开预览",android.widget.Toast.LENGTH_LONG).show();
+                        io.github.adkiller.ui.ServiceMessageUi.captureReady(service),android.widget.Toast.LENGTH_LONG).show();
             });
         }
     }

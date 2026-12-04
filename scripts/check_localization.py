@@ -122,3 +122,24 @@ for items in resources:
     assert all(key in items for key in ('component_metrics_notice','component_metrics_counts','component_metrics_summary'))
     for token in ('128','150ms','P50/P95','L3–L6'):assert token in items['component_metrics_notice'],token
 print('PASS: localized manual-only component metrics, Activity-local numeric formatting, explicit clear separated from engines/config (source checks only)')
+
+learning=(Path('app/src/main/java/io/github/adkiller/core/LearningStatus.java')).read_text()
+known_learning={json.loads(value) for value in re.findall(r'^    [A-Z_]+\(("[^"\n]*")\)',learning,re.M)}
+assert len(known_learning)==33
+for file in ('learning/LearningCapture.java','service/AdAccessibilityService.java'):
+    source=Path('app/src/main/java/io/github/adkiller',file).read_text()
+    for value in re.findall(r'(?:status\s*=|outcome\s*=|cancel\(|fail\(token,)("[^"\n]*")(?=[;)])',source):
+        assert json.loads(value) in known_learning,(file,value)
+    assert 'LearningStatus.forDisplay' not in source and 'LearningStatusUi.' not in source,file
+for name in ('LearningStatusUi.java','ServiceMessageUi.java'):
+    source=(base/name).read_text()
+    for forbidden in ('Store(', '.edit(', 'setMaster(', 'startService(', 'startActivity(', 'bindService(', 'requestPermission(',
+                      '.show(', 'makeText(', '.send(', 'performAction(', 'dispatchGesture(', 'takeScreenshot', '.arm(', 'LearningBuffer.'):
+        assert forbidden not in source,(name,forbidden)
+assert 'LearningStatusUi.text(this,AdAccessibilityService.learningStatus())' in main
+assert 'LearningStatusUi.text(this,AdAccessibilityService.armLearningCapture())' in main
+assert 'toast(e.getMessage())' not in main
+assert 'LearningStatusProbe.run(test,main)' in probe
+assert 'ServiceMessageUi.backResult(service,done)' in Path('app/src/main/java/io/github/adkiller/service/AdAccessibilityService.java').read_text()
+assert 'ServiceMessageUi.captureReady(service)' in Path('app/src/main/java/io/github/adkiller/learning/LearningCapture.java').read_text()
+print('PASS: screenshot learning status and service messages localized only at display, raw control diagnostics retained, unknown text not echoed (source checks only)')

@@ -519,7 +519,7 @@ public final class MainActivity extends LocalizedActivity {
                         pkg.getText().toString().trim(), label.getText().toString().trim(), id.getText().toString().trim(), original == null || original.enabled, original != null && original.textOnly);
                 Config c = store.load();
                 if (original != null) c.rules.removeIf(r -> r.id.equals(original.id));
-                if (c.rules.size() >= 500) throw new IllegalArgumentException(getString(R.string.rule_capacity));
+                if (c.rules.size() >= 500) { toast(getString(R.string.rule_capacity)); return; }
                 c.rules.add(result); store.save(c); dialog.dismiss(); render();
             } catch (Rule.ValidationException invalid) {
                 switch(invalid.field){
@@ -528,7 +528,7 @@ public final class MainActivity extends LocalizedActivity {
                     case VIEW_ID:id.setError(getString(R.string.rule_error_id));break;
                     default:toast(getString(R.string.rule_error_identity));
                 }
-            } catch (IllegalArgumentException e) { toast(e.getMessage()); }
+            } catch (IllegalArgumentException e) { toast(getString(R.string.rule_save_failed)); }
         }));
         dialog.show();return dialog;
     }
@@ -894,10 +894,10 @@ public final class MainActivity extends LocalizedActivity {
     }
     private AlertDialog learningDialog() {
         return new AlertDialog.Builder(this).setTitle(getString(R.string.learning_capture_title))
-                .setMessage(getString(R.string.learning_capture_notice)+AdAccessibilityService.learningStatus())
+                .setMessage(getString(R.string.learning_capture_notice)+LearningStatusUi.text(this,AdAccessibilityService.learningStatus()))
                 .setNegativeButton(getString(R.string.common_cancel),null)
                 .setNeutralButton(getString(R.string.learning_open),(d,w)->openLearningPreview())
-                .setPositiveButton(getString(R.string.learning_agree),(d,w)->{store.setMaster(false);toast(AdAccessibilityService.armLearningCapture());render();}).show();
+                .setPositiveButton(getString(R.string.learning_agree),(d,w)->{store.setMaster(false);toast(LearningStatusUi.text(this,AdAccessibilityService.armLearningCapture()));render();}).show();
     }
     private void openLearningPreview() {
         if(!io.github.adkiller.learning.LearningBuffer.available()){toast(getString(R.string.learning_no_frame));return;}

@@ -59,6 +59,7 @@ final class LocaleProbe {
                     exerciseRuleEditor(test,main,store);
                     exerciseToolPanels(test,main);
                     ComponentMetricsProbe.run(test,main);
+                    LearningStatusProbe.run(test,main);
                     StatusHistoryProbe.run(test,main);
                     exerciseNotificationUi(test,main);
                     exerciseImportConfirmations(test,main,store);
