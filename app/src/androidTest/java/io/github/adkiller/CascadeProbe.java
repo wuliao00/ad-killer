@@ -174,7 +174,7 @@ final class CascadeProbe {
                 if("app".equals(resetMode))expectedAttempts++;
                 check(attempts.get()==expectedAttempts,"Wrong reset clock for "+resetMode+": "+stats.json());
                 assertClicks(automation,"app".equals(resetMode)?1:0);
-                check(stats.json().getInt("samples")==("app".equals(resetMode)?1:3),"Reset changed the bounded pass count");
+                check(stats.json().getInt("samples")==("app".equals(resetMode)?1:3),"Reset changed the bounded pass count for "+resetMode+": "+stats.json()+"; "+fixtureState(automation));
             }
             // A full input-bearing tree must not become a pruned tree that satisfies a negative rule.
             test.getTargetContext().startActivity(new Intent(test.getTargetContext(),io.github.adkiller.ui.MainActivity.class)
