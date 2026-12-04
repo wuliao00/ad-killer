@@ -2,7 +2,7 @@
     <string name="language_title">"アプリの言語"</string>
     <string name="language_summary">"システム / 简体中文 / English / 日本語"</string>
     <string name="language_system">"システムに合わせる"</string>
-    <string name="language_scope">"翻訳範囲は4つの主要画面、アプリ管理、ルール編集、権限と安全・プライバシーの説明、静止画プレビュー、DNS です。一部の設定詳細・ツール・診断・通知には中国語が残っています。言語変更は表示のみで、ルールの文字列、権限、メインスイッチは変更しません。"</string>
+    <string name="language_scope">"主要画面、ルール編集・入出力、動画とツールの説明、権限と安全・プライバシー、静止画プレビュー、DNS を翻訳しています。元のルール・互換性報告、一部のサービス状態・履歴内容・通知は原文のままか中国語を含みます。言語変更は表示のみで、照合文字列・権限・メインスイッチは変更しません。"</string>
     <string name="language_failed">"言語を変更できませんでした。再試行してください。自動操作の設定は変更されていません。"</string>
     <string name="common_done">"完了"</string>
     <string name="common_close">"閉じる"</string>

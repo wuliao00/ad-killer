@@ -3,6 +3,7 @@
 from pathlib import Path
 from xml.etree import ElementTree as ET
 import re
+import json
 base=Path('app/src/main/java/io/github/adkiller/ui')
 for file in ('AppLanguage.java','LocalizedActivity.java'):
     source=(base/file).read_text()
@@ -45,11 +46,25 @@ assert 'store.engineStatus("已选择特权引擎 · 尚未开启")' in main,'Do
 heading=main[main.index('    private void heading('):main.index('    private void section(')]
 assert 'text(title, 28' in heading and 'text(subtitle, 14' in heading,'Render localized heading arguments, not hidden page-dependent Chinese labels'
 assert not re.search('[\u4e00-\u9fff]',heading)
+# The only remaining Chinese literals are persisted diagnostics, internal non-echoed errors,
+# native language names and an intentionally untranslated selector example. No user display text.
+allowed={"已暂停 · 请手动开启特权后台服务","已选择特权引擎 · 尚未开启","无法写入文件","无法读取文件",
+         "文件超过 4 MiB（净启备份受本地容量限制） 限制","简体中文","日本語","@TextView[text='跳过'] < FrameLayout"}
+literals={json.loads(literal) for literal in re.findall(r'"(?:\\.|[^"\\])*"',main)}
+assert {literal for literal in literals if re.search('[\u4e00-\u9fff]',literal)}==allowed,'New unlocalized MainActivity display literal'
+for values in resources:
+    assert 'https://gkd-subscription-667.pages.dev/gkd.json5' in values['subscription_notice']
+    for token in ('io.github.adkiller/.ui.ControlActivity','io.github.adkiller.action.PAUSE','io.github.adkiller.action.OPEN'):
+        assert token in values['tools_external_body']
+    for key,tokens in {'video_limits':('750','10','YouTube','skip_ad_button'),
+                       'learning_capture_notice':('14','15','60','Shizuku'),
+                       'import_report_limits':('GKD','RE2/J','matches/anyMatches')}.items():
+        for token in tokens:assert token in values[key],(key,token)
 assert 'getString(R.string.apps_description,app.label,status)' in main
 assert 'getString(R.string.rules_count,c.rules.size())' in main
 assert 'catch (Rule.ValidationException invalid)' in main
 probe=Path('app/src/androidTest/java/io/github/adkiller/LocaleProbe.java').read_text()
-for test in ('exercisePages(test,main,store)','exercisePackageChoices(test,main,store)','exerciseRuleEditor(test,main,store)','exerciseSettingsPanels(test,main,store)'):
+for test in ('exercisePages(test,main,store)','exercisePackageChoices(test,main,store)','exerciseRuleEditor(test,main,store)','exerciseSettingsPanels(test,main,store)','exerciseToolPanels(test,main)','exerciseImportConfirmations(test,main,store)'):
     assert test in probe,test
 assert 'getSystemLocales()' in probe and 'dialog.cancel()' in probe and 'exerciseConsent(test,main,store)' in probe
 for file in ('LearningActivity.java','LearningPreviewView.java'):

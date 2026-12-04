@@ -84,7 +84,7 @@ public final class MainActivity extends LocalizedActivity {
     private final Shizuku.OnBinderDeadListener binderDead = () -> refreshSettings();
     private final Shizuku.OnRequestPermissionResultListener permissionResult = (code, result) -> {
         if (code == 50) {
-            toast(result == PackageManager.PERMISSION_GRANTED ? "Shizuku 已授权" : "未授权，未开启特权模式");
+            toast(result == PackageManager.PERMISSION_GRANTED ? getString(R.string.permission_shizuku_granted) : getString(R.string.permission_shizuku_denied));
             if (pendingPrivileged && result == PackageManager.PERMISSION_GRANTED) selectEngine(true);
             pendingPrivileged = false;
             refreshSettings();
@@ -634,15 +634,14 @@ public final class MainActivity extends LocalizedActivity {
                 .setPositiveButton(getString(R.string.common_learn_more), null).show();
     }
 
-    private void researchDialog() {
-        new AlertDialog.Builder(this).setTitle("参考来源（浏览器打开）")
-            .setItems(new String[]{"GKD 667 JSON5 · 下载后本地导入", "轻跳 Releases · 实现无明确许可，不复制", "净屏源码 · MIT，功能与安全边界对照", "Ad Skipper · alfeugds（YouTube / MIT）", "ADSkipper · donething（开屏 / 未明确许可）", "能力边界与本项目说明"},(d,w)->{
-                if(w==5){message("能力与证据边界","这些是用户给定或名称匹配的参考来源，不是对其有效性背书。AdSkipper 存在同名项目，未确认你具体指哪款。没有运行第三方 APK，也未实机复现其效果。\n\nGKD JSON5 可本地解析，不代表完整 DSL 可执行；导入报告逐类统计跳过原因。没有静默下载订阅或复制未知许可代码/规则。\n\n点击后只在同一目标应用窗口中最多读取三次，连续两次控件消失才计数；这仍不能证明广告 SDK 已关闭或奖励已发放。\n\n网络调试、Cookie 上传、触摸轨迹、完整多语言和完整 GKD DSL 仍未实现，不宣称“全部完成”。");return;}
+    private AlertDialog researchDialog() {
+        return new AlertDialog.Builder(this).setTitle(getString(R.string.research_title))
+            .setItems(new String[]{getString(R.string.research_gkd), getString(R.string.research_qingtiao), getString(R.string.research_cleaner), "Ad Skipper · alfeugds（YouTube / MIT）", getString(R.string.research_donething), getString(R.string.research_about)},(d,w)->{
+                if(w==5){message(getString(R.string.research_limits_title),getString(R.string.research_limits));return;}
                 String[] urls={"https://gkd-subscription-667.pages.dev/gkd.json5","https://github.com/songxialixue/qingtiao/releases","https://github.com/jeagsdg/android-ad-cleaner-mobile","https://github.com/alfeugds/adskipper","https://github.com/donething/ADSkipper"};
                 openSetting(new Intent(Intent.ACTION_VIEW,Uri.parse(urls[w])));
-            }).setNegativeButton("关闭",null).show();
+            }).setNegativeButton(getString(R.string.common_close),null).show();
     }
-
     private AlertDialog historyDialog() {
         List<String> events = store.events();
         ScrollView scroll = new ScrollView(this);
@@ -664,18 +663,18 @@ public final class MainActivity extends LocalizedActivity {
                 }).show();
     }
 
-    private void transferDialog() {
-        new AlertDialog.Builder(this).setTitle("本地规则备份")
-                .setItems(new String[]{"一键选择规则文件 · 净启 / GKD JSON5 / 李跳跳", "导出净启 JSON · 包含应用选择和白名单", "667 预设订阅 · 浏览器下载后导入"}, (d, which) -> {
+    private AlertDialog transferDialog() {
+        return new AlertDialog.Builder(this).setTitle(getString(R.string.transfer_title))
+                .setItems(new String[]{getString(R.string.transfer_import), getString(R.string.transfer_export), getString(R.string.transfer_subscription)}, (d, which) -> {
                     try {
                         if (which == 2) { subscriptionDialog(); return; }
-                        if (which == 0 && !appsLoaded) { toast("应用列表仍在加载，请稍后再导入"); return; }
+                        if (which == 0 && !appsLoaded) { toast(getString(R.string.transfer_loading)); return; }
                         if (which == 0) startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
                                 .addCategory(Intent.CATEGORY_OPENABLE), IMPORT);
                         else startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json")
                                 .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, "jingqi-rules.json"), EXPORT);
-                    } catch (RuntimeException error) { toast("设备没有可用的文件选择器"); }
-                }).setNegativeButton("取消", null).show();
+                    } catch (RuntimeException error) { toast(getString(R.string.transfer_no_picker)); }
+                }).setNegativeButton(getString(R.string.common_cancel), null).show();
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
@@ -684,7 +683,7 @@ public final class MainActivity extends LocalizedActivity {
         Uri uri = data.getData();
         if (request == EXPORT) {
             Config snapshot = store.load(); snapshot.master = false; snapshot.logging = false; snapshot.privileged = false; snapshot.biliPause = false; snapshot.manualExit = false; snapshot.videoApps.clear();
-            toast("正在导出…");
+            toast(getString(R.string.transfer_exporting));
             worker.execute(() -> {
                 try {
                     byte[] bytes = snapshot.toJson().toString(2).getBytes(StandardCharsets.UTF_8);
@@ -692,13 +691,13 @@ public final class MainActivity extends LocalizedActivity {
                         if (out == null) throw new IllegalArgumentException("无法写入文件");
                         out.write(bytes);
                     }
-                    postUi(() -> toast("已导出规则与应用选择（不含操作记录）"));
-                } catch (Exception error) { postUi(() -> toast("导出失败，请检查目标文件权限")); }
+                    postUi(() -> toast(getString(R.string.transfer_exported)));
+                } catch (Exception error) { postUi(() -> toast(getString(R.string.transfer_export_failed))); }
             });
         } else if (request == IMPORT) {
             final java.util.Set<String> installed = new HashSet<>();
             for (AppEntry app : apps) installed.add(app.pkg);
-            toast("正在读取并校验，不会执行导入的规则…");
+            toast(getString(R.string.transfer_reading));
             worker.execute(() -> {
                 try (InputStream in = getContentResolver().openInputStream(uri); ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
                     if (in == null) throw new IllegalArgumentException("无法读取文件");
@@ -712,26 +711,23 @@ public final class MainActivity extends LocalizedActivity {
                     postUi(() -> { if (imported.nativeConfig != null) confirmImport(imported.nativeConfig); else confirmExternalImport(imported); });
                 } catch (Exception error) {
                     // Do not echo arbitrary parser/file-provider messages (may contain file contents).
-                    postUi(() -> toast("未导入：文件无效、过大、版本不支持或权限不足。原配置未改变。"));
+                    postUi(() -> toast(getString(R.string.transfer_import_failed)));
                 }
             });
         }
     }
-
     private void postUi(Runnable action) {
         main.post(() -> { if (!isDestroyed() && !isFinishing()) action.run(); });
     }
 
-    private void confirmImport(Config imported) {
-        new AlertDialog.Builder(this).setTitle("确认替换本地配置？")
-                .setMessage("已校验文件：\n" + imported.rules.size() + " 条规则\n" + imported.enabledApps.size()
-                        + " 个已选应用\n" + imported.whitelist.size() + " 个白名单应用\n\n将覆盖现有规则和应用选择，无法撤销。导入后总开关、视频/手动退出/暂停场景与记录功能关闭，切回普通引擎；操作历史不变。")
-                .setNegativeButton("取消", null).setPositiveButton("替换并暂停", (d, w) -> {
-                    try { store.save(imported); render(); toast("已导入，当前已暂停，请先检查配置"); }
-                    catch(IllegalArgumentException tooLarge) { toast("配置超过本地容量预算或无效，原配置未改变"); }
+    private AlertDialog confirmImport(Config imported) {
+        return new AlertDialog.Builder(this).setTitle(getString(R.string.transfer_replace_title))
+                .setMessage(getString(R.string.transfer_replace_notice,imported.rules.size(),imported.enabledApps.size(),imported.whitelist.size()))
+                .setNegativeButton(getString(R.string.common_cancel), null).setPositiveButton(getString(R.string.transfer_replace), (d, w) -> {
+                    try { store.save(imported); render(); toast(getString(R.string.transfer_imported)); }
+                    catch(IllegalArgumentException tooLarge) { toast(getString(R.string.transfer_capacity)); }
                 }).show();
     }
-
     private android.content.SharedPreferences local() { return getSharedPreferences("local", MODE_PRIVATE); }
     private boolean isDark() {
         int mode = local().getInt("themeMode", 0);
@@ -753,7 +749,7 @@ public final class MainActivity extends LocalizedActivity {
     }
     private void message(String title, String detail) {
         LinearLayout body=column(); TextView label=text(detail,14,INK,false); label.setTextIsSelectable(true); body.addView(label);
-        new AlertDialog.Builder(this).setTitle(title).setView(dialogBody(body)).setPositiveButton("关闭", null).show();
+        new AlertDialog.Builder(this).setTitle(title).setView(dialogBody(body)).setPositiveButton(getString(R.string.common_close), null).show();
     }
     private void openSetting(Intent intent) {
         try { startActivity(intent); } catch (RuntimeException missing) { toast(getString(R.string.setting_unavailable)); }
@@ -805,145 +801,144 @@ public final class MainActivity extends LocalizedActivity {
         marginAdd(body,text(getString(R.string.residency_permission,getString(getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()?R.string.residency_allowed:R.string.residency_denied)),13,MUTED,false),16);
         return new AlertDialog.Builder(this).setTitle(getString(R.string.residency_title)).setView(dialogBody(body)).setPositiveButton(getString(R.string.common_done),null).show();
     }
-    private void videoDialog() {
+    private AlertDialog videoDialog() {
         LinearLayout body=column(); Config c=store.load();
-        toggleRow(body,"手动退出广告","仅用户按下后发送一次系统返回；可能放弃奖励或离开当前页，不模拟广告完成",c.manualExit,v->{
+        toggleRow(body,getString(R.string.video_exit),getString(R.string.video_exit_hint),c.manualExit,v->{
             if(!v){Config latest=store.load();latest.manualExit=false;store.save(latest);return;}
-            new AlertDialog.Builder(this).setTitle("启用手动退出？").setMessage("退出不等于完成观看/点击，也不保证领取奖励。只返回一次，不点击领取、不伪造回调、不循环返回或重启应用。原位置由原应用的导航栈决定。\n\n从运行通知“退出广告”操作；普通引擎也可开启悬浮控制。仅已选且非白名单应用、解锁状态、总开关开启时执行。启用后先暂停总开关。")
-                    .setNegativeButton("取消",(d,w)->{}).setPositiveButton("确认并暂停",(d,w)->{Config latest=store.load();latest.manualExit=true;latest.master=false;store.save(latest);render();}).show();
+            new AlertDialog.Builder(this).setTitle(getString(R.string.video_exit_title)).setMessage(getString(R.string.video_exit_body))
+                    .setNegativeButton(getString(R.string.common_cancel),(d,w)->{}).setPositiveButton(getString(R.string.video_confirm_pause),(d,w)->{Config latest=store.load();latest.manualExit=true;latest.master=false;store.save(latest);render();}).show();
         });
         divider(body);
-        action(body,"S","视频广告持续识别",c.videoApps.size()+" 个应用；仅精确“跳过广告” / “Skip ad”，右上方小控件","选择",()->videoAppsDialog());
-        marginAdd(body,text("只对单独确认的应用在窗口变化后做最多三次有界检查，不监听内容事件、不轮询；场景查询间隔至少 750ms，最多尝试 10 次/10 分钟，同一目标不重复点击。同一窗口稍后出现的广告可能漏过。YouTube 另支持明确 skip_ad_button 且有广告进度标记的小型右侧控件。不自动静音、不快进或破解视频流，不点通用叉号/奖励按钮，无明确可访问控件会漏过。无真实视频 App 兼容性或功耗测试结论。",14,MUTED,false),16);
-        new AlertDialog.Builder(this).setTitle("视频广告与手动退出").setView(dialogBody(body)).setPositiveButton("完成",null).show();
+        action(body,"S",getString(R.string.video_continuous),getString(R.string.video_app_count,c.videoApps.size()),getString(R.string.common_select),()->videoAppsDialog());
+        marginAdd(body,text(getString(R.string.video_limits),14,MUTED,false),16);
+        return new AlertDialog.Builder(this).setTitle(getString(R.string.rules_video)).setView(dialogBody(body)).setPositiveButton(getString(R.string.common_done),null).show();
     }
-    private void videoAppsDialog() {
+    private AlertDialog videoAppsDialog() {
         Config c=store.load(); List<String> packages=new ArrayList<>(c.enabledApps); java.util.Collections.sort(packages);
-        if(packages.isEmpty()){toast("先在应用页明确选择应用");return;}
+        if(packages.isEmpty()){toast(getString(R.string.video_choose_apps_first));return null;}
         String[] labels=packages.toArray(new String[0]); boolean[] selected=new boolean[labels.length];
         for(int i=0;i<labels.length;i++) selected[i]=c.videoApps.contains(labels[i]);
-        new AlertDialog.Builder(this).setTitle("持续视频规则 · 选择应用")
+        return new AlertDialog.Builder(this).setTitle(getString(R.string.video_apps_title))
                 .setMultiChoiceItems(labels,selected,(d,w,v)->selected[w]=v)
-                .setNegativeButton("取消",null).setPositiveButton("确认并暂停",(d,w)->{
+                .setNegativeButton(getString(R.string.common_cancel),null).setPositiveButton(getString(R.string.video_confirm_pause),(d,w)->{
                     Config latest=store.load(); latest.videoApps.clear();
                     for(int i=0;i<labels.length;i++) if(selected[i]) latest.videoApps.add(labels[i]);
-                    latest.master=false;store.save(latest);render();toast("已保存并暂停；仅窗口变化后有限检查，请手动开启总开关");
+                    latest.master=false;store.save(latest);render();toast(getString(R.string.video_saved));
                 }).show();
     }
-    private void confirmExternalImport(RuleImport.Report report) {
+    private AlertDialog confirmExternalImport(RuleImport.Report report) {
         String summary;
         try { summary=report.summary().toString(2); local().edit().putString("lastImportReport",summary).apply(); }
-        catch (org.json.JSONException invalid) { toast("无法生成兼容性报告，未导入"); return; }
+        catch (org.json.JSONException invalid) { toast(getString(R.string.import_report_failed)); return null; }
         String detail=summary+"\n\n"+String.join("\n",report.issues)
-                +"\n\n仅追加禁用规则并暂停，不改应用选择/白名单。不完整支持 GKD DSL；支持通过类型核验的有界关系/函数与 RE2/J 正则；支持多 matches/anyMatches 与排除组，保留目标顺序；未知属性、全局组、动作链等未实现条件仍整条跳过。保留精确活动/版本上下文和较短开屏时间；运行时额外要求明确跳过文字、右上小控件。解析成功不等于全规则可执行。";
+                +getString(R.string.import_report_limits);
         LinearLayout body=column();body.addView(text(detail,14,INK,false));
-        new AlertDialog.Builder(this).setTitle("规则兼容性报告").setView(dialogBody(body)).setNegativeButton("取消",null)
-                .setPositiveButton("追加并暂停",(d,w)->{
+        return new AlertDialog.Builder(this).setTitle(getString(R.string.import_report_title)).setView(dialogBody(body)).setNegativeButton(getString(R.string.common_cancel),null)
+                .setPositiveButton(getString(R.string.import_append),(d,w)->{
                     Config latest=store.load();
-                    if(latest.rules.size()+report.rules.size()>500){toast("合计超过 500 条，未改变配置");return;}
-                    if(report.rules.isEmpty()){toast("没有兼容规则，未改变配置");return;}
+                    if(latest.rules.size()+report.rules.size()>500){toast(getString(R.string.import_total_limit));return;}
+                    if(report.rules.isEmpty()){toast(getString(R.string.import_no_rules));return;}
                     for(Rule rule:report.rules) latest.rules.add(new Rule(UUID.randomUUID().toString(),rule.packageName,rule.label,rule.viewId,false,rule.textOnly,rule.gkd));
                     latest.master=false;
-                    try { store.save(latest); render(); toast("已追加禁用规则并暂停；请检查后逐条启用"); }
-                    catch(IllegalArgumentException tooLarge) { toast("追加后配置超过本地容量预算或无效，原配置未改变"); }
+                    try { store.save(latest); render(); toast(getString(R.string.import_appended)); }
+                    catch(IllegalArgumentException tooLarge) { toast(getString(R.string.import_append_capacity)); }
                 }).show();
     }
-    private void subscriptionDialog() {
-        new AlertDialog.Builder(this).setTitle("667 预设订阅地址")
-                .setMessage("https://gkd-subscription-667.pages.dev/gkd.json5\n\n该地址由第三方维护，不代表安全背书。未获得规则再分发许可，因此安装包不内置原始规则。本应用不联网、不自动更新订阅；浏览器下载后，通过规则导入选择文件，核对兼容性报告。导入后默认禁用，不扩大应用授权。")
-                .setNegativeButton("取消", null)
-                .setNeutralButton("选择已下载文件", (d,w) -> {
-                    if (!appsLoaded) { toast("应用列表仍在加载"); return; }
+    private AlertDialog subscriptionDialog() {
+        return new AlertDialog.Builder(this).setTitle(getString(R.string.subscription_title))
+                .setMessage(getString(R.string.subscription_notice))
+                .setNegativeButton(getString(R.string.common_cancel), null)
+                .setNeutralButton(getString(R.string.subscription_choose), (d,w) -> {
+                    if (!appsLoaded) { toast(getString(R.string.subscription_loading)); return; }
                     try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
                             .addCategory(Intent.CATEGORY_OPENABLE), IMPORT); }
-                    catch (RuntimeException unavailable) { toast("设备没有可用的文件选择器"); }
+                    catch (RuntimeException unavailable) { toast(getString(R.string.transfer_no_picker)); }
                 })
-                .setPositiveButton("浏览器下载", (d,w) -> openSetting(new Intent(Intent.ACTION_VIEW,
+                .setPositiveButton(getString(R.string.subscription_download), (d,w) -> openSetting(new Intent(Intent.ACTION_VIEW,
                         Uri.parse("https://gkd-subscription-667.pages.dev/gkd.json5")))).show();
     }
-
-    private void selectorDiagnosticDialog() {
+    private AlertDialog selectorDiagnosticDialog() {
         EditText input = new EditText(this);
         input.setHint("@TextView[text='跳过'] < FrameLayout");
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(4096)});
         input.setPadding(dp(24), dp(16), dp(24), dp(16));
-        new AlertDialog.Builder(this).setTitle("GKD 参考语法检查 · 不执行")
-                .setMessage("固定 GKD v1.13.2 的选择器编译器，支持关系与函数语法；正则限 RE2/J。仅诊断，不采集页面、不保存输入、不启用规则。此输入框不启用规则。导入器可接纳通过类型核验的有界关系选择器，但不代表完整订阅条件与动作可执行。")
-                .setView(input).setNegativeButton("取消", null).setPositiveButton("检查", (d,w) -> {
+        return new AlertDialog.Builder(this).setTitle(getString(R.string.selector_title))
+                .setMessage(getString(R.string.selector_notice))
+                .setView(input).setNegativeButton(getString(R.string.common_cancel), null).setPositiveButton(getString(R.string.selector_check), (d,w) -> {
                     String source = input.getText().toString();
-                    toast("正在检查语法，不执行规则…");
+                    toast(getString(R.string.selector_checking));
                     worker.execute(() -> {
                         try {
                             String result = io.github.adkiller.selector.SelectorSyntax.validate(source);
-                            postUi(() -> message("语法通过 · 未执行", "规范化表达式：\n" + result
-                                    + "\n\n仅参考编译器通过；导入器仍有独立的条件/动作限制。本工具不会触发点击或保存输入。"));
+                            postUi(() -> message(getString(R.string.selector_passed), getString(R.string.selector_normalized) + result
+                                    + getString(R.string.selector_passed_notice)));
                         } catch (RuntimeException invalid) {
-                            postUi(() -> message("语法未通过", "表达式语法错误、超出长度/复杂度限制，或正则使用了 RE2/J 不支持的功能。未保存或执行。"));
+                            postUi(() -> message(getString(R.string.selector_failed), getString(R.string.selector_failed_notice)));
                         }
                     });
                 }).show();
     }
-
-    private void licensesDialog() {
-        String[] titles={"项目 / GKD · GPL-3.0","Shizuku API · MIT","RE2/J · BSD-3-Clause","Kotlin · Apache-2.0","Gradle · Apache-2.0（构建工具）"};
+    private AlertDialog licensesDialog() {
+        String[] titles={getString(R.string.license_project),"Shizuku API · MIT","RE2/J · BSD-3-Clause","Kotlin · Apache-2.0",getString(R.string.license_gradle)};
         String[] files={"GKD-GPL-3.0.txt","Shizuku-API-MIT.txt","RE2J-LICENSE.txt","Kotlin-Apache-2.0.txt","Gradle-Apache-2.0.txt"};
-        new AlertDialog.Builder(this).setTitle("开源许可 · 完整文本随包提供")
+        return new AlertDialog.Builder(this).setTitle(getString(R.string.license_title))
                 .setItems(titles,(d,w)->worker.execute(()->{
                     try(InputStream in=getAssets().open(files[w]);ByteArrayOutputStream out=new ByteArrayOutputStream()){
                         byte[] bytes=new byte[4096];int n;while((n=in.read(bytes))!=-1){if(out.size()+n>65536)throw new java.io.IOException();out.write(bytes,0,n);}
                         String license=new String(out.toByteArray(),StandardCharsets.UTF_8);
                         postUi(()->message(titles[w],license));
-                    }catch(java.io.IOException missing){postUi(()->toast("许可资源读取失败"));}
-                })).setNegativeButton("关闭",null).show();
+                    }catch(java.io.IOException missing){postUi(()->toast(getString(R.string.license_failed)));}
+                })).setNegativeButton(getString(R.string.common_close),null).show();
     }
-
-    private void learningDialog() {
-        new AlertDialog.Builder(this).setTitle("单次定格截图学习 · Android 14+")
-                .setMessage("这会真实截取你所选应用的当前窗口，图片可能包含个人信息；系统安全窗口会拒绝。仅支持 Android 14+ 普通无障碍引擎，不会降级为整屏采集或借用 Shizuku 截屏。\n\n确认后立即暂停自动操作，请在 15 秒内切到已选且非白名单应用；只尝试一次。发现可编辑/密码控件、结构过大或窗口变化时拒绝采集，但不能保证识别所有自绘敏感内容，请只在无隐私页面使用。\n\n图片、候选与预览内触摸轨迹只在内存保留最多 60 秒，不写文件、不上传。返回工具页打开预览；切后台、失焦、锁屏、配置改变或超时会清除。点选只操作图片，保存的是默认禁用的精确文字/ID 规则；坐标仅供观察，不执行坐标点击。\n\n当前状态："+AdAccessibilityService.learningStatus())
-                .setNegativeButton("取消",null)
-                .setNeutralButton("打开已有预览",(d,w)->openLearningPreview())
-                .setPositiveButton("同意单次采集并暂停",(d,w)->{store.setMaster(false);toast(AdAccessibilityService.armLearningCapture());render();}).show();
+    private AlertDialog learningDialog() {
+        return new AlertDialog.Builder(this).setTitle(getString(R.string.learning_capture_title))
+                .setMessage(getString(R.string.learning_capture_notice)+AdAccessibilityService.learningStatus())
+                .setNegativeButton(getString(R.string.common_cancel),null)
+                .setNeutralButton(getString(R.string.learning_open),(d,w)->openLearningPreview())
+                .setPositiveButton(getString(R.string.learning_agree),(d,w)->{store.setMaster(false);toast(AdAccessibilityService.armLearningCapture());render();}).show();
     }
     private void openLearningPreview() {
-        if(!io.github.adkiller.learning.LearningBuffer.available()){toast("没有有效定格，请重新单次采集");return;}
+        if(!io.github.adkiller.learning.LearningBuffer.available()){toast(getString(R.string.learning_no_frame));return;}
         startActivity(new Intent(this,LearningActivity.class));
     }
 
-    private void toolsDialog() {
+    private AlertDialog toolsDialog() {
         LinearLayout body=column();
-        action(body,"≡","定格截图与点选学习","Android 14+ · 单次确认、自动暂停、内存预览与禁用规则草稿","打开",this::learningDialog);
+        action(body,"≡",getString(R.string.tools_learning),getString(R.string.tools_learning_hint),getString(R.string.common_open),this::learningDialog);
         divider(body);
-        action(body,"≡","打开定格预览","返回本页后手动打开；60 秒有效，不自动弹窗","预览",this::openLearningPreview);
+        action(body,"≡",getString(R.string.tools_preview),getString(R.string.tools_preview_hint),getString(R.string.tools_preview_action),this::openLearningPreview);
         divider(body);
-        action(body,"≡","GKD 选择器语法检查","GPL-3.0 参考编译器；仅诊断，不代表完整订阅可执行","检查",this::selectorDiagnosticDialog);
+        action(body,"≡",getString(R.string.tools_selector),getString(R.string.tools_selector_hint),getString(R.string.selector_check),this::selectorDiagnosticDialog);
         divider(body);
-        action(body,"i","外部调用接口","仅暂停 / 打开管理页；不接受规则、坐标、返回或启用命令","说明",()->message("外部调用 · 安全边界", "支持显式 Activity Intent，组件 io.github.adkiller/.ui.ControlActivity\n\n暂停：io.github.adkiller.action.PAUSE\n打开管理页：io.github.adkiller.action.OPEN\n\n不读取附加参数，不接受 URI，不返回配置或历史。暂停接口可被其他应用调用，因此其他应用可能使净启暂停；只有你在本应用中手动操作才能重新开启。不提供远程点击、奖励退出或规则导入接口。"));
+        action(body,"i",getString(R.string.tools_external),getString(R.string.tools_external_hint),getString(R.string.residency_info),()->message(getString(R.string.tools_external_title), getString(R.string.tools_external_body)));
         divider(body);
-        action(body,"≡","最近导入兼容性报告","只保存来源元数据、数量和跳过原因，不保存整份订阅","查看",()->message("导入报告",local().getString("lastImportReport","尚无报告")));
+        action(body,"≡",getString(R.string.tools_import_report),getString(R.string.tools_import_report_hint),getString(R.string.common_view),()->message(getString(R.string.tools_import_report_title),local().getString("lastImportReport",getString(R.string.tools_no_report))));
         divider(body);
-        action(body,"i","诊断","只显示本机权限与计数，不上传","查看",()->{
+        action(body,"i",getString(R.string.tools_diagnostics),getString(R.string.tools_diagnostics_hint),getString(R.string.common_view),()->{
             Config c=store.load();
-            message("本地诊断","净启 "+io.github.adkiller.BuildConfig.VERSION_NAME+"\nAndroid API "+Build.VERSION.SDK_INT+"\n无障碍："+accessibilityEnabled()+"\nShizuku："+shizukuStatus()+"\n总开关："+c.master+"\n特权引擎："+c.privileged+"\n已选应用："+c.enabledApps.size()+" / 白名单："+c.whitelist.size()+"\n规则："+c.rules.size()+" / 视频应用："+c.videoApps.size()+"\n通知允许："+getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()+"\n\n没有真机耗电测量，不推断保活成功。");
+            message(getString(R.string.tools_diagnostics_title),getString(R.string.tools_diagnostics_body,
+                    io.github.adkiller.BuildConfig.VERSION_NAME,Build.VERSION.SDK_INT,accessibilityEnabled(),shizukuStatus(),c.master,c.privileged,
+                    c.enabledApps.size(),c.whitelist.size(),c.rules.size(),c.videoApps.size(),getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()));
         });
         divider(body);
-        action(body,"i","低功耗扫描统计","匿名、仅内存 256 次；CPU / 墙钟 P50/P95，不是电池耗电测量","查看",()->message("扫描统计", "按最后到达的层级分组，耗时包括该次前置扫描，不是单层推理耗时。重启服务会清空。\n\n普通引擎\n"+AdAccessibilityService.performanceReport()+"\n\nShizuku 引擎\n"+io.github.adkiller.service.EngineHostService.performanceReport()));
-        action(body,"×","清除扫描统计","不影响规则与权限","清除",()->{AdAccessibilityService.clearPerformance();io.github.adkiller.service.EngineHostService.clearPerformance();toast("已清除扫描统计");});
+        action(body,"i",getString(R.string.tools_performance),getString(R.string.tools_performance_hint),getString(R.string.common_view),()->message(getString(R.string.tools_performance_title), getString(R.string.tools_performance_notice)+AdAccessibilityService.performanceReport()+getString(R.string.tools_performance_shizuku)+io.github.adkiller.service.EngineHostService.performanceReport()));
+        action(body,"×",getString(R.string.tools_performance_clear),getString(R.string.tools_performance_clear_hint),getString(R.string.common_clear),()->{AdAccessibilityService.clearPerformance();io.github.adkiller.service.EngineHostService.clearPerformance();toast(getString(R.string.tools_performance_cleared));});
         divider(body);
-        action(body,"≡","采集一次结构快照","仅普通无障碍引擎；15 秒内切到已选应用。无截图、文字或输入内容","采集",()->{
-            new AlertDialog.Builder(this).setTitle("采集结构快照？").setMessage("只保存包名、节点数与窗口尺寸，不读取/保存页面文字、图片或输入。仅本机最近一份；不会自动共享。确认后请在 15 秒内切到已选、非白名单应用，总开关需开启。特权模式暂不支持。")
-                    .setNegativeButton("取消",null).setPositiveButton("准备采集",(d,w)->toast(AdAccessibilityService.armSnapshot()?"请在 15 秒内切换目标应用":"普通引擎未运行，未采集")).show();
+        action(body,"≡",getString(R.string.tools_snapshot),getString(R.string.tools_snapshot_hint),getString(R.string.tools_capture),()->{
+            new AlertDialog.Builder(this).setTitle(getString(R.string.tools_snapshot_title)).setMessage(getString(R.string.tools_snapshot_notice))
+                    .setNegativeButton(getString(R.string.common_cancel),null).setPositiveButton(getString(R.string.tools_prepare_capture),(d,w)->toast(AdAccessibilityService.armSnapshot()?getString(R.string.tools_switch_app):getString(R.string.tools_no_engine))).show();
         });
         divider(body);
-        action(body,"≡","最近结构快照","仅保留一份，可清除；不是完整 GKD 快照","查看",()->message("最近结构快照",local().getString("structureSnapshot","尚无快照")));
+        action(body,"≡",getString(R.string.tools_latest_snapshot),getString(R.string.tools_latest_snapshot_hint),getString(R.string.common_view),()->message(getString(R.string.tools_latest_snapshot),local().getString("structureSnapshot",getString(R.string.tools_no_snapshot))));
         divider(body);
-        toggleRow(body,"窗口切换日志","仅普通引擎、已选应用，总开关开启时记录包名/事件类型/时间，最多 100 条",local().getBoolean("windowLogging",false),v->local().edit().putBoolean("windowLogging",v).apply());
-        action(body,"≡","查看窗口日志","没有页面文字或所有内容事件流","查看",()->message("窗口事件日志",local().getString("windowEvents","[]")));
+        toggleRow(body,getString(R.string.tools_window_logging),getString(R.string.tools_window_logging_hint),local().getBoolean("windowLogging",false),v->local().edit().putBoolean("windowLogging",v).apply());
+        action(body,"≡",getString(R.string.tools_window_view),getString(R.string.tools_window_hint),getString(R.string.common_view),()->message(getString(R.string.tools_window_title),local().getString("windowEvents","[]")));
         divider(body);
-        action(body,"×","清除工具数据","清除定格、结构快照与窗口日志；保留规则","清除",()->{AdAccessibilityService.clearLearningCapture();local().edit().remove("structureSnapshot").remove("windowEvents").remove("lastImportReport").apply();toast("已清除");});
-        marginAdd(body,text("网络调试服务、Cookie 上传、界面/事件信息悬浮窗、触摸轨迹与完整多语言尚未实现。外部调用仅支持安全暂停/打开管理页，不允许静默启用或执行动作。本版不增加联网权限或收集 GitHub Cookie，不用占位开关冒充能力。",13,MUTED,false),20);
-        new AlertDialog.Builder(this).setTitle("工具").setView(dialogBody(body)).setPositiveButton("完成",null).show();
+        action(body,"×",getString(R.string.tools_clear),getString(R.string.tools_clear_hint),getString(R.string.common_clear),()->{AdAccessibilityService.clearLearningCapture();local().edit().remove("structureSnapshot").remove("windowEvents").remove("lastImportReport").apply();toast(getString(R.string.history_cleared));});
+        marginAdd(body,text(getString(R.string.tools_incomplete),13,MUTED,false),20);
+        return new AlertDialog.Builder(this).setTitle(getString(R.string.tools_title)).setView(dialogBody(body)).setPositiveButton(getString(R.string.common_done),null).show();
     }
 
     // Small native UI toolkit: consistent spacing, large touch targets, no external resources.

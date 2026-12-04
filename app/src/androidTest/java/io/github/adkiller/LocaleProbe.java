@@ -57,6 +57,8 @@ final class LocaleProbe {
                     exerciseSettingsPanels(test,main,store);
                     exercisePackageChoices(test,main,store);
                     exerciseRuleEditor(test,main,store);
+                    exerciseToolPanels(test,main);
+                    exerciseImportConfirmations(test,main,store);
                 }finally{onMain(test,main::finish);test.waitForIdleSync();}
                 // Resource localization cannot translate or enable the saved Chinese matching literal.
                 test.exerciseLearningPreview();
@@ -211,6 +213,99 @@ final class LocaleProbe {
             });test.waitForIdleSync();
             check(before.equals(store.load().toJson().toString()),"Saving unchanged disabled rule altered literals, flags or app scope");
         }finally{onMain(test,dialog::dismiss);}
+    }
+    private static void exerciseToolPanels(UiSmokeInstrumentation test,Activity activity)throws Exception{
+        SharedPreferences prefs=test.getTargetContext().getSharedPreferences("local",0);Map<String,?> before=prefs.getAll();
+        String dnsRecord=new PrivateDnsJournal(test.getTargetContext()).read();
+        String[] panels={"transferDialog","videoDialog","videoAppsDialog","subscriptionDialog","selectorDiagnosticDialog","learningDialog","toolsDialog","licensesDialog","researchDialog"};
+        int[] content={R.string.transfer_import,R.string.video_limits,R.string.video_confirm_pause,R.string.subscription_notice,
+                R.string.selector_notice,R.string.learning_capture_notice,R.string.tools_incomplete,R.string.license_project,R.string.research_gkd};
+        for(int i=0;i<panels.length;i++){
+            AlertDialog dialog=open(test,activity,panels[i],new Class<?>[]{});final int index=i;
+            try{
+                onMain(test,()->{
+                    check(dialog!=null,"Tool dialog missing: "+panels[index]);
+                    // List rows may be virtualized; use adapter data, never depend on a visible scroll position.
+                    android.widget.ListView list=dialog.getListView();
+                    boolean found=containsSubstring(dialog.getWindow().getDecorView(),activity.getString(content[index]));
+                    if(list!=null)for(int row=0;row<list.getAdapter().getCount();row++)found|=list.getAdapter().getItem(row).toString().contains(activity.getString(content[index]));
+                    check(found,"Tool disclosure missing or not localized: "+panels[index]);
+                    if(index==2)check(list!=null && list.getAdapter().getItem(0).toString().equals("com.example.video"),"Video app package was translated");
+                    // No picker/browser launch, screenshot arm, Back, selector submission or tool-data clearing.
+                    dialog.cancel();
+                });test.waitForIdleSync();
+                check(before.equals(prefs.getAll()),"Opening/canceling tools changed private preferences: "+panels[i]);
+                check(Objects.equals(dnsRecord,new PrivateDnsJournal(test.getTargetContext()).read()),"Tools changed DNS recovery record");
+            }finally{if(dialog!=null)onMain(test,dialog::dismiss);}
+        }
+    }
+    private static void exerciseImportConfirmations(UiSmokeInstrumentation test,Activity activity,Store store)throws Exception{
+        SharedPreferences prefs=test.getTargetContext().getSharedPreferences("local",0);
+        Config before=store.load();String original=before.toJson().toString();long revision=before.localRevision;
+        String dnsRecord=new PrivateDnsJournal(test.getTargetContext()).read();
+        Object previousReport=prefs.getAll().get("lastImportReport");
+        Map<String,Object> unaffected=new java.util.HashMap<>(prefs.getAll());
+        for(String key:new String[]{"config","configVersion","lastImportReport"})unaffected.remove(key);
+        // Parse a real, synthetic GKD document, not a manually assembled success report.
+        String source="{name:'原始来源',version:1,apps:[{id:'com.example.video',groups:[{key:1,rules:[\"[text='跳过广告']\"]}]}]}";
+        RuleImport.Report report=RuleImport.parseForApps(source,java.util.Collections.singleton("com.example.video"),
+                java.util.Collections.singleton("com.example.video"),io.github.adkiller.selector.SnapshotSelectors::validate);
+        check(report.rules.size()==1,"Synthetic GKD import fixture did not convert exactly one rule");
+        try{
+            for(boolean accept:new boolean[]{false,true}){
+                AlertDialog dialog=open(test,activity,"confirmExternalImport",new Class<?>[]{RuleImport.Report.class},report);
+                try{
+                    onMain(test,()->{
+                        View view=dialog.getWindow().getDecorView();
+                        check(containsSubstring(view,activity.getString(R.string.import_report_limits)),"External import limits not localized");
+                        check(containsSubstring(view,"原始来源"),"Report source data was translated");
+                        check(dialog.getButton(AlertDialog.BUTTON_POSITIVE).getText().toString().equals(activity.getString(R.string.import_append)),"Import confirmation not localized");
+                        if(accept)dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();else dialog.cancel();
+                    });test.waitForIdleSync();
+                    Config actual=store.load();
+                    if(!accept)check(original.equals(actual.toJson().toString()) && revision==actual.localRevision,"Canceling external import changed rules/config");
+                    else{
+                        check(!actual.master && actual.rules.size()==before.rules.size()+1,"External import failed to append exactly one disabled rule and pause");
+                        Rule appended=actual.rules.get(actual.rules.size()-1),expected=report.rules.get(0);
+                        check(!appended.enabled && appended.label.equals(expected.label) && appended.viewId.equals(expected.viewId)
+                                && appended.gkd!=null && appended.gkd.expression().equals(expected.gkd.expression()),"Imported matcher was translated, enabled or broadened");
+                        check(actual.enabledApps.equals(before.enabledApps) && actual.whitelist.equals(before.whitelist),"External import widened app scope");
+                    }
+                }finally{onMain(test,dialog::dismiss);}
+            }
+            store.save(before);
+            Config incoming=Config.fromJson(original);incoming.master=true;incoming.privileged=true;incoming.manualExit=true;
+            incoming.biliPause=true;incoming.logging=true;incoming.videoApps.add("com.example.video");
+            Config sanitized=Config.fromImport(incoming.toJson().toString());
+            String baseline=store.load().toJson().toString();long baselineRevision=store.load().localRevision;
+            for(boolean accept:new boolean[]{false,true}){
+                AlertDialog dialog=open(test,activity,"confirmImport",new Class<?>[]{Config.class},sanitized);
+                try{
+                    onMain(test,()->{
+                        check(containsSubstring(dialog.getWindow().getDecorView(),activity.getString(R.string.transfer_replace_notice,
+                                sanitized.rules.size(),sanitized.enabledApps.size(),sanitized.whitelist.size())),"Native import disclosure/format missing");
+                        if(accept)dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();else dialog.cancel();
+                    });test.waitForIdleSync();
+                    Config actual=store.load();
+                    if(!accept)check(baseline.equals(actual.toJson().toString()) && baselineRevision==actual.localRevision,"Canceling native import changed config");
+                    else{
+                        check(actual.toJson().toString().equals(sanitized.toJson().toString()),"Native import changed original rule data");
+                        check(!actual.master && !actual.privileged && !actual.manualExit && !actual.biliPause && !actual.logging && actual.videoApps.isEmpty(),"Native import activated a gated scenario");
+                    }
+                }finally{onMain(test,dialog::dismiss);}
+            }
+            check(Objects.equals(dnsRecord,new PrivateDnsJournal(test.getTargetContext()).read()),"Rule import changed DNS recovery record");
+            Map<String,Object> after=new java.util.HashMap<>(prefs.getAll());
+            for(String key:new String[]{"config","configVersion","lastImportReport"})after.remove(key);
+            check(unaffected.equals(after),"Rule import changed history, counts, consent or unrelated preferences");
+        }finally{
+            store.save(before);
+            // A report preview intentionally records bounded metadata. Do not persist this synthetic fixture.
+            SharedPreferences.Editor restore=prefs.edit();
+            if(previousReport==null)restore.remove("lastImportReport");
+            else restore.putString("lastImportReport",(String)previousReport);
+            check(restore.commit(),"Cannot restore pre-test import report");
+        }
     }
     private static void onMain(UiSmokeInstrumentation test,Runnable action){
         // Instrumentation.runOnMainSync does not forward unchecked failures to its caller.
