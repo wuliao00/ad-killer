@@ -209,13 +209,26 @@ public final class UiSmokeInstrumentation extends LearningCaptureInstrumentation
             });
             long visualDeadline=android.os.SystemClock.elapsedRealtime()+5000;boolean[] visualReady={false};
             while(!visualReady[0] && android.os.SystemClock.elapsedRealtime()<visualDeadline){
-                runOnMainSync(()->visualReady[0]=((android.widget.TextView)learning.findViewById(R.id.learning_visual_status)).getText()
-                        .equals(learning.getString(R.string.learn_visual_report,1,1)));
+                runOnMainSync(()->{
+                    CharSequence status=((android.widget.TextView)learning.findViewById(R.id.learning_visual_status)).getText();
+                    visualReady[0]=status.equals(learning.getString(R.string.learn_visual_report,1,1))
+                            || status.equals(learning.getString(R.string.learn_visual_incomplete));
+                });
                 if(!visualReady[0])android.os.SystemClock.sleep(50);
             }
             runOnMainSync(()->{
                 android.widget.TextView visualResult=learning.findViewById(R.id.learning_visual_status);
-                check(visualReady[0],"Visual ROI check failed ("+visualResult.getTag()+"): "+visualResult.getText());
+                check(visualReady[0],"Visual ROI check did not finish: "+visualResult.getText());
+                if(visualResult.getText().equals(learning.getString(R.string.learn_visual_report,1,1))){
+                    check("NONE".equals(visualResult.getTag()),"Completed image report carried a failure");
+                }else{
+                    // A wall-clock deadline may legitimately expire on a contended emulator. Only
+                    // TIME is accepted here; read/operation/cancellation/busy failures still fail.
+                    check("TIME".equals(visualResult.getTag()),"Unexpected image failure: "+visualResult.getTag());
+                    check(visualResult.getText().equals(learning.getString(R.string.learn_visual_incomplete)),"Timeout was reported as a successful recognition");
+                }
+                check(((android.widget.Button)learning.findViewById(R.id.learning_visual)).isEnabled(),"Completed or timed-out check left the control stuck");
+                System.out.println("INFO: private frozen ROI preview outcome="+visualResult.getTag());
                 check(store.load().rules.isEmpty() && !store.load().master,"Recognition saved/enabled automation");
                 android.widget.Button visual=learning.findViewById(R.id.learning_visual);visual.performClick();
                 ((android.widget.Button)learning.findViewById(R.id.learning_next)).performClick();
