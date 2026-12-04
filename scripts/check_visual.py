@@ -62,6 +62,7 @@ assert 'new byte[size]' in components and 'new int[size]' in components
 assert 'budget.tick(' in components and 'RoiTemplate.failureOf(unavailable)' in components
 assert 'new Result(failure,0,0,0,0,0,0)' in components
 assert 'labels[at]=0;queue[tail++]=at' in components
+assert 'budget.tick(160)' in components and 'batch<32 && head<tail' in components
 assert 'LearningVisual.components' in preview
 for folder in ('service','privileged'):
     for file in (base/folder).glob('*.java'):

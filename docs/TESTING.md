@@ -224,3 +224,11 @@ default/zero budgets, preserving the public subscription parser, and rejecting d
 that includes quoted comment text. History reuses the bounded parser rather than trusting an
 independent lexical pre-scan in front of Android/JVM JSONTokener variants. Source length is checked
 before decoding; known history field types remain strict and no history input becomes an action.
+
+
+Regression `fb98c1b` again hit strict component `TIME` on API34/35, while build/Lint/JVM/core/API26
+passed. This is not a localization-test success claim. BFS clock checks are now batched at most 32
+pure-Java expansions with a conservative up-front charge of 160 operations including all possible
+neighbors; short batches are charged in full. Row sampling remains bounded, and the 150ms deadline,
+no-retry policy, strict exact two-component UI fixture and actual-window complete-report checks stay
+unchanged. TIME remains a refusal. A single green CI run is not a success-rate or latency guarantee.

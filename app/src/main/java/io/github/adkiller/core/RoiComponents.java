@@ -53,13 +53,17 @@ public final class RoiComponents {
                 if(++components>MAX_COMPONENTS)throw new Capacity();
                 int head=0,tail=1;queue[0]=start;labels[start]=0;
                 while(head<tail){
-                    // Charge the cell and all four neighbor checks before expanding it.
-                    budget.tick(5);int at=queue[head++],x=at%width,y=at/width;
-                    // Enqueue only after marking: each cell occupies at most one slot.
-                    if(x>0)tail=enqueue(at-1,polarity,labels,queue,tail);
-                    if(x+1<width)tail=enqueue(at+1,polarity,labels,queue,tail);
-                    if(y>0)tail=enqueue(at-width,polarity,labels,queue,tail);
-                    if(y+1<height)tail=enqueue(at+width,polarity,labels,queue,tail);
+                    // At most 32 pure-Java expansions between clock/interrupt checks. Charge
+                    // all 32 cells and 128 possible neighbors up front, even for a short batch.
+                    budget.tick(160);
+                    for(int batch=0;batch<32 && head<tail;batch++){
+                        int at=queue[head++],x=at%width,y=at/width;
+                        // Mark on enqueue: a cell occupies at most one queue slot.
+                        if(x>0)tail=enqueue(at-1,polarity,labels,queue,tail);
+                        if(x+1<width)tail=enqueue(at+1,polarity,labels,queue,tail);
+                        if(y>0)tail=enqueue(at-width,polarity,labels,queue,tail);
+                        if(y+1<height)tail=enqueue(at+width,polarity,labels,queue,tail);
+                    }
                 }
                 if(tail>=MIN_AREA){
                     if(polarity==1)dark++;else light++;
