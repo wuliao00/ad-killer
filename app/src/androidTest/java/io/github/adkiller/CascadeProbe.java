@@ -207,6 +207,27 @@ final class CascadeProbe {
                 engine.reset();engine.event(WindowGate.STATE,PKG,ACTIVITY,inputWindow,0);});
             SystemClock.sleep(2400);on(handler,()->{});
             check(attempts.get()==7,"Input-bearing reference tree was accepted");assertClicks(automation,0);
+            // Static order must precede node traversal, including a historical single-node rule.
+            for(int scenario=0;scenario<6;scenario++){
+                int orderedWindow=launchFixture(test,automation,ACTIVITY,true,false);
+                java.util.List<Rule> orderedRules=orderRules(scenario);final int before=attempts.get();
+                on(handler,()->{config.rules.clear();config.rules.addAll(orderedRules);config.localRevision++;
+                    engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,orderedWindow,0);});
+                SystemClock.sleep(2400);on(handler,()->{});
+                check(attempts.get()==before+1,"Ordered L2 did not make one attempt in scenario "+scenario+": "+stats.json());
+                assertClicks(automation,scenario==2 || scenario==5?1:0);assertSecondClicks(automation,scenario==2 || scenario==5?0:1);
+                check(stats.json().getInt("samples")==1,"Ordered hit left follow-up scans active");
+                on(handler,()->{for(int i=0;i<100;i++)engine.event(WindowGate.STATE,PKG,ACTIVITY,orderedWindow,0);});
+                SystemClock.sleep(500);on(handler,()->{});check(attempts.get()==before+1,"Order rearmed the once-per-session cap");
+            }
+            int orderedInput=launchFixture(test,automation,ACTIVITY,true,true);
+            java.util.List<Rule> mixed=orderRules(1);final int beforeInput=attempts.get();
+            on(handler,()->{config.rules.clear();config.rules.addAll(mixed);config.localRevision++;
+                engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,orderedInput,0);});
+            SystemClock.sleep(2400);on(handler,()->{});
+            check(attempts.get()==beforeInput && stats.json().getInt("samples")==3,"Ordered mixed legacy path bypassed complete-tree rejection");
+            assertClicks(automation,0);assertSecondClicks(automation,0);
+
         }finally{
             on(handler,engine::reset);thread.quitSafely();thread.join(3000);
         }
@@ -237,14 +258,46 @@ final class CascadeProbe {
             enabled.add(new Rule(r.id,r.packageName,r.label,r.viewId,true,r.textOnly,r.gkd));}
         return enabled;
     }
+    private static java.util.List<Rule> orderRules(int scenario)throws Exception{
+        org.json.JSONObject a=new org.json.JSONObject().put("matches","[id='"+PKG+":id/skip']");
+        org.json.JSONObject b=new org.json.JSONObject().put("matches","[id='"+PKG+":id/skip_second']");
+        if(scenario==0){a.put("order",10);b.put("order",-10);}
+        if(scenario==1)b.put("order",-1); // A deliberately remains the old SDK single-node format.
+        if(scenario==2)b.put("order",1);
+        if(scenario==3){a.put("order",0);b.put("order",0);}
+        if(scenario==4){a.put("order",-10).put("actionMaximum",0);b.put("order",1);}
+        if(scenario==5)b.put("order",-10);
+        org.json.JSONArray definitions=new org.json.JSONArray();if(scenario==3)definitions.put(b).put(a);else definitions.put(a).put(b);
+        String source=new org.json.JSONObject().put("apps",new org.json.JSONArray().put(new org.json.JSONObject().put("id",PKG)
+                .put("groups",new org.json.JSONArray().put(new org.json.JSONObject().put("rules",definitions))))).toString();
+        RuleImport.Report report=RuleImport.parseForApps(source,java.util.Collections.emptyList(),null,io.github.adkiller.selector.SnapshotSelectors::validate);
+        check(report.rules.size()==2,"Ordered import lost fixture rules: "+report.summary());
+        java.util.List<Rule> result=new java.util.ArrayList<>();
+        for(Rule rule:report.rules){check(!rule.enabled,"Ordered import enabled itself");result.add(new Rule(rule.id,PKG,rule.label,"",true,true,rule.gkd));}
+        if(scenario==1 || scenario==2)check(!result.get(0).gkd.reference,"Legacy fixture was silently migrated");
+        if(scenario==5)result.add(new Rule("ordered-local",PKG,"跳过广告",PKG+":id/skip",true,true));
+        return result;
+    }
+    private static void assertSecondClicks(UiAutomation automation,int count){
+        AccessibilityNodeInfo root=automation.getRootInActiveWindow();check(root!=null,"Ordered fixture root missing");
+        try{
+            java.util.List<AccessibilityNodeInfo> nodes=root.findAccessibilityNodeInfosByViewId(PKG+":id/click_second_count");
+            try{check(nodes.size()==1 && ("fixture-second-count:"+count).contentEquals(nodes.get(0).getText()),"Wrong ordered target clicked");}
+            finally{for(AccessibilityNodeInfo node:nodes)node.recycle();}
+        }finally{root.recycle();}
+    }
     private static int launchFixture(Instrumentation test,UiAutomation automation,String activity)throws Exception{
+        return launchFixture(test,automation,activity,false,false);
+    }
+    private static int launchFixture(Instrumentation test,UiAutomation automation,String activity,boolean ordered,boolean editable)throws Exception{
         // These cases isolate Activity clocks, not cold transition visibility. On API26 package/window
         // equality can precede the new tree (one observed node), so wait for idle and a visible target.
         test.getTargetContext().startActivity(new Intent(test.getTargetContext(),io.github.adkiller.ui.MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_NO_ANIMATION));
         waitWindow(automation,test.getTargetContext().getPackageName());
         test.getTargetContext().startActivity(new Intent().setComponent(new ComponentName(PKG,activity))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK|Intent.FLAG_ACTIVITY_NO_ANIMATION));
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK|Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                .putExtra("ordered",ordered).putExtra("editable",editable));
         waitWindow(automation,PKG);automation.waitForIdle(500,5000);
         AccessibilityNodeInfo root=automation.getRootInActiveWindow();check(root!=null,"Settled fixture root missing");
         try{

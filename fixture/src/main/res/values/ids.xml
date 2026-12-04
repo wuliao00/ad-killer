@@ -1,1 +1,1 @@
-<resources><item name="skip" type="id" /><item name="click_count" type="id" /></resources>
+<resources><item name="skip" type="id" /><item name="click_count" type="id" /><item name="skip_second" type="id" /><item name="click_second_count" type="id" /></resources>

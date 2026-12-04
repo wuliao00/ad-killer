@@ -225,7 +225,8 @@ public final class NodeEngine {
             if(videoScan && queue.isEmpty() && tree.size()<300)videoGate.observed(videoPresent,lastScan);
             if(startup && !index(config,pkg).subscriptionRules.isEmpty()){
                 passTier=2;
-                for(AccessibilityNodeInfo node:tree)if(tryNode(node,pkg,window,config,false,2))return;
+                if(!index(config,pkg).orderedSubscriptions)
+                    for(AccessibilityNodeInfo node:tree)if(tryNode(node,pkg,window,config,false,2))return;
                 if(tryReferences(pkg,config))return;
             }
         }catch(RuntimeException stale){
@@ -258,7 +259,8 @@ public final class NodeEngine {
     }
     private boolean tryReferences(String pkg,Config config){
         List<Rule> references=new ArrayList<>();
-        for(Rule rule:index(config,pkg).subscriptionRules)if(rule.gkd.reference)references.add(rule);
+        RuleIndex ix=index(config,pkg);boolean ordered=ix.orderedSubscriptions;
+        for(Rule rule:ix.subscriptionRules)if(rule.gkd.reference || ordered)references.add(rule);
         if(references.isEmpty())return false;
         if(timingRevision!=config.localRevision){timingStates.clear();sharedTiming=new io.github.adkiller.core.GkdSharing.Runtime(config.rules);timingRevision=config.localRevision;}
         // Do not pay for an additional complete Binder snapshot when every timed rule is waiting/expired.
@@ -273,7 +275,7 @@ public final class NodeEngine {
                 clearPendingTiming();return false;
             }
             Rect window=new Rect();root.getBoundsInScreen(window);
-            try(GkdTree snapshot=GkdTree.capture(root,pkg)){
+            try(GkdTree snapshot=GkdTree.capture(root,pkg,ordered)){
                 for(Rule rule:references){
                     if(++evaluated>32 || SystemClock.elapsedRealtime()-started>250)return false;
                     if(!rule.gkd.contextMatches(pkg,currentActivity,appVersion,SystemClock.elapsedRealtime()-foregroundSince))continue;
@@ -281,7 +283,7 @@ public final class NodeEngine {
                     io.github.adkiller.core.GkdTiming.State timing=timingState(rule,observed);
                     if(rule.gkd.timing!=null && timing==null)continue;
                     if(timing!=null && !timing.eligible(rule.gkd.timing,timingElapsed(rule.gkd.timing,observed),observed))continue;
-                    int[] matches=referenceTargets(rule.gkd,snapshot);
+                    int[] matches=referenceTargets(rule.gkd,snapshot,pkg,ordered);
                     if(timing!=null){
                         if(matches.length==0){timing.missing();continue;}
                         observed=SystemClock.elapsedRealtime();
@@ -300,7 +302,7 @@ public final class NodeEngine {
                             if(c.localRevision!=config.localRevision || !c.rules.contains(rule) || !rule.enabled
                                     || !rule.gkd.contextMatches(pkg,currentActivity,appVersion,SystemClock.elapsedRealtime()-foregroundSince))return false;
                             if(initial[0]){initial[0]=false;return n.equals(node);}
-                            boolean valid=referenceStillMatches(rule,n,pkg);
+                            boolean valid=referenceStillMatches(rule,n,pkg,ordered);
                             if(!valid && timing!=null)timing.missing();
                             return valid;
                           }
@@ -316,19 +318,37 @@ public final class NodeEngine {
         }finally{root.recycle();}
         return false;
     }
-    private int[] referenceTargets(io.github.adkiller.core.GkdSpec spec,GkdTree snapshot){
+    private int[] referenceTargets(io.github.adkiller.core.GkdSpec spec,GkdTree snapshot,String pkg,boolean ordered){
+        if(!spec.reference){
+            if(!ordered || snapshot.legacy.size()!=snapshot.data.size())throw new IllegalStateException("Incomplete legacy snapshot");
+            // Mixed historical single-node rules retain their original predicate and BFS target order;
+            // never reinterpret an enabled old rule through a different selector language.
+            long started=System.nanoTime(),previous=started;java.util.List<Integer> found=new java.util.ArrayList<>();
+            for(int i=0;i<snapshot.legacy.size();i++){
+                long now=System.nanoTime();
+                if(Thread.currentThread().isInterrupted() || now<previous || now-started<0 || now-started>=10000000L)
+                    throw new IllegalStateException("Incomplete ordered legacy evaluation");
+                previous=now;
+                if(spec.matches(snapshot.legacy.get(i),pkg,currentActivity,appVersion,SystemClock.elapsedRealtime()-foregroundSince))found.add(i);
+            }
+            long ended=System.nanoTime();
+            if(Thread.currentThread().isInterrupted() || ended<previous || ended-started<0 || ended-started>=10000000L)
+                throw new IllegalStateException("Incomplete ordered legacy evaluation");
+            int[] result=new int[found.size()];for(int i=0;i<result.length;i++)result[i]=found.get(i);return result;
+        }
+        if(!spec.compound && ordered)return io.github.adkiller.selector.SnapshotSelectors.findComplete(spec.expression(),snapshot.data,10000,10000000L);
         if(!spec.compound)return io.github.adkiller.selector.SnapshotSelectors.find(spec.expression(),snapshot.data,10000,10000000L);
         // Do not turn incomplete negative queries into empty matches: matchRule must propagate failure.
         int target=io.github.adkiller.selector.SnapshotSelectors.matchRule(spec.positiveMatches,spec.anyMatches,
                 spec.excludeMatches,spec.excludeAllMatches,snapshot.data,10000,10000000L);
         return target<0?new int[0]:new int[]{target};
     }
-    private boolean referenceStillMatches(Rule rule,AccessibilityNodeInfo target,String pkg){
+    private boolean referenceStillMatches(Rule rule,AccessibilityNodeInfo target,String pkg,boolean ordered){
         AccessibilityNodeInfo root=environment.root();if(root==null)return false;
         try{
             if(root.getWindowId()!=target.getWindowId())return false;
-            try(GkdTree fresh=GkdTree.capture(root,pkg)){
-                for(int index:referenceTargets(rule.gkd,fresh))
+            try(GkdTree fresh=GkdTree.capture(root,pkg,ordered)){
+                for(int index:referenceTargets(rule.gkd,fresh,pkg,ordered))
                     if(target.equals(fresh.nodes.get(index)))return true;
             }
             return false;

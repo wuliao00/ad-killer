@@ -21,6 +21,14 @@ public class FixtureActivity extends Activity {
         Button skip=new Button(this);skip.setText("跳过广告");skip.setId(R.id.skip);final int[] clicks={0};skip.setOnClickListener(v->note.setText("fixture-click-count:"+(++clicks[0])));
         FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(dp(110),dp(48),Gravity.TOP|Gravity.RIGHT);
         p.topMargin=dp(24);p.rightMargin=dp(16);root.addView(skip,p);
+        if(getIntent().getBooleanExtra("ordered",false)){
+            TextView secondCount=new TextView(this);secondCount.setText("fixture-second-count:0");secondCount.setId(R.id.click_second_count);
+            FrameLayout.LayoutParams counter=new FrameLayout.LayoutParams(-1,dp(40),Gravity.BOTTOM);root.addView(secondCount,counter);
+            Button second=new Button(this);second.setText("Skip ad");second.setId(R.id.skip_second);final int[] secondClicks={0};
+            second.setOnClickListener(v->secondCount.setText("fixture-second-count:"+(++secondClicks[0])));
+            FrameLayout.LayoutParams position=new FrameLayout.LayoutParams(dp(110),dp(48),Gravity.TOP|Gravity.RIGHT);
+            position.topMargin=dp(84);position.rightMargin=dp(16);root.addView(second,position);
+        }
         if(getIntent().getBooleanExtra("editable",false)){
             EditText input=new EditText(this);input.setHint("测试输入，不应被截图学习");
             FrameLayout.LayoutParams e=new FrameLayout.LayoutParams(-1,dp(56),Gravity.CENTER);root.addView(input,e);

@@ -120,11 +120,25 @@ public final class RuleImport {
         return false;
     }
     private static boolean supportedScheduling(JSONObject...layers){
-        for(JSONObject layer:layers)for(String key:new String[]{"forcedTime","priorityTime","order"})if(layer.has(key)){
+        for(JSONObject layer:layers)for(String key:new String[]{"forcedTime","priorityTime"})if(layer.has(key)){
             Object value=layer.opt(key);
             if(!(value instanceof Number) || ((Number)value).doubleValue()!=0)return false;
         }
+        // Upstream order belongs to group/rule, not an app-level execution layer.
+        try{
+            if(layers.length!=3)return false;
+            if(layers[0].has("order") && GkdOrder.integer(layers[0].get("order"))!=0)return false;
+            for(int i=1;i<3;i++)if(layers[i].has("order"))GkdOrder.integer(layers[i].get("order"));
+        }catch(IllegalArgumentException|JSONException invalid){return false;}
         return true;
+    }
+    private static GkdSpec ordered(GkdSpec base,JSONObject group,JSONObject rule)throws JSONException{
+        if(!group.has("order") && !rule.has("order"))return base;
+        JSONArray layers=new JSONArray();
+        for(JSONObject source:new JSONObject[]{group,rule}){
+            JSONObject layer=new JSONObject();if(source.has("order"))layer.put("order",source.get("order"));layers.put(layer);
+        }
+        return new GkdSpec(new JSONObject().put("engine","gkd-reference-v6").put("base",base.json()).put("order",layers));
     }
     private static boolean ruleKeys(JSONObject rule,boolean extended){
         Set<String> allowed=new HashSet<>(Arrays.asList("key","name","desc","enable","matches","action","activityIds","excludeActivityIds","versionCodes","excludeVersionCodes","matchTime","actionMaximum","actionCd","resetMatch","forcedTime","priorityTime","order","fastQuery","quickFind","snapshotUrls","exampleUrls"));
@@ -160,16 +174,17 @@ public final class RuleImport {
                         r.skip("含未实现的条件/关联/版本名称/位置或动作链，整条跳过");continue;
                     }
                     if(referenceValidator!=null && !supportedScheduling(app,group,rule)){
-                        r.skip("含未实现的优先/强制/排序调度，整条跳过");continue;
+                        r.skip("含未实现的优先/强制调度或无效排序，整条跳过");continue;
                     }
                     if(!"click".equals(rule.optString("action","click"))){r.skip("非控件 click 动作不执行");continue;}
                     JSONArray matches=array(rule.opt("matches"));
-                    boolean combined=referenceValidator!=null && hasTiming(app,group,rule) || matches.length()!=1 || rule.has("anyMatches") || rule.has("excludeMatches") || rule.has("excludeAllMatches");
+                    boolean combined=referenceValidator!=null && (hasTiming(app,group,rule) || group.has("order") || rule.has("order")) || matches.length()!=1 || rule.has("anyMatches") || rule.has("excludeMatches") || rule.has("excludeAllMatches");
                     if(referenceValidator==null && combined || !combined && !(matches.get(0) instanceof String)){
                         r.skip("多节点 matches / anyMatches / 缺失选择器不降级");continue;
                     }
                     try{
                         GkdSpec compiled=combined?compound(rule,referenceValidator,app,group,rule):spec(matches.getString(0),referenceValidator,app,group,rule);
+                        if(referenceValidator!=null)compiled=ordered(compiled,group,rule);
                         if(r.rules.size()>=500){r.skip("达到 500 条容量，未静默截断");continue;}
                         r.rules.add(new Rule("import-"+r.rules.size(),pkg,"GKD 条件","",false,true,compiled));
                         r.packageRules.put(pkg,r.packageRules.containsKey(pkg)?r.packageRules.get(pkg)+1:1);
@@ -227,7 +242,7 @@ public final class RuleImport {
                 GkdSharing sharing=new GkdSharing(graph); // Validate graph before compilation.
                 JSONObject spec=compound(withoutLinks(rule),validator,app,withoutLinks(group),withoutLinks(rule)).json();
                 spec.remove("timing");spec.put("engine","gkd-reference-v5").put("sharing",sharing.json());
-                converted.add(new Rule("import-"+(report.rules.size()+converted.size()),pkg,"GKD 条件","",false,true,new GkdSpec(spec)));
+                converted.add(new Rule("import-"+(report.rules.size()+converted.size()),pkg,"GKD 条件","",false,true,ordered(new GkdSpec(spec),group,rule)));
             }
             report.rules.addAll(converted);
             report.packageRules.put(pkg,report.packageRules.getOrDefault(pkg,0)+converted.size());

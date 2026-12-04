@@ -5,7 +5,8 @@ import java.util.*;
 
 /** Immutable imported conditions. Contexts intersect; execution parameters use an explicit schema version. */
 public final class GkdSpec {
-    private final JSONObject data;
+    private final JSONObject data,wire;
+    public final GkdOrder order;
     private final NodeSelector selector;
     private final JSONArray contexts;
     public final long windowMs;
@@ -15,7 +16,14 @@ public final class GkdSpec {
     public final List<String> positiveMatches,anyMatches,excludeMatches,excludeAllMatches;
     private final String expression;
     public GkdSpec(JSONObject input) throws JSONException {
-        data=new JSONObject(input.toString());
+        wire=new JSONObject(input.toString());
+        if("gkd-reference-v6".equals(wire.opt("engine"))){
+            if(!keys(wire,"engine","base","order"))throw new IllegalArgumentException("未知排序包装条件");
+            data=wire.getJSONObject("base");order=new GkdOrder(wire.getJSONArray("order"));
+            Object base=data.opt("engine");
+            if(!(base instanceof String) || !Arrays.asList("gkd-reference-v1","gkd-reference-v2","gkd-reference-v3","gkd-reference-v4","gkd-reference-v5").contains(base))
+                throw new IllegalArgumentException("排序包装必须为已知引用引擎且不可嵌套");
+        }else{data=wire;order=null;}
         String engine=data.has("engine")?data.getString("engine"):"";
         reference=data.has("engine");
         boolean shared="gkd-reference-v5".equals(engine);
@@ -71,7 +79,7 @@ public final class GkdSpec {
         }
         return Collections.unmodifiableList(result);
     }
-    public JSONObject json() throws JSONException {return new JSONObject(data.toString());}
+    public JSONObject json() throws JSONException {return new JSONObject(wire.toString());}
     public String expression(){return expression;}
     public boolean matches(NodeSelector.Node node,String pkg,String activity,long version,long elapsed){
         return !reference && contextMatches(pkg,activity,version,elapsed) && selector.matches(node);

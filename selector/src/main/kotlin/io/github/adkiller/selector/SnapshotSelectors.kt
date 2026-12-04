@@ -32,6 +32,12 @@ object SnapshotSelectors {
         catch (exhausted: Limit) { intArrayOf() }
     }
 
+    /** Ordered evaluation must distinguish an incomplete earlier rule from a complete miss. */
+    @JvmStatic fun findComplete(source: String, input: List<Node>, maxOperations: Int, timeoutNanos: Long): IntArray {
+        val selector = program(source)
+        return Evaluation(input, maxOperations, timeoutNanos).all(selector)
+    }
+
     /** v2: shared tree/budget and first-query-target semantics. A missing exclusion must be PROVEN;
      * incomplete evaluation throws IllegalStateException and must never be treated as a miss. */
     @JvmStatic fun matchRule(matches: List<String>, anyMatches: List<String>, excludeMatches: List<String>,

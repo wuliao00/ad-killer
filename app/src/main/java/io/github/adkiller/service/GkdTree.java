@@ -10,11 +10,12 @@ import java.util.*;
 final class GkdTree implements AutoCloseable {
     final List<AccessibilityNodeInfo> nodes=new ArrayList<>();
     final List<SnapshotSelectors.Node> data=new ArrayList<>();
+    final List<io.github.adkiller.core.NodeSelector.Node> legacy=new ArrayList<>();
     private static final class Pending {
         final AccessibilityNodeInfo node;final int parent,depth;
         Pending(AccessibilityNodeInfo node,int parent,int depth){this.node=node;this.parent=parent;this.depth=depth;}
     }
-    static GkdTree capture(AccessibilityNodeInfo root,String pkg) {
+    static GkdTree capture(AccessibilityNodeInfo root,String pkg,boolean ordered) {
         GkdTree tree=new GkdTree();ArrayDeque<Pending> queue=new ArrayDeque<>();
         queue.add(new Pending(AccessibilityNodeInfo.obtain(root),-1,0));
         long started=SystemClock.elapsedRealtime();int chars=0;
@@ -38,6 +39,12 @@ final class GkdTree implements AutoCloseable {
                 if(chars>65536 || a.get("name")==null)throw new IllegalArgumentException("Reference tree text budget");
                 int index=tree.data.size();tree.data.add(new SnapshotSelectors.Node(p.parent,a));
                 int count=node.getChildCount();
+                if(ordered){
+                    io.github.adkiller.core.NodeSelector.Node old=new io.github.adkiller.core.NodeSelector.Node();
+                    old.id=(String)a.get("id");old.name=(String)a.get("name");old.text=(String)a.get("text");old.desc=(String)a.get("desc");
+                    old.width=r.width();old.height=r.height();old.childCount=count;old.clickable=(Boolean)a.get("clickable");old.visible=(Boolean)a.get("visibleToUser");
+                    tree.legacy.add(old);
+                }
                 if(count>300 || tree.nodes.size()+queue.size()+count>300)throw new IllegalArgumentException("Reference node budget");
                 for(int i=0;i<count;i++){
                     AccessibilityNodeInfo child=node.getChild(i);if(child==null)throw new IllegalArgumentException("Missing child");
@@ -52,5 +59,5 @@ final class GkdTree implements AutoCloseable {
     private static String text(CharSequence value){
         if(value==null)return null;if(value.length()>1024)throw new IllegalArgumentException("Reference text budget");return value.toString();
     }
-    @Override public void close(){for(AccessibilityNodeInfo node:nodes)node.recycle();nodes.clear();data.clear();}
+    @Override public void close(){for(AccessibilityNodeInfo node:nodes)node.recycle();nodes.clear();data.clear();legacy.clear();}
 }

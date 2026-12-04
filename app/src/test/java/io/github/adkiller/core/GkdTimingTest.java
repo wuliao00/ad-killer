@@ -69,11 +69,12 @@ public final class GkdTimingTest {
         }
     }
     @Test public void timingDoesNotEnableDependenciesOrUnsupportedResets()throws Exception {
-        for(String key:Arrays.asList("preKeys","actionCdKey","actionMaximumKey","scopeKeys","forcedTime","priorityTime","order")){
+        for(String key:Arrays.asList("preKeys","actionCdKey","actionMaximumKey","scopeKeys","forcedTime","priorityTime")){
             assertTrue(parse(source(new JSONObject().put("matches","[text='跳过广告']").put("actionDelay",100).put(key,1))).rules.isEmpty());
         }
         assertTrue(parse(source(new JSONObject().put("matches","[text='跳过广告']").put("priorityTime",100))).rules.isEmpty());
-        assertTrue(parse(source(new JSONObject().put("matches","[text='跳过广告']").put("order",-1))).rules.isEmpty());
+        Rule sorted=parse(source(new JSONObject().put("matches","[text='跳过广告']").put("order",-1))).rules.get(0);
+        assertEquals("gkd-reference-v6",sorted.gkd.json().getString("engine"));assertEquals(-1,sorted.gkd.order.value);
         for(String reset:Arrays.asList("match","unknown"))
             assertTrue(parse(source(new JSONObject().put("matches","[text='跳过广告']").put("actionDelay",100).put("resetMatch",reset))).rules.isEmpty());
         assertTrue(parse(source(new JSONObject().put("matches","[text='跳过广告']").put("actionDelay",-1))).rules.isEmpty());

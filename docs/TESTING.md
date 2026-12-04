@@ -232,3 +232,23 @@ pure-Java expansions with a conservative up-front charge of 160 operations inclu
 neighbors; short batches are charged in full. Row sampling remains bounded, and the 150ms deadline,
 no-retry policy, strict exact two-component UI fixture and actual-window complete-report checks stay
 unchanged. TIME remains a refusal. A single green CI run is not a success-rate or latency guarantee.
+
+### GKD static L2 order (v6)
+
+- `GkdOrderTest`: 8 JVM cases for rule-over-group/default precedence with preserved layers, signed
+  extremes and stable ties, disabled/other-package isolation, invalid shadowed values, unsupported
+  priority/forced/prerequisite/action fields, timing/shared-graph preservation, disabled import and
+  envelope round trips, nested/downgraded/unknown schema rejection and immutable copies.
+- `SnapshotSelectorsTest.orderedFullSearchRefusesIncompleteEarlierRulesInsteadOfReturningAMiss`:
+  new strict full-search path distinguishes completed absence from operations/TIME refusal. Existing
+  v1 API remains unchanged; ordered evaluation never treats incomplete earlier rules as a miss.
+- `CascadeProbe`: CI-only fixture optionally shows TWO independently counted safe skip controls.
+  Exercises reverse signed order vs node order, earlier/later mixed historical SDK rules, stable ties
+  vs BFS order, a higher rule blocked by maximum zero, local L1 preceding ordered L2, no rearming from
+  event storms and complete-tree refusal with editable input. All run through production NodeEngine,
+  action revalidation and once-per-session gates. Fixture code is not part of the user APK.
+- Only the compiler-enabled import supports the v6 increment. Existing SDK-free compatibility totals
+  and old-schema behavior do not constitute ordered-runtime coverage. No dynamic priority window,
+  preKeys chain, global group, arbitrary action, Shizuku/OEM or real-ad/power claim follows.
+- Latest CI must match the changed SHA. Local source guards and whitespace checks are not a build
+  or runtime result. Historical component TIME refusals remain an independent reliability risk.

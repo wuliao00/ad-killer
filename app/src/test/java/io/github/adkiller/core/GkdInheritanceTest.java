@@ -89,7 +89,7 @@ public final class GkdInheritanceTest {
     @Test public void resetOnlyIsNotDroppedAndMatchSharedOrPrerequisiteSemanticsStillReject()throws Exception{
         Rule reset=parse(source(new JSONObject().put("resetMatch","app"),new JSONObject())).rules.get(0);
         assertTrue(reset.gkd.reference);assertEquals(GkdTiming.Reset.APP,reset.gkd.timing.reset);assertEquals(1000,reset.gkd.timing.cooldown);
-        for(String key:Arrays.asList("preKeys","actionCdKey","actionMaximumKey","scopeKeys","forcedTime","priorityTime","order"))
+        for(String key:Arrays.asList("preKeys","actionCdKey","actionMaximumKey","scopeKeys","forcedTime","priorityTime"))
             assertTrue(parse(source(new JSONObject(),new JSONObject().put("resetMatch","activity").put(key,1))).rules.isEmpty());
         assertTrue(parse(source(new JSONObject().put("resetMatch","match"),new JSONObject().put("resetMatch","app"))).rules.isEmpty());
     }

@@ -13,7 +13,7 @@ assert 'size > 64' in bridge and 'catch (exhausted: Limit) { intArrayOf() }' in 
 assert 'node.refresh()' in tree and 'node.isEditable()' in tree and 'node.isPassword()' in tree
 assert '!seen.add(node)' in tree
 assert 'Missing child' in tree and 'p.depth>32' in tree and 'tree.nodes.size()>300' in tree
-assert 'referenceStillMatches(rule,n,pkg)' in engine
+assert 'referenceStillMatches(rule,n,pkg,ordered)' in engine
 assert engine.index('if(reference!=null && !reference.matches(node,environment.config()))') < engine.index('// Revalidate latest configuration immediately before any side effect.')
 assert 'latest.localRevision!=config.localRevision' in engine
 assert '!Policy.builtInMatches(text)' in engine
@@ -49,3 +49,17 @@ for source in (sharing, timing):
     for forbidden in ('HttpURLConnection', 'Socket(', 'FileOutputStream', 'dispatchGesture', 'takeScreenshot', 'Class.forName', 'ScriptEngine'):
         assert forbidden not in source, forbidden
 print('PASS: typed immutable bounded reference matching, complete sensitive-free trees and pre-action revalidation (source checks only)')
+
+order=(base/'core/GkdOrder.java').read_text()
+index=(base/'core/RuleIndex.java').read_text()
+assert '"gkd-reference-v6".equals' in spec and 'Arrays.asList("gkd-reference-v1"' in spec
+assert 'new JSONObject(wire.toString())' in spec
+assert 'Integer.MIN_VALUE' in order and 'Integer.MAX_VALUE' in order
+assert 'rule.has("order")?integer' in order
+assert 'remote.sort(Comparator.comparingInt' in index
+assert 'if(!index(config,pkg).orderedSubscriptions)' in engine
+assert 'rule.gkd.reference || ordered' in engine
+assert 'SnapshotSelectors.findComplete' in engine and 'spec.matches(snapshot.legacy.get(i)' in engine
+assert 'fun findComplete(' in bridge
+assert 'tree.legacy.add(old)' in tree and 'legacy.clear()' in tree
+print('PASS: versioned static L2 order, stable signed sort, mixed legacy predicates retained, strict incomplete-abort path (source checks only)')
