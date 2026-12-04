@@ -33,12 +33,13 @@ final class LocaleProbe {
                 store.save(fixture);String before=prefs.getString("config",null);long revision=store.load().localRevision;
                 boolean consent=store.consented();
                 test.runOnMainSync(()->AppLanguage.select(test.getTargetContext(),language));
-                awaitLocale(test,language);
+                awaitChoice(test,language);
                 Activity main=test.startActivitySync(new Intent(test.getTargetContext(),MainActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
                 try{
                     test.waitForIdleSync();
                     test.runOnMainSync(()->{
+                        assertActivityLocale(test,main,language);
                         check(main.findViewById(R.id.master_toggle).getContentDescription().equals(main.getString(R.string.home_toggle_accessibility)),"Unlocalized toggle description");
                         check(contains(main.getWindow().getDecorView(),main.getString(R.string.nav_home)),"Localized navigation missing");
                         check(contains(main.getWindow().getDecorView(),main.getString(R.string.home_toggle)),"Localized overview missing");
@@ -58,7 +59,11 @@ final class LocaleProbe {
         }finally{
             // Restore fixture preferences even when restoring/verifying the platform locale fails.
             try{
-                test.runOnMainSync(()->AppLanguage.select(test.getTargetContext(),original));awaitLocale(test,original);
+                test.runOnMainSync(()->AppLanguage.select(test.getTargetContext(),original));awaitChoice(test,original);
+                Activity restored=test.startActivitySync(new Intent(test.getTargetContext(),MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
+                try{test.waitForIdleSync();test.runOnMainSync(()->assertActivityLocale(test,restored,original));}
+                finally{test.runOnMainSync(restored::finish);test.waitForIdleSync();}
             }finally{
                 test.runOnMainSync(io.github.adkiller.learning.LearningBuffer::clear);
                 SharedPreferences.Editor restore=prefs.edit().clear();
@@ -107,23 +112,29 @@ final class LocaleProbe {
             }
         }finally{test.runOnMainSync(()->{if(current[0]!=null)current[0].dismiss();});}
     }
-    private static void awaitLocale(UiSmokeInstrumentation test,UiLanguage language){
-        // Resources.getSystem() is process-local and can reflect the previous app override on API33+.
-        // LocaleManager is the authoritative device preference, independent of this app's override.
-        String expected=language==UiLanguage.SYSTEM?(Build.VERSION.SDK_INT>=33
+    private static String expectedLanguage(UiSmokeInstrumentation test,UiLanguage language){
+        // Resources.getSystem() is process-local and is not authoritative for device preferences on API33+.
+        return language==UiLanguage.SYSTEM?(Build.VERSION.SDK_INT>=33
                 ?test.getTargetContext().getSystemService(LocaleManager.class).getSystemLocales().get(0).getLanguage()
                 :Resources.getSystem().getConfiguration().getLocales().get(0).getLanguage())
                 :java.util.Locale.forLanguageTag(language.tag).getLanguage();
+    }
+    private static void assertActivityLocale(UiSmokeInstrumentation test,Activity activity,UiLanguage language){
+        String expected=expectedLanguage(test,language);
+        String actual=activity.getResources().getConfiguration().getLocales().get(0).getLanguage();
+        check(expected.equals(actual),"Activity locale mismatch: "+language+", expected="+expected+", actual="+actual);
+    }
+    private static void awaitChoice(UiSmokeInstrumentation test,UiLanguage language){
+        // LocaleManager updates stopped app Activities on next launch. Instrumentation's target Context
+        // can retain a stale Configuration; waiting for it before launching falsely times out.
+        // Verify the stored request here, then assert effective resources on every launched Activity.
         long until=SystemClock.elapsedRealtime()+8000;
-        String actual="",choice="";
         while(SystemClock.elapsedRealtime()<until){
             test.waitForIdleSync();
-            actual=AppLanguage.wrap(test.getTargetContext()).getResources().getConfiguration().getLocales().get(0).getLanguage();
-            choice=AppLanguage.choice(test.getTargetContext()).name();
-            if(expected.equals(actual) && choice.equals(language.name()))return;
+            if(AppLanguage.choice(test.getTargetContext())==language)return;
             SystemClock.sleep(100);
         }
-        throw new AssertionError("Application locale transition timed out: "+language+", expected="+expected+", actual="+actual+", choice="+choice);
+        throw new AssertionError("Application locale request timed out: "+language);
     }
     private static boolean contains(View view,String text){
         if(view instanceof TextView && ((TextView)view).getText().toString().equals(text))return true;

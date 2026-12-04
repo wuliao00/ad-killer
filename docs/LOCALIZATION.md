@@ -20,5 +20,5 @@
 - `scripts/check_localization.py` 检查已抽取资源三语键与格式参数一致、Activity 语言上下文隔离、禁止全局 locale mutation。该检查不证明语义翻译正确或全应用已覆盖。
 - 独立 `locales` Instrumentation 场景实际切换中/英/日/跟随系统，验证 Activity 导航与概览、坐标格式、配置 revision/同意状态/DNS 恢复记录不因切换改变；每种语言验证披露关闭/拒绝不授予同意、拒绝暂停、明确接受才调用一次后续流程，且不自动开启、不改规则/白名单。API34/35 另测试真实 Activity 上的合成图预览，选择/取消和保存禁用草稿。测试最后恢复测试前偏好和应用语言。
 - `locales.txt` 独立于七个原有 UI 截图配置；CI 单独要求其 PASS，不能以七组截图或构建通过代替。
-- 初次运行 `aeef484` 的构建/Lint/JVM/API26 通过，API34/35 恢复 SYSTEM 断言失败（Actions 47271061411）。API33+ 应从 `LocaleManager.getSystemLocales()` 读取设备语言，不以可能携带进程覆盖的 `Resources.getSystem()` 作为设备偏好。后续回归结果以当前提交的 Actions 为准，保留失败记录。
+- 初次运行 `aeef484` 的构建/Lint/JVM/API26 通过，API34/35 恢复 SYSTEM 断言失败（Actions 47271061411）。API33+ 应从 `LocaleManager.getSystemLocales()` 读取设备语言，不以可能携带进程覆盖的 `Resources.getSystem()` 作为设备偏好。之后 `f1ca01f` 的 API34/35 报告显示请求为 CHINESE 而 Instrumentation target Context 仍为 en：停止的应用尚未启动 Activity 时，该测试 Context 的配置可陈旧。因此只等待系统保存请求，实际生效语言必须在每次新启动的 Activity 资源上断言（包含跟随系统和最终恢复），不能等待旧测试 Context。后续回归结果以当前提交的 Actions 为准，保留失败记录。
 - 没有系统语言升级迁移/OEM 真机/全部语种与超大字体人工翻译和排版验收；不将模拟器自动检查描述为这些验收。
