@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 /** Synthetic event storm against a real fixture tree. Not real-ad or battery acceptance. */
 final class CascadeProbe {
@@ -35,6 +36,7 @@ final class CascadeProbe {
         final int id=waitWindow(automation,PKG);
         Config config=new Config();config.master=true;config.builtin=false;config.enabledApps.add(PKG);
         PerformanceWindow stats=new PerformanceWindow();AtomicInteger attempts=new AtomicInteger(),rootReads=new AtomicInteger();
+        AtomicLong authorizationTime=new AtomicLong();
         HandlerThread thread=new HandlerThread("cascade-test");thread.start();Handler handler=new Handler(thread.getLooper());
         NodeEngine engine=new NodeEngine(handler,new NodeEngine.Environment(){
             public Config config(){return config;}
@@ -46,7 +48,7 @@ final class CascadeProbe {
                 if(rootReads.getAndIncrement()==0)SystemClock.sleep(700);
                 return automation.getRootInActiveWindow();
             }
-            public boolean mayClick(String pkg,Config candidate){return config.master && PKG.equals(pkg);}
+            public boolean mayClick(String pkg,Config candidate){authorizationTime.set(SystemClock.elapsedRealtime());return config.master && PKG.equals(pkg);}
             public void onAttempt(String pkg,boolean success){attempts.incrementAndGet();}
             public void windowEvents(){}
             public long versionCode(String pkg){return 1;}
@@ -113,6 +115,33 @@ final class CascadeProbe {
                 engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0);});
             SystemClock.sleep(2600);on(handler,()->{});
             check(attempts.get()==3,"Compound runtime did not execute authorized target: "+stats.json());assertClicks(automation,3);
+            // Timing must participate in the real shared action path, not merely import/diagnostics.
+            for(org.json.JSONObject definition:new org.json.JSONObject[]{
+                    new org.json.JSONObject().put("matches",skip).put("matchDelay",10000),
+                    new org.json.JSONObject().put("matches",skip).put("actionDelay",10000),
+                    new org.json.JSONObject().put("matches",skip).put("matchTime",0),
+                    new org.json.JSONObject().put("matches",skip).put("actionMaximum",0)}){
+                Rule waiting=referenceSpec(definition);check(waiting.gkd.timing!=null,"Timing metadata was dropped");
+                on(handler,()->{config.rules.clear();config.rules.add(waiting);config.localRevision++;
+                    engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0);});
+                SystemClock.sleep(2400);on(handler,()->{});
+                check(attempts.get()==3,"Unready/expired/zero-maximum rule clicked");assertClicks(automation,3);
+                check(stats.json().getInt("samples")==3,"Timing added polling or bypassed the three-pass cap");
+            }
+            Rule delayed=referenceSpec(new org.json.JSONObject().put("matches",skip).put("matchDelay",400)
+                    .put("actionDelay",600).put("actionCd",5000).put("actionMaximum",1).put("resetMatch","app"));
+            on(handler,()->{config.rules.clear();config.rules.add(delayed);config.localRevision++;
+                engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0);});
+            SystemClock.sleep(850);on(handler,()->{config.master=false;engine.reset();});
+            SystemClock.sleep(1700);on(handler,()->{});
+            check(attempts.get()==3,"Paused delay dispatched a captured node");assertClicks(automation,3);
+            long delayedEpoch=SystemClock.elapsedRealtime();authorizationTime.set(0);
+            on(handler,()->{config.master=true;engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0);});
+            SystemClock.sleep(2600);on(handler,()->{});
+            check(attempts.get()==4,"Fresh delayed group did not execute once: "+stats.json());assertClicks(automation,4);
+            check(authorizationTime.get()-delayedEpoch>=1000,"Delay was bypassed before synchronous authorization");
+            SystemClock.sleep(700);on(handler,()->{});assertClicks(automation,4);
+            check(stats.json().getInt("samples")==3,"Delayed action did not use exactly the existing three passes");
             // A full input-bearing tree must not become a pruned tree that satisfies a negative rule.
             test.getTargetContext().startActivity(new Intent(test.getTargetContext(),io.github.adkiller.ui.MainActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));waitWindow(automation,test.getTargetContext().getPackageName());
@@ -123,7 +152,7 @@ final class CascadeProbe {
             on(handler,()->{config.rules.clear();config.rules.add(inputRule);config.localRevision++;
                 engine.reset();engine.event(WindowGate.STATE,PKG,ACTIVITY,inputWindow,0);});
             SystemClock.sleep(2400);on(handler,()->{});
-            check(attempts.get()==3,"Input-bearing reference tree was accepted");assertClicks(automation,0);
+            check(attempts.get()==4,"Input-bearing reference tree was accepted");assertClicks(automation,0);
         }finally{
             on(handler,engine::reset);thread.quitSafely();thread.join(3000);
         }

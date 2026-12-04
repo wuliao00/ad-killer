@@ -10,15 +10,19 @@ public final class GkdSpec {
     private final JSONArray contexts;
     public final long windowMs;
     public final boolean reference,compound;
+    public final GkdTiming timing;
     public final List<String> positiveMatches,anyMatches,excludeMatches,excludeAllMatches;
     private final String expression;
     public GkdSpec(JSONObject input) throws JSONException {
         data=new JSONObject(input.toString());
         String engine=data.has("engine")?data.getString("engine"):"";
-        reference=data.has("engine");compound="gkd-reference-v2".equals(engine);
+        reference=data.has("engine");
+        boolean timed="gkd-reference-v3".equals(engine);
+        compound=timed || "gkd-reference-v2".equals(engine);
+        timing=timed?new GkdTiming(data.getJSONArray("timing")):null;
         if(reference && !compound && !"gkd-reference-v1".equals(engine))throw new IllegalArgumentException("未知选择器引擎");
         if(compound){
-            if(!keys(data,"engine","contexts","windowMs","matches","anyMatches","excludeMatches","excludeAllMatches"))throw new IllegalArgumentException("未知复合规则条件");
+            if(!keys(data,"engine","contexts","windowMs","matches","anyMatches","excludeMatches","excludeAllMatches",timed?"timing":"engine"))throw new IllegalArgumentException("未知复合规则条件");
             positiveMatches=readSelectors(data,"matches");anyMatches=readSelectors(data,"anyMatches");
             excludeMatches=readSelectors(data,"excludeMatches");excludeAllMatches=readSelectors(data,"excludeAllMatches");
             int count=0,chars=0;
@@ -26,7 +30,7 @@ public final class GkdSpec {
                 count+=list.size();for(String value:list)chars+=value.length();
             }
             if(positiveMatches.isEmpty() && anyMatches.isEmpty() || count>16 || chars>16384)throw new IllegalArgumentException("复合选择器预算或正向条件无效");
-            expression="matches: "+positiveMatches+"\nanyMatches: "+anyMatches+"\nexcludeMatches: "+excludeMatches+"\nexcludeAllMatches: "+excludeAllMatches;
+            expression="matches: "+positiveMatches+"\nanyMatches: "+anyMatches+"\nexcludeMatches: "+excludeMatches+"\nexcludeAllMatches: "+excludeAllMatches+(timed?"\ntiming (intersected): "+timing.json():"");
         }else{
             if(!keys(data,"selector","contexts","windowMs","engine"))throw new IllegalArgumentException("未知规则条件");
             Object expr=data.get("selector");if(!(expr instanceof String))throw new IllegalArgumentException("选择器类型错误");

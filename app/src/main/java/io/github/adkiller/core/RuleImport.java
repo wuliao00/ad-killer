@@ -59,13 +59,14 @@ public final class RuleImport {
         if(value==null||value==JSONObject.NULL)return new JSONArray();
         return new JSONArray().put(value);
     }
-    private static boolean layerKeys(JSONObject o, boolean app) {
+    private static boolean layerKeys(JSONObject o, boolean app,boolean extended) {
         Iterator<String> it=o.keys();
         Set<String> names=new HashSet<>(Arrays.asList("key","name","desc","enable","fastQuery","quickFind","snapshotUrls","exampleUrls","activityIds","excludeActivityIds","versionCodes","excludeVersionCodes","matchTime","actionMaximum","actionCd","resetMatch","forcedTime","priorityTime","order"));
+        if(extended)Collections.addAll(names,"matchDelay","actionDelay");
         names.add(app?"groups":"rules");if(app)names.add("id");
         while(it.hasNext())if(!names.contains(it.next()))return false;return true;
     }
-    private static JSONObject specData(JSONObject...layers)throws JSONException {
+    private static JSONObject specData(boolean timed,JSONObject...layers)throws JSONException {
         long window=10000;JSONArray contexts=new JSONArray();
         for(JSONObject layer:layers){
             JSONObject context=new JSONObject();
@@ -73,15 +74,15 @@ public final class RuleImport {
             contexts.put(context);
             for(String k:new String[]{"matchTime","actionMaximum","actionCd","forcedTime","priorityTime"})if(layer.has(k)){
                 Object raw=layer.get(k);if(!(raw instanceof Number)||((Number)raw).doubleValue()!=((Number)raw).longValue())throw new IllegalArgumentException("不支持的时序或次数条件");
-                long n=((Number)raw).longValue();if(n<0 || k.equals("actionMaximum")&&n<1 || k.equals("actionCd")&&n>1500)throw new IllegalArgumentException("不支持的时序或次数条件");
-                if(k.equals("matchTime")&&n>0)window=Math.min(window,n);
+                long n=((Number)raw).longValue();if(n<0 || !timed && (k.equals("actionMaximum")&&n<1 || k.equals("actionCd")&&n>1500))throw new IllegalArgumentException("不支持的时序或次数条件");
+                if(!timed && k.equals("matchTime")&&n>0)window=Math.min(window,n);
             }
             if(layer.has("resetMatch")&&!"app".equals(layer.optString("resetMatch")))throw new IllegalArgumentException("不支持的重置条件");
         }
         return new JSONObject().put("contexts",contexts).put("windowMs",window);
     }
     private static GkdSpec spec(String selector,java.util.function.Consumer<String> referenceValidator,JSONObject...layers)throws JSONException {
-        JSONObject data=specData(layers).put("selector",selector);
+        JSONObject data=specData(false,layers).put("selector",selector);
         try{return new GkdSpec(data);}catch(IllegalArgumentException unsupported){
             if(referenceValidator==null)throw unsupported;
             referenceValidator.accept(selector);
@@ -90,16 +91,32 @@ public final class RuleImport {
     }
     private static GkdSpec compound(JSONObject rule,java.util.function.Consumer<String> validator,JSONObject...layers)throws JSONException {
         if(validator==null)throw new IllegalArgumentException("复合选择器需要引用引擎");
-        JSONObject data=specData(layers).put("engine","gkd-reference-v2");
+        boolean timed=hasTiming(layers);
+        JSONObject data=specData(timed,layers).put("engine",timed?"gkd-reference-v3":"gkd-reference-v2");
+        if(timed){
+            JSONArray constraints=new JSONArray();
+            for(JSONObject layer:layers){
+                JSONObject values=new JSONObject();
+                for(String key:new String[]{"matchDelay","actionDelay","actionCd","actionMaximum","matchTime"})
+                    if(layer.has(key))values.put(key,layer.get(key));
+                constraints.put(values);
+            }
+            data.put("timing",constraints);
+        }
         for(String key:new String[]{"matches","anyMatches","excludeMatches","excludeAllMatches"})data.put(key,array(rule.opt(key)));
         GkdSpec result=new GkdSpec(data); // Enforce all budgets before invoking any compiler.
         for(List<String> list:Arrays.asList(result.positiveMatches,result.anyMatches,result.excludeMatches,result.excludeAllMatches))
             for(String expression:list)validator.accept(expression);
         return result;
     }
+    private static boolean hasTiming(JSONObject...layers){
+        for(JSONObject layer:layers)for(String key:new String[]{"matchDelay","actionDelay","actionCd","actionMaximum","matchTime"})
+            if(layer.has(key))return true;
+        return false;
+    }
     private static boolean ruleKeys(JSONObject rule,boolean extended){
         Set<String> allowed=new HashSet<>(Arrays.asList("key","name","desc","enable","matches","action","activityIds","excludeActivityIds","versionCodes","excludeVersionCodes","matchTime","actionMaximum","actionCd","resetMatch","forcedTime","priorityTime","order","fastQuery","quickFind","snapshotUrls","exampleUrls"));
-        if(extended)Collections.addAll(allowed,"anyMatches","excludeMatches","excludeAllMatches");
+        if(extended)Collections.addAll(allowed,"anyMatches","excludeMatches","excludeAllMatches","matchDelay","actionDelay");
         Iterator<String> names=rule.keys();while(names.hasNext())if(!allowed.contains(names.next()))return false;return true;
     }
     private static void gkd(JSONObject object,Report r,Set<String> packageFilter,java.util.function.Consumer<String> referenceValidator)throws JSONException {
@@ -124,12 +141,12 @@ public final class RuleImport {
                 for(int k=0;k<rules.length();k++){
                     r.considered++;
                     Object raw=rules.get(k);JSONObject rule=raw instanceof JSONObject?(JSONObject)raw:new JSONObject().put("matches",raw);
-                    if(!layerKeys(app,true)||!layerKeys(group,false)||!ruleKeys(rule,referenceValidator!=null)){
+                    if(!layerKeys(app,true,referenceValidator!=null)||!layerKeys(group,false,referenceValidator!=null)||!ruleKeys(rule,referenceValidator!=null)){
                         r.skip("含未实现的条件/关联/版本名称/位置或动作链，整条跳过");continue;
                     }
                     if(!"click".equals(rule.optString("action","click"))){r.skip("非控件 click 动作不执行");continue;}
                     JSONArray matches=array(rule.opt("matches"));
-                    boolean combined=matches.length()!=1 || rule.has("anyMatches") || rule.has("excludeMatches") || rule.has("excludeAllMatches");
+                    boolean combined=referenceValidator!=null && hasTiming(app,group,rule) || matches.length()!=1 || rule.has("anyMatches") || rule.has("excludeMatches") || rule.has("excludeAllMatches");
                     if(referenceValidator==null && combined || !combined && !(matches.get(0) instanceof String)){
                         r.skip("多节点 matches / anyMatches / 缺失选择器不降级");continue;
                     }

@@ -23,4 +23,7 @@ assert 'SnapshotSelectors.matchRule' in engine and 'spec.excludeMatches,spec.exc
 assert 'fun matchRule(' in bridge and 'evaluation.checkComplete()' in bridge
 assert 'throw Limit()' in bridge
 assert 'input, maxOperations, timeoutNanos, System::nanoTime)' in bridge
+assert 'reference.ready(now)' in engine and engine.index('!reference.ready(now)') > engine.index('// Revalidate latest configuration immediately before any side effect.')
+assert engine.index('reference.attempted(now)') < engine.index('boolean success = node.performAction')
+assert 'timingStates.clear()' in engine
 print('PASS: typed immutable bounded reference matching, complete sensitive-free trees and pre-action revalidation (source checks only)')

@@ -190,3 +190,5 @@ L3–L6、自动截图复用、模型推理与视觉命中记忆均未接入，�
 旧 SDK-free 导入入口保留保守单节点模式；实际 UI 导入报告会标明关系模式，不能套用旧转换统计。详见 [运行边界与预算](docs/CASCADE.md)。
 
 复合选择器使用显式 `gkd-reference-v2`：查询按根自身/深度优先；anyMatches 取首个命中，再由最后一个 matches 查询确定动作目标，任一排除项存在则拒绝。排除查询超时是“未知”而非“未找到”，整条拒绝；所有组共享有界预算。详见 [组合语义与版本来源](docs/CASCADE.md#复合选择器gkd-reference-v2)。
+
+有界时序扩展使用 `gkd-reference-v3` 完整保留 `matchDelay/actionDelay/actionCd/actionMaximum/matchTime` 的三层交集；0 次上限不动作，延迟后必须在既有三次窗口查询内重新匹配，并在最终授权后复核时间。暂停/窗口切换不执行旧节点，不新增轮询。它不是完整 GKD 调度：`preKeys`、共享 key、其他 reset 模式等仍拒绝；[限制和时钟语义](docs/CASCADE.md#有界时序条件gkd-reference-v3)。

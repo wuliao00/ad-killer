@@ -466,7 +466,7 @@ public final class MainActivity extends Activity {
         for (int ruleIndex=from;ruleIndex<until;ruleIndex++) {
             Rule rule=c.rules.get(ruleIndex);
             LinearLayout item = card();
-            toggleRow(item, rule.label, rule.packageName + (rule.gkd != null ? (rule.gkd.reference ? (rule.gkd.compound ? " · GKD 复合条件（完整树）" : " · GKD 关系（完整树/安全跳过）") : " · GKD 单节点（安全跳过）") : rule.textOnly ? " · 仅文字 text" : " · 文字/空文字时描述"), rule.enabled, checked -> {
+            toggleRow(item, rule.label, rule.packageName + (rule.gkd != null ? (rule.gkd.reference ? (rule.gkd.compound ? (rule.gkd.timing!=null ? " · GKD 复合/时序（有界）" : " · GKD 复合条件（完整树）") : " · GKD 关系（完整树/安全跳过）") : " · GKD 单节点（安全跳过）") : rule.textOnly ? " · 仅文字 text" : " · 文字/空文字时描述"), rule.enabled, checked -> {
                 Config latest = store.load();
                 for (int i = 0; i < latest.rules.size(); i++) if (latest.rules.get(i).id.equals(rule.id)) {
                     latest.rules.set(i, new Rule(rule.id, rule.packageName, rule.label, rule.viewId, checked, rule.textOnly, rule.gkd)); break;
