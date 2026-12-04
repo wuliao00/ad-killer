@@ -76,9 +76,12 @@ public final class GkdOrderTest {
         assertNull(new GkdSharing.Runtime(Collections.singletonList(shared.rules.get(1))).state(shared.rules.get(1),0,1000));
     }
     @Test public void importRoundTripStaysDisabledAndCannotDowngradeOrNestTheEnvelope()throws Exception{
-        Rule r=ordered(-7,"stable");Config config=new Config();config.master=true;config.rules.add(r);config.enabledApps.add(r.packageName);
+        Rule r=parse(source(new JSONObject(),rule().put("order",-7))).rules.get(0);Config config=new Config();config.master=true;config.rules.add(r);config.enabledApps.add(r.packageName);
         Config restored=Config.fromImport(config.toJson().toString());assertFalse(restored.master);assertFalse(restored.rules.get(0).enabled);
         assertEquals(-7,restored.rules.get(0).gkd.order.value);assertEquals(r.gkd.json().toString(),restored.rules.get(0).gkd.json().toString());
+        config.rules.clear();config.rules.add(enable(r,"enabled-backup"));
+        Config enabledBackup=Config.fromImport(config.toJson().toString());
+        assertFalse(enabledBackup.master);assertTrue(enabledBackup.rules.get(0).enabled); // Existing native-backup contract, not external append.
         JSONObject wire=r.gkd.json();
         for(JSONObject invalid:Arrays.asList(r.gkd.json().put("engine","gkd-reference-v2"),r.gkd.json().put("base",wire),
                 r.gkd.json().put("unknown",1),r.gkd.json().put("order",new JSONArray()),r.gkd.json().put("base",new JSONObject().put("selector","[text='跳过广告']")))){

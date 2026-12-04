@@ -252,3 +252,10 @@ unchanged. TIME remains a refusal. A single green CI run is not a success-rate o
   preKeys chain, global group, arbitrary action, Shizuku/OEM or real-ad/power claim follows.
 - Latest CI must match the changed SHA. Local source guards and whitespace checks are not a build
   or runtime result. Historical component TIME refusals remain an independent reliability risk.
+
+
+The first v6 unit run caught a fixture mistake: the round-trip test built an already enabled rule,
+then expected native backup import to disable that per-rule flag. Native backup restoration has
+always preserved individual rule flags while forcing master/privileged/sensitive modes off; external
+GKD append produces disabled rules. The fixture now distinguishes both contracts, tests each, and
+does not change production import policy to satisfy the assertion.
