@@ -32,13 +32,13 @@ final class LocaleProbe {
                 check(prefs.edit().remove("consent_v2").commit(),"Could not initialize consent fixture");
                 store.save(fixture);String before=prefs.getString("config",null);long revision=store.load().localRevision;
                 boolean consent=store.consented();
-                test.runOnMainSync(()->AppLanguage.select(test.getTargetContext(),language));
+                onMain(test,()->AppLanguage.select(test.getTargetContext(),language));
                 awaitChoice(test,language);
                 Activity main=test.startActivitySync(new Intent(test.getTargetContext(),MainActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
                 try{
                     test.waitForIdleSync();
-                    test.runOnMainSync(()->{
+                    onMain(test,()->{
                         assertActivityLocale(test,main,language);
                         check(main.findViewById(R.id.master_toggle).getContentDescription().equals(main.getString(R.string.home_toggle_accessibility)),"Unlocalized toggle description");
                         check(contains(main.getWindow().getDecorView(),main.getString(R.string.nav_home)),"Localized navigation missing");
@@ -52,20 +52,20 @@ final class LocaleProbe {
                     check(consent==store.consented(),"Language changed disclosure consent");
                     check(Objects.equals(dnsRecord,new PrivateDnsJournal(test.getTargetContext()).read()),"Language changed DNS recovery record");
                     exerciseConsent(test,main,store);
-                }finally{test.runOnMainSync(main::finish);test.waitForIdleSync();}
+                }finally{onMain(test,main::finish);test.waitForIdleSync();}
                 // Resource localization cannot translate or enable the saved Chinese matching literal.
                 test.exerciseLearningPreview();
             }
         }finally{
             // Restore fixture preferences even when restoring/verifying the platform locale fails.
             try{
-                test.runOnMainSync(()->AppLanguage.select(test.getTargetContext(),original));awaitChoice(test,original);
+                onMain(test,()->AppLanguage.select(test.getTargetContext(),original));awaitChoice(test,original);
                 Activity restored=test.startActivitySync(new Intent(test.getTargetContext(),MainActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
-                try{test.waitForIdleSync();test.runOnMainSync(()->assertActivityLocale(test,restored,original));}
-                finally{test.runOnMainSync(restored::finish);test.waitForIdleSync();}
+                try{test.waitForIdleSync();onMain(test,()->assertActivityLocale(test,restored,original));}
+                finally{onMain(test,restored::finish);test.waitForIdleSync();}
             }finally{
-                test.runOnMainSync(io.github.adkiller.learning.LearningBuffer::clear);
+                onMain(test,io.github.adkiller.learning.LearningBuffer::clear);
                 SharedPreferences.Editor restore=prefs.edit().clear();
                 for(Map.Entry<String,?> entry:originalPreferences.entrySet()){
                     Object value=entry.getValue();String key=entry.getKey();
@@ -86,13 +86,13 @@ final class LocaleProbe {
         AlertDialog[] current=new AlertDialog[1];
         try{
             for(int operation=0;operation<3;operation++){
-                test.runOnMainSync(()->{
+                onMain(test,()->{
                     try{current[0]=(AlertDialog)method.invoke(activity,next);}
                     catch(ReflectiveOperationException error){throw new AssertionError(error);}
                 });
                 test.waitForIdleSync();
                 final int choice=operation;
-                test.runOnMainSync(()->{
+                onMain(test,()->{
                     AlertDialog dialog=current[0];
                     TextView message=dialog.findViewById(android.R.id.message);
                     check(message!=null && message.getText().toString().equals(activity.getString(R.string.consent_body)),"Consent disclosure missing or not localized");
@@ -110,7 +110,14 @@ final class LocaleProbe {
                         && config.rules.size()==1 && config.rules.get(0).label.equals("跳过广告") && !config.rules.get(0).enabled,
                         "Consent interaction changed app scope or matching literal");
             }
-        }finally{test.runOnMainSync(()->{if(current[0]!=null)current[0].dismiss();});}
+        }finally{onMain(test,()->{if(current[0]!=null)current[0].dismiss();});}
+    }
+    private static void onMain(UiSmokeInstrumentation test,Runnable action){
+        // Instrumentation.runOnMainSync does not forward unchecked failures to its caller.
+        // Report an assertion on the instrumentation thread, so finally can restore fixtures/locales.
+        java.util.concurrent.atomic.AtomicReference<Throwable> failure=new java.util.concurrent.atomic.AtomicReference<>();
+        test.runOnMainSync(()->{try{action.run();}catch(Throwable error){failure.set(error);}});
+        if(failure.get()!=null)throw new AssertionError(failure.get());
     }
     private static String expectedLanguage(UiSmokeInstrumentation test,UiLanguage language){
         // Resources.getSystem() is process-local and is not authoritative for device preferences on API33+.
