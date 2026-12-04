@@ -163,6 +163,7 @@ public final class LearningActivity extends LocalizedActivity {
                     if(token!=visualGeneration || !valid())return;
                     visualTask=null;visualBusy=false;refreshReferenceControls();
                     visualStatus.setTag(report==null?"UNAVAILABLE":report.failure.name());
+                    visualStatus.setTag(R.id.learning_components,report==null?"UNAVAILABLE":report.stage.name());
                     visualStatus.setText(report!=null && report.complete()
                             ?getString(R.string.learn_components_report,report.sampledWidth,report.sampledHeight,
                                     report.darkCount,report.lightCount,report.foregroundCells,report.largestCells)

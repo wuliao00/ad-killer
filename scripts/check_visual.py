@@ -60,7 +60,7 @@ for forbidden in ('android.', 'FileOutputStream','MediaStore','openOutputStream'
 assert 'SIDE=64,MAX_COMPONENTS=256' in components
 assert 'new byte[size]' in components and 'new int[size]' in components
 assert 'budget.tick(' in components and 'RoiTemplate.failureOf(unavailable)' in components
-assert 'new Result(failure,0,0,0,0,0,0)' in components
+assert 'new Result(failure,stage,0,0,0,0,0,0)' in components
 assert 'labels[at]=0;queue[tail++]=at' in components
 assert 'budget.tick(160)' in components and 'batch<32 && head<tail' in components
 assert 'LearningVisual.components' in preview

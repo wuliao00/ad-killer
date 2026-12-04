@@ -47,7 +47,7 @@ final class RoiComponentsProbe {
             }
             main(test,()->{
                 TextView report=preview.findViewById(R.id.learning_visual_status);
-                check(done[0] && "NONE".equals(report.getTag()),"Strict component fixture failed: "+report.getTag()+" / "+report.getText());
+                check(done[0] && "NONE".equals(report.getTag()),"Strict component fixture failed: "+report.getTag()+" phase="+report.getTag(R.id.learning_components)+" / "+report.getText());
                 check(report.getText().equals(preview.getString(R.string.learn_components_report,64,60,1,1,3840,1920)),"Incorrect sampled component areas");
                 check(store.load().toJson().toString().equals(original),"Components changed automation config");
                 Button button=preview.findViewById(R.id.learning_components);check(button.isEnabled(),"Components control remained busy");

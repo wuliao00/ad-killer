@@ -3,28 +3,31 @@ package io.github.adkiller.core;
 /** Bounded four-connected luminance components. Descriptive only: never an ad/icon classifier. */
 public final class RoiComponents {
     private static final int SIDE=64,MAX_COMPONENTS=256,DELTA=24,MIN_AREA=3;
+    public enum Stage { VALIDATE, PREPARE, SAMPLE, THRESHOLD, COMPONENTS, COMPLETE }
     public enum Failure { NONE, READ, OPERATIONS, TIME, CLOCK, INTERRUPTED, CAPACITY }
     /** Counts refer to the sampled grid, NOT screen pixels. No boxes or action coordinates escape. */
     public static final class Result {
         public final Failure failure;
+        public final Stage stage;
         public final int sampledWidth,sampledHeight,darkCount,lightCount,foregroundCells,largestCells;
-        private Result(Failure failure,int width,int height,int dark,int light,int foreground,int largest){
-            this.failure=failure;sampledWidth=width;sampledHeight=height;darkCount=dark;lightCount=light;
+        private Result(Failure failure,Stage stage,int width,int height,int dark,int light,int foreground,int largest){
+            this.failure=failure;this.stage=stage;sampledWidth=width;sampledHeight=height;darkCount=dark;lightCount=light;
             foregroundCells=foreground;largestCells=largest;
         }
         public boolean complete(){return failure==Failure.NONE;}
     }
     private RoiComponents(){}
     private static final class Capacity extends RuntimeException {}
-    private static Result failed(Failure failure){return new Result(failure,0,0,0,0,0,0);}
+    private static Result failed(Failure failure,Stage stage){return new Result(failure,stage,0,0,0,0,0,0);}
     /** One caller-owned budget covers pixel reads, thresholding and both polarities, without retry. */
     public static Result analyze(RoiTemplate.Pixels pixels,RoiTemplate.Roi roi,RoiTemplate.Budget budget){
+        Stage stage=Stage.VALIDATE;
         try{
             if(pixels==null || roi==null || budget==null || pixels.width()<1 || pixels.height()<1
                     || pixels.width()>8192 || pixels.height()>8192 || (long)pixels.width()*pixels.height()>8000000
                     || roi.left<0 || roi.top<0 || roi.right<=roi.left || roi.bottom<=roi.top
                     || roi.right>pixels.width() || roi.bottom>pixels.height())throw new IllegalArgumentException("Invalid component ROI");
-            budget.tick(1);pixels.prepare(roi);budget.tick(1);
+            budget.tick(1);stage=Stage.PREPARE;pixels.prepare(roi);budget.tick(1);stage=Stage.SAMPLE;
             int width=Math.min(SIDE,roi.right-roi.left),height=Math.min(SIDE,roi.bottom-roi.top),size=width*height;
             byte[] gray=new byte[size],labels=new byte[size];int[] queue=new int[size];int sum=0;
             // Clock checks are row-batched (at most 64 reads), but every read is charged.
@@ -40,13 +43,13 @@ public final class RoiComponents {
                 }
                 budget.tick(width);
             }
-            double mean=(double)sum/size;
+            stage=Stage.THRESHOLD;double mean=(double)sum/size;
             for(int i=0;i<size;i++){
                 if(i%width==0)budget.tick(width);
                 int value=gray[i]&255;
                 labels[i]=(byte)(value<=mean-DELTA?1:value>=mean+DELTA?2:0);
             }
-            int components=0,dark=0,light=0,foreground=0,largest=0;
+            stage=Stage.COMPONENTS;int components=0,dark=0,light=0,foreground=0,largest=0;
             for(int start=0;start<size;start++){
                 if(start%width==0)budget.tick(width);
                 byte polarity=labels[start];if(polarity==0)continue;
@@ -70,9 +73,9 @@ public final class RoiComponents {
                     foreground+=tail;largest=Math.max(largest,tail);
                 }
             }
-            budget.tick(1);return new Result(Failure.NONE,width,height,dark,light,foreground,largest);
+            budget.tick(1);return new Result(Failure.NONE,Stage.COMPLETE,width,height,dark,light,foreground,largest);
         }catch(RuntimeException unavailable){
-            return failed(unavailable instanceof Capacity?Failure.CAPACITY:Failure.valueOf(RoiTemplate.failureOf(unavailable).name()));
+            return failed(unavailable instanceof Capacity?Failure.CAPACITY:Failure.valueOf(RoiTemplate.failureOf(unavailable).name()),stage);
         }
     }
     private static int enqueue(int at,byte polarity,byte[] labels,int[] queue,int tail){
