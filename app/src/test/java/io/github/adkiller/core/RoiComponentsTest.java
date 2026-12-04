@@ -92,7 +92,7 @@ public final class RoiComponentsTest {
         Image image=blocks();RoiTemplate.Roi roi=new RoiTemplate.Roi(0,0,8,6);
         // Sampling (2+96 operations) succeeds; thresholding is interrupted, no partial output.
         failed(RoiComponents.analyze(image,roi,new RoiTemplate.Budget(100,150000000L,()->0L)),RoiComponents.Failure.OPERATIONS);
-        long[] now={0};failed(RoiComponents.analyze(image,roi,new RoiTemplate.Budget(1000000,120,()->now[0]++)),RoiComponents.Failure.TIME);
+        long[] now={0};failed(RoiComponents.analyze(image,roi,new RoiTemplate.Budget(1000000,25,()->now[0]++)),RoiComponents.Failure.TIME);
         long[] backwards={100};failed(RoiComponents.analyze(image,roi,new RoiTemplate.Budget(1000000,100,()->backwards[0]--)),RoiComponents.Failure.CLOCK);
         Thread.currentThread().interrupt();
         try{failed(analyze(image),RoiComponents.Failure.INTERRUPTED);}finally{Thread.interrupted();}

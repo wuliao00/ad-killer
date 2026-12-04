@@ -27,32 +27,39 @@ public final class RoiComponents {
             budget.tick(1);pixels.prepare(roi);budget.tick(1);
             int width=Math.min(SIDE,roi.right-roi.left),height=Math.min(SIDE,roi.bottom-roi.top),size=width*height;
             byte[] gray=new byte[size],labels=new byte[size];int[] queue=new int[size];int sum=0;
-            for(int y=0;y<height;y++)for(int x=0;x<width;x++){
-                budget.tick(1);
-                int sx=roi.left+(int)((2L*x+1)*(roi.right-roi.left)/(2*width));
-                int sy=roi.top+(int)((2L*y+1)*(roi.bottom-roi.top)/(2*height));
-                int argb=pixels.argb(sx,sy);budget.tick(1);
-                if((argb>>>24)!=255)throw new IllegalArgumentException("Transparent component ROI");
-                int value=(77*((argb>>>16)&255)+150*((argb>>>8)&255)+29*(argb&255)+128)>>8;
-                gray[y*width+x]=(byte)value;sum+=value;
+            // Clock checks are row-batched (at most 64 reads), but every read is charged.
+            for(int y=0;y<height;y++){
+                budget.tick(width);
+                for(int x=0;x<width;x++){
+                    int sx=roi.left+(int)((2L*x+1)*(roi.right-roi.left)/(2*width));
+                    int sy=roi.top+(int)((2L*y+1)*(roi.bottom-roi.top)/(2*height));
+                    int argb=pixels.argb(sx,sy);
+                    if((argb>>>24)!=255)throw new IllegalArgumentException("Transparent component ROI");
+                    int value=(77*((argb>>>16)&255)+150*((argb>>>8)&255)+29*(argb&255)+128)>>8;
+                    gray[y*width+x]=(byte)value;sum+=value;
+                }
+                budget.tick(width);
             }
             double mean=(double)sum/size;
             for(int i=0;i<size;i++){
-                budget.tick(1);int value=gray[i]&255;
+                if(i%width==0)budget.tick(width);
+                int value=gray[i]&255;
                 labels[i]=(byte)(value<=mean-DELTA?1:value>=mean+DELTA?2:0);
             }
             int components=0,dark=0,light=0,foreground=0,largest=0;
             for(int start=0;start<size;start++){
-                budget.tick(1);byte polarity=labels[start];if(polarity==0)continue;
+                if(start%width==0)budget.tick(width);
+                byte polarity=labels[start];if(polarity==0)continue;
                 if(++components>MAX_COMPONENTS)throw new Capacity();
                 int head=0,tail=1;queue[0]=start;labels[start]=0;
                 while(head<tail){
-                    budget.tick(1);int at=queue[head++],x=at%width,y=at/width;
+                    // Charge the cell and all four neighbor checks before expanding it.
+                    budget.tick(5);int at=queue[head++],x=at%width,y=at/width;
                     // Enqueue only after marking: each cell occupies at most one slot.
-                    if(x>0)tail=enqueue(at-1,polarity,labels,queue,tail,budget);
-                    if(x+1<width)tail=enqueue(at+1,polarity,labels,queue,tail,budget);
-                    if(y>0)tail=enqueue(at-width,polarity,labels,queue,tail,budget);
-                    if(y+1<height)tail=enqueue(at+width,polarity,labels,queue,tail,budget);
+                    if(x>0)tail=enqueue(at-1,polarity,labels,queue,tail);
+                    if(x+1<width)tail=enqueue(at+1,polarity,labels,queue,tail);
+                    if(y>0)tail=enqueue(at-width,polarity,labels,queue,tail);
+                    if(y+1<height)tail=enqueue(at+width,polarity,labels,queue,tail);
                 }
                 if(tail>=MIN_AREA){
                     if(polarity==1)dark++;else light++;
@@ -64,8 +71,7 @@ public final class RoiComponents {
             return failed(unavailable instanceof Capacity?Failure.CAPACITY:Failure.valueOf(RoiTemplate.failureOf(unavailable).name()));
         }
     }
-    private static int enqueue(int at,byte polarity,byte[] labels,int[] queue,int tail,RoiTemplate.Budget budget){
-        budget.tick(1);
+    private static int enqueue(int at,byte polarity,byte[] labels,int[] queue,int tail){
         if(labels[at]==polarity){labels[at]=0;queue[tail++]=at;}
         return tail;
     }

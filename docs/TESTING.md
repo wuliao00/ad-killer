@@ -193,3 +193,11 @@ physical/OEM lifecycle coverage, real-ad recognition accuracy or power claim fol
   structural report under the production budget; revoked requests must not publish callbacks.
 - No model/image classification accuracy, real ad coverage, physical battery or tap safety conclusion
   follows from these checks. Source guards are supplementary and not runtime evidence.
+
+The first compiled component increment (`7438c8d`) failed API34's strict synthetic UI check with
+`TIME`. This is a real refusal, not a successful result. The following optimization batches sampling
+and threshold/outer-scan clock checks by rows (at most 64 reads/cells), and charges each BFS cell plus
+all four possible neighbors in one tick. Operation charges are retained/conservative, the production
+150ms deadline and assertions are unchanged, and there is no retry. Individual platform row reads
+remain non-preemptible. Fake-clock TIME tests account for the smaller number of checks rather than
+claiming a nanosecond-per-cell model. Current CI evidence belongs only to its exact SHA.
