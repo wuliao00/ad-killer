@@ -19,6 +19,10 @@ for folder in ('values','values-en','values-ja'):
         for node in ET.parse(file).getroot():
             if node.tag=='string' and node.get('translatable')!='false':items[node.get('name')]=node.text or ''
     resources.append(items)
+# Default resources are not an explicit Chinese match when Android negotiates an app locale
+# against the English device fallback. Keep a script-qualified Chinese bucket, including DNS.
+chinese={node.get('name'):node.text or '' for node in ET.parse('app/src/main/res/values-b+zh+Hans/strings.xml').getroot() if node.tag=='string'}
+assert chinese==resources[0],'Explicit Simplified Chinese resources must track defaults exactly'
 assert resources[0].keys()==resources[1].keys()==resources[2].keys(),'All extracted strings must have three translations'
 for key,text in resources[0].items():
     formats=sorted(re.findall(r'%\d+\$[\d.]*[sdf]',text))
