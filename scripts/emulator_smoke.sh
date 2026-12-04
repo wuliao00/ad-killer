@@ -31,7 +31,10 @@ grep -q 'PASS: bounded cascade' .test-screenshots/cascade.txt
 adb shell am instrument -w -e scenario private-dns io.github.adkiller.test/io.github.adkiller.UiSmokeInstrumentation | tee .test-screenshots/private-dns.txt
 grep -q 'PASS: private DNS UID guard' .test-screenshots/private-dns.txt
 ! grep -q 'FAIL:' .test-screenshots/private-dns.txt
+# Emulator-only crash diagnostics: locale changes can recreate Activities; retain main-thread failures.
+adb logcat -b crash -c
 adb shell am instrument -w -e scenario locales io.github.adkiller.test/io.github.adkiller.UiSmokeInstrumentation | tee .test-screenshots/locales.txt
+adb logcat -b crash -d > .test-screenshots/locales-crash.log
 grep -q 'PASS: actual app locales' .test-screenshots/locales.txt
 ! grep -q 'FAIL:' .test-screenshots/locales.txt
 run_case default

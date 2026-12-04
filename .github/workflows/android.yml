@@ -169,6 +169,8 @@ jobs:
           locales = pathlib.Path('.test-screenshots/locales.txt')
           locales_ok = locales.exists() and 'PASS: actual app locales' in locales.read_text() and 'FAIL:' not in locales.read_text()
           text += '\n' + (locales.read_text(errors='replace') if locales.exists() else 'App locale probe did not run')
+          locale_crash = pathlib.Path('.test-screenshots/locales-crash.log')
+          if not locales_ok and locale_crash.exists(): text += '\n' + locale_crash.read_text(errors='replace')[-12000:]
           ok = dns_ok and cascade_ok and locales_ok and capture.exists() and capture_marker in capture.read_text() and 'FAIL:' not in capture.read_text() and len(logs) == 7 and all('PASS: launcher/icon' in p.read_text() and 'FAIL:' not in p.read_text() for p in logs)
           payload = {'name':'Emulator UI diagnostics API '+os.environ['API_LEVEL'], 'head_sha':os.environ['GITHUB_SHA'], 'status':'completed', 'conclusion':'success' if ok else 'failure', 'output':{'title':'Android API '+os.environ['API_LEVEL']+' UI smoke results', 'summary':text[-45000:] or 'Emulator did not reach instrumentation; inspect setup step.'}}
           previews = {}
