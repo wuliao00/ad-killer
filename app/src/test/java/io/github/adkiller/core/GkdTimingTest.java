@@ -69,9 +69,11 @@ public final class GkdTimingTest {
         }
     }
     @Test public void timingDoesNotEnableDependenciesOrUnsupportedResets()throws Exception {
-        for(String key:Arrays.asList("preKeys","actionCdKey","actionMaximumKey","scopeKeys")){
+        for(String key:Arrays.asList("preKeys","actionCdKey","actionMaximumKey","scopeKeys","forcedTime","priorityTime","order")){
             assertTrue(parse(source(new JSONObject().put("matches","[text='跳过广告']").put("actionDelay",100).put(key,1))).rules.isEmpty());
         }
+        assertTrue(parse(source(new JSONObject().put("matches","[text='跳过广告']").put("priorityTime",100))).rules.isEmpty());
+        assertTrue(parse(source(new JSONObject().put("matches","[text='跳过广告']").put("order",-1))).rules.isEmpty());
         for(String reset:Arrays.asList("activity","match","unknown"))
             assertTrue(parse(source(new JSONObject().put("matches","[text='跳过广告']").put("actionDelay",100).put("resetMatch",reset))).rules.isEmpty());
         assertTrue(parse(source(new JSONObject().put("matches","[text='跳过广告']").put("actionDelay",-1))).rules.isEmpty());

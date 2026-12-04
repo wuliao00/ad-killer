@@ -74,7 +74,8 @@ public final class RuleImport {
             contexts.put(context);
             for(String k:new String[]{"matchTime","actionMaximum","actionCd","forcedTime","priorityTime"})if(layer.has(k)){
                 Object raw=layer.get(k);if(!(raw instanceof Number)||((Number)raw).doubleValue()!=((Number)raw).longValue())throw new IllegalArgumentException("不支持的时序或次数条件");
-                long n=((Number)raw).longValue();if(n<0 || !timed && (k.equals("actionMaximum")&&n<1 || k.equals("actionCd")&&n>1500))throw new IllegalArgumentException("不支持的时序或次数条件");
+                long n=((Number)raw).longValue();
+                if(n<0 || !timed && (k.equals("actionMaximum")&&n<1 || k.equals("actionCd")&&n>1500))throw new IllegalArgumentException("不支持的时序或次数条件");
                 if(!timed && k.equals("matchTime")&&n>0)window=Math.min(window,n);
             }
             if(layer.has("resetMatch")&&!"app".equals(layer.optString("resetMatch")))throw new IllegalArgumentException("不支持的重置条件");
@@ -114,6 +115,13 @@ public final class RuleImport {
             if(layer.has(key))return true;
         return false;
     }
+    private static boolean supportedScheduling(JSONObject...layers){
+        for(JSONObject layer:layers)for(String key:new String[]{"forcedTime","priorityTime","order"})if(layer.has(key)){
+            Object value=layer.opt(key);
+            if(!(value instanceof Number) || ((Number)value).doubleValue()!=0)return false;
+        }
+        return true;
+    }
     private static boolean ruleKeys(JSONObject rule,boolean extended){
         Set<String> allowed=new HashSet<>(Arrays.asList("key","name","desc","enable","matches","action","activityIds","excludeActivityIds","versionCodes","excludeVersionCodes","matchTime","actionMaximum","actionCd","resetMatch","forcedTime","priorityTime","order","fastQuery","quickFind","snapshotUrls","exampleUrls"));
         if(extended)Collections.addAll(allowed,"anyMatches","excludeMatches","excludeAllMatches","matchDelay","actionDelay");
@@ -143,6 +151,9 @@ public final class RuleImport {
                     Object raw=rules.get(k);JSONObject rule=raw instanceof JSONObject?(JSONObject)raw:new JSONObject().put("matches",raw);
                     if(!layerKeys(app,true,referenceValidator!=null)||!layerKeys(group,false,referenceValidator!=null)||!ruleKeys(rule,referenceValidator!=null)){
                         r.skip("含未实现的条件/关联/版本名称/位置或动作链，整条跳过");continue;
+                    }
+                    if(referenceValidator!=null && !supportedScheduling(app,group,rule)){
+                        r.skip("含未实现的优先/强制/排序调度，整条跳过");continue;
                     }
                     if(!"click".equals(rule.optString("action","click"))){r.skip("非控件 click 动作不执行");continue;}
                     JSONArray matches=array(rule.opt("matches"));

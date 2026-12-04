@@ -243,6 +243,12 @@ public final class NodeEngine {
         for(Rule rule:index(config,pkg).subscriptionRules)if(rule.gkd.reference)references.add(rule);
         if(references.isEmpty())return false;
         if(timingRevision!=config.localRevision){timingStates.clear();timingRevision=config.localRevision;}
+        // Do not pay for an additional complete Binder snapshot when every timed rule is waiting/expired.
+        long eligibleAt=SystemClock.elapsedRealtime();
+        references.removeIf(rule->!rule.gkd.contextMatches(pkg,currentActivity,appVersion,eligibleAt-foregroundSince)
+                || rule.gkd.timing!=null && !timingStates.computeIfAbsent(rule,ignored->new io.github.adkiller.core.GkdTiming.State())
+                        .eligible(rule.gkd.timing,eligibleAt-foregroundSince,eligibleAt));
+        if(references.isEmpty())return false;
         long started=SystemClock.elapsedRealtime();int evaluated=0,candidates=0;
         AccessibilityNodeInfo root=environment.root();if(root==null){clearPendingTiming();return false;}
         try{
