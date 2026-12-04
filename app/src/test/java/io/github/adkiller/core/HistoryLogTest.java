@@ -51,8 +51,10 @@ public final class HistoryLogTest {
         maximum.put(row(true));invalid(maximum.toString());
         invalid(" ".repeat(65537));
     }
-    @Test public void nestedOrTrailingDocumentsRejectBeforeRecursiveParser()throws Exception{
+    @Test public void nestedOrTrailingDocumentsRejectWithBoundedParser()throws Exception{
         invalid("[".repeat(20000)+"]".repeat(20000));
+        // Comments or unquoted tokens must not hide nesting from an independent pre-scan.
+        invalid("[/*\"*/"+"[".repeat(20000)+"]".repeat(20000)+"]");
         for(String source:new String[]{"","{}","true","null","[1]","[{}]","[] true","[] []","[", "[\"unterminated]"})invalid(source);
         // Balanced braces, escaped quotes and backslashes in irrelevant strings are not structure.
         JSONObject row=row(true).put("note","[{\\\"nested\\\":[]}]{}");

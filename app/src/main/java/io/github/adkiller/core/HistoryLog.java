@@ -24,32 +24,14 @@ public final class HistoryLog {
         }
     }
     private HistoryLog(){}
-    /** Limit nesting before JSON-java recursion, and reject trailing documents/data. */
-    private static boolean boundedJson(String source){
-        int depth=0;char quote=0;boolean escaped=false,started=false,ended=false;
-        for(int i=0;i<source.length();i++){
-            char c=source.charAt(i);
-            if(quote!=0){
-                if(escaped)escaped=false;
-                else if(c=='\\')escaped=true;
-                else if(c==quote)quote=0;
-                continue;
-            }
-            if(Character.isWhitespace(c))continue;
-            if(ended)return false;
-            if(!started){if(c!='[')return false;started=true;}
-            if(c=='"' || c=='\'')quote=c;
-            else if(c=='[' || c=='{'){if(++depth>8)return false;}
-            else if(c==']' || c=='}'){if(--depth<0)return false;if(depth==0)ended=true;}
-        }
-        return started && ended && depth==0 && quote==0;
-    }
     public static Result read(String source){
         if(source==null)source="[]";
-        if(source.length()>MAX_CHARS || !boundedJson(source))return new Result(false,Collections.emptyList());
+        if(source.length()>MAX_CHARS)return new Result(false,Collections.emptyList());
         List<Entry> entries=new ArrayList<>();
         try{
-            JSONArray data=new JSONArray(source);
+            Object decoded=Json5.parseBounded(source,MAX_CHARS,8,2048);
+            if(!(decoded instanceof JSONArray))throw new IllegalArgumentException("History must be an array");
+            JSONArray data=(JSONArray)decoded;
             if(data.length()>MAX_ENTRIES)throw new IllegalArgumentException("History capacity");
             for(int i=0;i<data.length();i++){
                 JSONObject row=data.getJSONObject(i);

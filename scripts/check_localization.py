@@ -104,7 +104,7 @@ assert main.count('EngineStatusUi.text(this,store.engineStatus())')==2
 assert 'EngineStatusUi.text(display,status)' in notifications
 assert 'StatusHistoryProbe.run(test,main)' in probe
 history=Path('app/src/main/java/io/github/adkiller/core/HistoryLog.java').read_text()
-assert 'MAX_CHARS=65536,MAX_ENTRIES=100' in history and 'if(++depth>8)' in history
+assert 'MAX_CHARS=65536,MAX_ENTRIES=100' in history and 'Json5.parseBounded(source,MAX_CHARS,8,2048)' in history
 assert '"two-absence-v1".equals' in history and 'Outcome.UNKNOWN' in history
 store=Path('app/src/main/java/io/github/adkiller/data/Store.java').read_text()
 assert 'public io.github.adkiller.core.HistoryLog.Result events()' in store

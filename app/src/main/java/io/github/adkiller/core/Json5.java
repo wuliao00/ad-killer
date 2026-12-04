@@ -8,11 +8,19 @@ public final class Json5 {
     public static final int MAX_BYTES = 4 * 1024 * 1024;
     private final String input;
     private int at, values;
-    private Json5(String input) { this.input=input; }
+    private final int maxDepth,maxValues;
+    private Json5(String input,int maxDepth,int maxValues) { this.input=input;this.maxDepth=maxDepth;this.maxValues=maxValues; }
     public static Object parse(String input) throws JSONException {
         if(input==null || input.length()>MAX_BYTES) throw new IllegalArgumentException("文件超过 4 MiB 限制");
+        return parseBounded(input,MAX_BYTES,48,200000);
+    }
+    /** Package-only tighter data budgets; the public subscription parser keeps its original limits. */
+    static Object parseBounded(String input,int maxChars,int maxDepth,int maxValues) throws JSONException {
+        if(maxChars<1 || maxChars>MAX_BYTES || maxDepth<1 || maxDepth>48 || maxValues<1 || maxValues>200000)
+            throw new IllegalArgumentException("Invalid data parser budget");
+        if(input==null || input.length()>maxChars) throw new IllegalArgumentException("文件超过本次容量限制");
         if(input.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>MAX_BYTES)throw new IllegalArgumentException("文件超过 4 MiB 限制");
-        Json5 p=new Json5(input); Object value=p.value(0); p.space();
+        Json5 p=new Json5(input,maxDepth,maxValues); Object value=p.value(0); p.space();
         if(p.at!=input.length()) throw p.bad();
         return value;
     }
@@ -31,7 +39,7 @@ public final class Json5 {
     }
     private boolean eat(char c) throws JSONException {space();if(at<input.length()&&input.charAt(at)==c){at++;return true;}return false;}
     private Object value(int depth) throws JSONException {
-        if(depth>48||++values>200000) throw bad();
+        if(depth>maxDepth||++values>maxValues) throw bad();
         space();if(at==input.length())throw bad();char c=input.charAt(at);
         if(c=='{'||c=='[') {
             at++;

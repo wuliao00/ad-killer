@@ -208,7 +208,7 @@ claiming a nanosecond-per-cell model. Current CI evidence belongs only to its ex
 `EngineStatusTest` has 3 cases for all exact known diagnostics, uniqueness, unknown/prefix/suffix/
 localized-string rejection and unchanged raw values. This is display classification, NOT authority.
 `HistoryLogTest` has 8 cases for current/legacy/unknown outcomes, strict field types, order and
-immutability, capacity and pre-parse nesting bounds, corrupt/trailing documents with no partial
+immutability, capacity and bounded-parser nesting limits, corrupt/trailing documents with no partial
 records, and no mutation. Known verification is exact, not merely field presence.
 
 `StatusHistoryProbe`, called by the independent locale path, exercises actual MainActivity and
@@ -218,3 +218,9 @@ an ad, sends a PendingIntent or changes the DNS record. A stored running string 
 master toggle active. Existing notification-builder tests now check localized known status and a
 neutral unknown-state message, preserving channel/action identity and immutable intents. These tests
 are not live daemon, physical notification delivery, device clock correctness or power evidence.
+
+`Json5BudgetTest` adds 3 cases for the package-only tighter history budgets, preventing larger-than-
+default/zero budgets, preserving the public subscription parser, and rejecting deeply nested input
+that includes quoted comment text. History reuses the bounded parser rather than trusting an
+independent lexical pre-scan in front of Android/JVM JSONTokener variants. Source length is checked
+before decoding; known history field types remain strict and no history input becomes an action.
