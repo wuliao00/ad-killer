@@ -204,13 +204,23 @@ final class CascadeProbe {
         Rule r=report.rules.get(0);check(r.gkd.reference,"Fixture relation silently downgraded");
         return new Rule(r.id,r.packageName,r.label,r.viewId,true,r.textOnly,r.gkd);
     }
-    private static int launchFixture(Instrumentation test,UiAutomation automation,String activity){
-        // Wait for a different package first, so package equality cannot select a stale old window.
+    private static int launchFixture(Instrumentation test,UiAutomation automation,String activity)throws Exception{
+        // These cases isolate Activity clocks, not cold transition visibility. On API26 package/window
+        // equality can precede the new tree (one observed node), so wait for idle and a visible target.
         test.getTargetContext().startActivity(new Intent(test.getTargetContext(),io.github.adkiller.ui.MainActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));waitWindow(automation,test.getTargetContext().getPackageName());
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_NO_ANIMATION));
+        waitWindow(automation,test.getTargetContext().getPackageName());
         test.getTargetContext().startActivity(new Intent().setComponent(new ComponentName(PKG,activity))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
-        int window=waitWindow(automation,PKG);SystemClock.sleep(400);return window;
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK|Intent.FLAG_ACTIVITY_NO_ANIMATION));
+        waitWindow(automation,PKG);automation.waitForIdle(500,5000);
+        AccessibilityNodeInfo root=automation.getRootInActiveWindow();check(root!=null,"Settled fixture root missing");
+        try{
+            check(root.refresh() && PKG.contentEquals(root.getPackageName()),"Settled fixture root changed");
+            List<AccessibilityNodeInfo> nodes=root.findAccessibilityNodeInfosByViewId(PKG+":id/skip");
+            try{check(nodes.size()==1 && nodes.get(0).refresh() && nodes.get(0).isVisibleToUser(),"Fixture target not yet visible");}
+            finally{for(AccessibilityNodeInfo node:nodes)node.recycle();}
+            return root.getWindowId();
+        }finally{root.recycle();}
     }
     private static int waitWindow(UiAutomation automation,String pkg){
         for(int tries=0;tries<80;tries++){

@@ -111,3 +111,7 @@ matchTime 缺省仍受本地 10 秒窗口限制。结束点是解析后的 match
 增加 GkdInheritanceTest 的覆盖/缺省/零值/非法遮蔽值/时钟/备份回归，保留 GkdTimingTest 的旧 v3 测试；
 CascadeProbe 用实际独立 fixture 的两个 Activity、真实树和合成事件检查规则覆盖、白名单、app/activity/default 时钟及三次预算。
 这些是模拟器验证，不证明 OEM Activity 事件识别、真实广告、Shizuku 授权或功耗；完整关联/共享状态/全局组/动作调度仍未完成。
+
+时钟切换场景在两次启动间先等待不同包的窗口，再使用测试专用 NO_ANIMATION、无障碍 idle 和 refresh 后可见目标作为就绪条件。
+API26 曾在包/窗口已出现时首帧仅观察到一个节点、下一次扫描才命中，导致“app 已满足延迟应首轮命中”的断言失败；
+保留诊断与严格扫描次数断言，不增加生产扫描/预算。该场景隔离时钟，不证明冷启动动画中首帧一定可读。
