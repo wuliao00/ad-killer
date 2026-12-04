@@ -52,6 +52,9 @@ final class LocaleProbe {
                     check(consent==store.consented(),"Language changed disclosure consent");
                     check(Objects.equals(dnsRecord,new PrivateDnsJournal(test.getTargetContext()).read()),"Language changed DNS recovery record");
                     exerciseConsent(test,main,store);
+                    exercisePages(test,main,store);
+                    exercisePackageChoices(test,main,store);
+                    exerciseRuleEditor(test,main,store);
                 }finally{onMain(test,main::finish);test.waitForIdleSync();}
                 // Resource localization cannot translate or enable the saved Chinese matching literal.
                 test.exerciseLearningPreview();
@@ -111,6 +114,79 @@ final class LocaleProbe {
                         "Consent interaction changed app scope or matching literal");
             }
         }finally{onMain(test,()->{if(current[0]!=null)current[0].dismiss();});}
+    }
+    private static void exercisePages(UiSmokeInstrumentation test,Activity activity,Store store)throws Exception{
+        String before=store.load().toJson().toString();long revision=store.load().localRevision;
+        int[] tabs={R.id.nav_apps,R.id.nav_rules,R.id.nav_settings};
+        int[][] texts={{R.string.apps_title,R.string.apps_default,R.string.apps_add},
+                {R.string.rules_title,R.string.rules_builtin,R.string.rules_matching_scope},
+                {R.string.settings_title,R.string.settings_history,R.string.settings_dns_hint}};
+        for(int page=0;page<tabs.length;page++){
+            final int index=page;
+            onMain(test,()->activity.findViewById(tabs[index]).performClick());test.waitForIdleSync();
+            onMain(test,()->{
+                for(int text:texts[index])check(contains(activity.getWindow().getDecorView(),activity.getString(text)),"Page resource missing: "+text);
+                if(index==1)check(contains(activity.getWindow().getDecorView(),"跳过广告"),"Rules page translated original rule data");
+                if(index==0)check(activity.getString(R.string.apps_description,"原始应用名","state").contains("原始应用名"),"App label was translated");
+                check(activity.getString(R.string.rules_count,7).contains("7"),"Broken rule count format");
+            });
+            check(before.equals(store.load().toJson().toString()) && revision==store.load().localRevision,"Navigation mutated configuration");
+        }
+    }
+    private static AlertDialog open(UiSmokeInstrumentation test,Activity activity,String name,Class<?>[] types,Object... arguments)throws Exception{
+        java.lang.reflect.Method method=MainActivity.class.getDeclaredMethod(name,types);method.setAccessible(true);
+        AlertDialog[] result=new AlertDialog[1];
+        onMain(test,()->{
+            try{result[0]=(AlertDialog)method.invoke(activity,arguments);}
+            catch(ReflectiveOperationException failure){throw new AssertionError(failure);}
+        });
+        test.waitForIdleSync();return result[0];
+    }
+    private static void exercisePackageChoices(UiSmokeInstrumentation test,Activity activity,Store store)throws Exception{
+        Config before=store.load();boolean consent=store.consented();
+        try{
+            for(int choice:new int[]{2,1,0}){
+                final int selected=choice;
+                AlertDialog dialog=open(test,activity,"packageDialog",new Class<?>[]{String.class,String.class},"com.example.video","原始应用名");
+                try{
+                    onMain(test,()->{
+                        android.widget.ListView list=dialog.getListView();
+                        int[] options={R.string.apps_ignore,R.string.apps_enable,R.string.apps_allow};
+                        for(int i=0;i<options.length;i++)check(list.getAdapter().getItem(i).toString().equals(activity.getString(options[i])),"App-scope option not localized");
+                        list.performItemClick(list.getChildAt(selected),selected,selected);
+                    });
+                    test.waitForIdleSync();Config changed=store.load();
+                    check(changed.enabledApps.contains("com.example.video")== (choice==1),"Wrong enable choice");
+                    check(changed.whitelist.contains("com.example.video")== (choice==2),"Allowlist did not override enable choice");
+                    check(changed.whitelist.contains("com.example.safe") && changed.rules.get(0).label.equals("跳过广告") && !changed.rules.get(0).enabled,"Scope choice changed unrelated data");
+                    check(!changed.master && consent==store.consented(),"Scope choice enabled engine or changed consent");
+                }finally{onMain(test,dialog::dismiss);}
+            }
+        }finally{store.save(before);}
+    }
+    private static void exerciseRuleEditor(UiSmokeInstrumentation test,Activity activity,Store store)throws Exception{
+        Rule original=store.load().rules.get(0);String before=store.load().toJson().toString();long revision=store.load().localRevision;
+        AlertDialog dialog=open(test,activity,"ruleEditor",new Class<?>[]{Rule.class},original);
+        try{
+            onMain(test,()->{
+                android.widget.EditText pkg=dialog.findViewById(R.id.rule_package),label=dialog.findViewById(R.id.rule_text),id=dialog.findViewById(R.id.rule_view_id);
+                check(pkg.getText().toString().equals(original.packageName) && label.getText().toString().equals("跳过广告") && id.getText().toString().equals(original.viewId),"Editor translated persisted matcher fields");
+                check(pkg.getHint().toString().equals(activity.getString(R.string.rule_package_hint)),"Editor hint not localized");
+                pkg.setText("*");dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+                check(dialog.isShowing() && pkg.getError().toString().equals(activity.getString(R.string.rule_error_package)),"Invalid package not rejected with localized error");
+                pkg.setText(original.packageName);label.setText("支付");dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+                check(dialog.isShowing() && label.getError().toString().equals(activity.getString(R.string.rule_error_text)),"Sensitive action not rejected with localized error");
+                label.setText(original.label);id.setText("com.example.other:id/skip");dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+                check(dialog.isShowing() && id.getError().toString().equals(activity.getString(R.string.rule_error_id)),"Cross-package view ID not rejected with localized error");
+            });
+            check(before.equals(store.load().toJson().toString()) && revision==store.load().localRevision,"Invalid editor input mutated configuration");
+            onMain(test,()->{
+                android.widget.EditText label=dialog.findViewById(R.id.rule_text),id=dialog.findViewById(R.id.rule_view_id);
+                label.setText("  "+original.label+"  ");id.setText(original.viewId);dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+                check(!dialog.isShowing(),"Valid rule edit was not saved");
+            });test.waitForIdleSync();
+            check(before.equals(store.load().toJson().toString()),"Saving unchanged disabled rule altered literals, flags or app scope");
+        }finally{onMain(test,dialog::dismiss);}
     }
     private static void onMain(UiSmokeInstrumentation test,Runnable action){
         // Instrumentation.runOnMainSync does not forward unchecked failures to its caller.

@@ -37,7 +37,15 @@ for items in resources:
 main=(base/'MainActivity.java').read_text()
 assert 'store.consent(); next.run();' in main
 assert 'consent_decline), (d, w) -> { store.setMaster(false); render(); }' in main
+# All display literals in these bounded primary-page/editor methods now live in resources.
+pages=main[main.index('    private void applicationPage()'):main.index('    private String shizukuStatus()')]
+assert not any(re.search('[\u4e00-\u9fff]',literal) for literal in re.findall(r'"(?:\\.|[^"\\])*"',pages)),'Hardcoded primary-page Chinese display text'
+assert 'getString(R.string.apps_description,app.label,status)' in main
+assert 'getString(R.string.rules_count,c.rules.size())' in main
+assert 'catch (Rule.ValidationException invalid)' in main
 probe=Path('app/src/androidTest/java/io/github/adkiller/LocaleProbe.java').read_text()
+for test in ('exercisePages(test,main,store)','exercisePackageChoices(test,main,store)','exerciseRuleEditor(test,main,store)'):
+    assert test in probe,test
 assert 'getSystemLocales()' in probe and 'dialog.cancel()' in probe and 'exerciseConsent(test,main,store)' in probe
 for file in ('LearningActivity.java','LearningPreviewView.java'):
     assert not re.search(r'"[^"\n]*[\u4e00-\u9fff][^"\n]*"',(base/file).read_text()),file

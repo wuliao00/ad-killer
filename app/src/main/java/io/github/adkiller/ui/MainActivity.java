@@ -301,15 +301,15 @@ public final class MainActivity extends LocalizedActivity {
     }
 
     private void applicationPage() {
-        heading("由你决定，在哪里生效", "APPLICATIONS  /  应用管理");
+        heading(getString(R.string.apps_title), getString(R.string.apps_subtitle));
         LinearLayout intro = card();
-        intro.addView(text("默认不处理任何应用", 15, GREEN, true));
-        marginAdd(intro, text("点击应用设置为「启用跳过」或「白名单」。白名单无条件优先；银行、支付与验证码页面不建议启用。", 12, MUTED, false), 8);
+        intro.addView(text(getString(R.string.apps_default), 15, GREEN, true));
+        marginAdd(intro, text(getString(R.string.apps_hint), 12, MUTED, false), 8);
         content.addView(intro);
-        EditText search = input("搜索应用名称或包名", appFilter);
+        EditText search = input(getString(R.string.apps_search), appFilter);
         search.setSingleLine(true);
         marginAdd(content, search, 16);
-        TextView manual = button("＋  手动添加应用包名", false, this::manualPackage);
+        TextView manual = button(getString(R.string.apps_add), false, this::manualPackage);
         marginAdd(content, manual, 12);
         appRows = column();
         marginAdd(content, appRows, 14);
@@ -319,7 +319,7 @@ public final class MainActivity extends LocalizedActivity {
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) { appFilter = s.toString(); fillApps(); }
             @Override public void afterTextChanged(Editable e) {}
         });
-        footnote("只查询带启动入口的应用，不申请“查询所有应用”权限。\n系统列表中未出现的应用可通过完整包名手动添加。");
+        footnote(getString(R.string.apps_visibility));
     }
 
     private void loadApps() {
@@ -368,43 +368,43 @@ public final class MainActivity extends LocalizedActivity {
             names.addView(text(app.label, 16, INK, true));
             TextView pkg = text(app.pkg, 12, MUTED, false); pkg.setMaxLines(2); names.addView(pkg);
             row.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
-            String status = c.whitelist.contains(app.pkg) ? "白名单" : c.enabledApps.contains(app.pkg) ? "已启用" : "未启用";
+            String status = c.whitelist.contains(app.pkg) ? getString(R.string.home_allowlist) : c.enabledApps.contains(app.pkg) ? getString(R.string.status_enabled) : getString(R.string.status_disabled);
             TextView state = text(status + "  ›", 12, c.enabledApps.contains(app.pkg) && !c.whitelist.contains(app.pkg) ? GREEN : MUTED, true);
             row.addView(state);
             item.addView(row);
             item.setOnClickListener(v -> packageDialog(app.pkg, app.label));
             UiMotion.touch(item);
-            item.setContentDescription(app.label + "，" + status + "，点按设置");
+            item.setContentDescription(getString(R.string.apps_description,app.label,status));
             marginAdd(appRows, item, 8);
             count++;
         }
         if (count == 0) {
             LinearLayout empty = card();
-            empty.addView(text(appsLoaded ? "没有找到应用" : "正在读取本机应用…", 15, INK, true));
-            marginAdd(empty, text("可搜索其他名称，或手动输入完整包名。", 12, MUTED, false), 8);
+            empty.addView(text(appsLoaded ? getString(R.string.apps_none) : getString(R.string.apps_loading), 15, INK, true));
+            marginAdd(empty, text(getString(R.string.apps_empty_hint), 12, MUTED, false), 8);
             appRows.addView(empty);
         }
     }
 
-    private void packageDialog(String pkg, String label) {
+    private AlertDialog packageDialog(String pkg, String label) {
         Config c = store.load();
         int selected = c.whitelist.contains(pkg) ? 2 : c.enabledApps.contains(pkg) ? 1 : 0;
-        new AlertDialog.Builder(this).setTitle(label).setSingleChoiceItems(new String[]{"不处理（默认）", "启用跳过 · 受防误触限制", "白名单 · 任何规则都不执行"}, selected, (dialog, which) -> {
+        return new AlertDialog.Builder(this).setTitle(label).setSingleChoiceItems(new String[]{getString(R.string.apps_ignore), getString(R.string.apps_enable), getString(R.string.apps_allow)}, selected, (dialog, which) -> {
             Config latest = store.load(); latest.enabledApps.remove(pkg); latest.whitelist.remove(pkg);
             if (which == 1) latest.enabledApps.add(pkg);
             if (which == 2) latest.whitelist.add(pkg);
             store.save(latest); dialog.dismiss(); fillApps();
-        }).setNegativeButton("取消", null).show();
+        }).setNegativeButton(getString(R.string.common_cancel), null).show();
     }
 
     private void manualPackage() {
-        EditText value = input("例如 com.example.reader", "");
+        EditText value = input(getString(R.string.apps_example), "");
         LinearLayout form = column(); form.setPadding(dp(24), dp(12), dp(24), 0); form.addView(value);
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("手动添加应用").setView(form)
-                .setNegativeButton("取消", null).setPositiveButton("继续", null).create();
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(getString(R.string.apps_manual_title)).setView(form)
+                .setNegativeButton(getString(R.string.common_cancel), null).setPositiveButton(getString(R.string.common_continue), null).create();
         dialog.setOnShowListener(v -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
             String pkg = value.getText().toString().trim();
-            if (!Rule.validPackage(pkg)) { value.setError("请输入完整包名，不能使用通配符"); return; }
+            if (!Rule.validPackage(pkg)) { value.setError(getString(R.string.apps_invalid)); return; }
             dialog.dismiss(); packageDialog(pkg, pkg);
         }));
         dialog.show();
@@ -412,45 +412,45 @@ public final class MainActivity extends LocalizedActivity {
 
     private void rulesPage() {
         Config c = store.load();
-        heading("规则透明，操作才安心", "LOCAL RULES  /  规则工作台");
+        heading(getString(R.string.rules_title), getString(R.string.rules_subtitle));
         LinearLayout builtin = card();
-        toggleRow(builtin, "保守内置规则", "精确识别“跳过”“跳过广告”“Skip ad”及倒计时", c.builtin, checked -> {
+        toggleRow(builtin, getString(R.string.rules_builtin), getString(R.string.rules_builtin_hint), c.builtin, checked -> {
             Config latest = store.load(); latest.builtin = checked; store.save(latest);
         });
         divider(builtin);
-        builtin.addView(text("仅限右上方小型可点击控件；应用进入前台 10 秒内，每次最多尝试一次。内置规则同样需要你先选择应用。", 12, MUTED, false));
+        builtin.addView(text(getString(R.string.rules_builtin_scope), 12, MUTED, false));
         content.addView(builtin);
         LinearLayout pause = card();
-        toggleRow(pause, "B 站视频暂停广告", "实验规则 · 倒计时取消 / 明确的关闭暂停页控件", c.biliPause, checked -> {
+        toggleRow(pause, getString(R.string.rules_bili), getString(R.string.rules_bili_hint), c.biliPause, checked -> {
             if (!checked) { Config latest = store.load(); latest.biliPause = false; store.save(latest); return; }
-            new AlertDialog.Builder(this).setTitle("启用 B 站暂停场景？")
-                    .setMessage("依据 GitHub 社区反馈与 B 站用户页面交叉调研，独立实现两条语义规则：\n\n• 播放器内出现“后将展示广告”，只点击同组“取消”。\n• 明确标注“关闭暂停页”，且附近有广告控制入口时才尝试关闭。\n\n社区报告包括 9.12.0 的失配情况；本项目尚未在真实 B 站版本验证，不保证全覆盖。无可访问控件时不盲点。\n\n开启后会为 B 站显式启用应用规则并暂停总开关，白名单仍优先。仅在 B 站视频页窗口变化后做最多三次有界检查，不监听内容事件、不轮询。同一窗口较晚出现的暂停广告可能不会触发检查，不能保证每次暂停均能处理。确认后需到概览手动开启。")
-                    .setNegativeButton("取消", (d, w) -> render())
+            new AlertDialog.Builder(this).setTitle(getString(R.string.bili_confirm))
+                    .setMessage(getString(R.string.bili_body))
+                    .setNegativeButton(getString(R.string.common_cancel), (d, w) -> render())
                     .setOnCancelListener(d -> render())
-                    .setPositiveButton("启用规则并暂停", (d, w) -> {
+                    .setPositiveButton(getString(R.string.bili_enable_pause), (d, w) -> {
                         Config latest = store.load(); latest.biliPause = true; latest.master = false;
                         latest.enabledApps.add(io.github.adkiller.core.PausePolicy.PACKAGE); store.save(latest); render();
-                        toast("规则已启用，总开关已暂停；请先用非敏感场景验证");
+                        toast(getString(R.string.bili_enabled));
                     }).show();
         });
-        marginAdd(pause, button("来源与覆盖范围", false, this::pauseEvidenceDialog), 12);
+        marginAdd(pause, button(getString(R.string.bili_sources), false, this::pauseEvidenceDialog), 12);
         marginAdd(content, pause, 14);
         LinearLayout video = card();
-        action(video, "S", "视频广告与手动退出", c.videoApps.size() + " 个应用启用持续识别 · 手动退出" + (c.manualExit ? "已开" : "已关"), "设置", this::videoDialog);
+        action(video, "S", getString(R.string.rules_video), getString(R.string.rules_video_state,c.videoApps.size(),getString(c.manualExit?R.string.status_on:R.string.status_off)), getString(R.string.nav_settings), this::videoDialog);
         marginAdd(content, video, 14);
         LinearLayout tools = row();
-        tools.addView(button("＋ 新建规则", true, () -> ruleEditor(null)), weighted(0, 1));
+        tools.addView(button(getString(R.string.rules_new), true, () -> ruleEditor(null)), weighted(0, 1));
         LinearLayout.LayoutParams gap = weighted(0, 1); gap.leftMargin = dp(10);
-        tools.addView(button("导入 / 导出", false, this::transferDialog), gap);
+        tools.addView(button(getString(R.string.rules_transfer), false, this::transferDialog), gap);
         marginAdd(content, tools, 14);
-        section("我的规则", c.rules.size() + " 条 · 仅本地");
+        section(getString(R.string.rules_mine), getString(R.string.rules_count,c.rules.size()));
         if (c.rules.isEmpty()) {
             LinearLayout empty = card();
             ImageView symbol = icon(R.drawable.ic_rules, GREEN);
             LinearLayout.LayoutParams illustration = new LinearLayout.LayoutParams(dp(36), dp(36)); illustration.gravity = Gravity.CENTER_HORIZONTAL;
             empty.addView(symbol, illustration);
-            TextView title = text("从一条明确的规则开始", 16, INK, true); title.setGravity(Gravity.CENTER); empty.addView(title);
-            TextView hint = text("指定应用、精确文字，可选控件 ID。\n不支持脚本、坐标点击或全局通配符。", 12, MUTED, false); hint.setGravity(Gravity.CENTER);
+            TextView title = text(getString(R.string.rules_empty), 16, INK, true); title.setGravity(Gravity.CENTER); empty.addView(title);
+            TextView hint = text(getString(R.string.rules_empty_hint), 12, MUTED, false); hint.setGravity(Gravity.CENTER);
             marginAdd(empty, hint, 10); content.addView(empty);
         }
         final int pageSize=25;
@@ -458,15 +458,15 @@ public final class MainActivity extends LocalizedActivity {
         int from=rulePage*pageSize, until=Math.min(c.rules.size(),from+pageSize);
         if(!c.rules.isEmpty()) {
             LinearLayout pages=row();
-            pages.addView(button("上一页",false,()->{rulePage=Math.max(0,rulePage-1);render();scroll.post(()->scroll.scrollTo(0,0));}),weighted(0,1));
+            pages.addView(button(getString(R.string.rules_previous),false,()->{rulePage=Math.max(0,rulePage-1);render();scroll.post(()->scroll.scrollTo(0,0));}),weighted(0,1));
             TextView index=text((rulePage+1)+" / "+Math.max(1,(c.rules.size()+pageSize-1)/pageSize),13,MUTED,false);index.setGravity(Gravity.CENTER);pages.addView(index,weighted(0,1));
-            pages.addView(button("下一页",false,()->{rulePage++;render();scroll.post(()->scroll.scrollTo(0,0));}),weighted(0,1));
+            pages.addView(button(getString(R.string.rules_next),false,()->{rulePage++;render();scroll.post(()->scroll.scrollTo(0,0));}),weighted(0,1));
             marginAdd(content,pages,12);
         }
         for (int ruleIndex=from;ruleIndex<until;ruleIndex++) {
             Rule rule=c.rules.get(ruleIndex);
             LinearLayout item = card();
-            toggleRow(item, rule.label, rule.packageName + (rule.gkd != null ? (rule.gkd.reference ? (rule.gkd.compound ? (rule.gkd.timing!=null ? " · GKD 复合/时序（有界）" : " · GKD 复合条件（完整树）") : " · GKD 关系（完整树/安全跳过）") : " · GKD 单节点（安全跳过）") : rule.textOnly ? " · 仅文字 text" : " · 文字/空文字时描述"), rule.enabled, checked -> {
+            toggleRow(item, rule.label, rule.packageName + (rule.gkd != null ? (rule.gkd.reference ? (rule.gkd.compound ? (rule.gkd.timing!=null ? getString(R.string.rules_timing_mode) : getString(R.string.rules_compound_mode)) : getString(R.string.rules_tree_mode)) : getString(R.string.rules_single_mode)) : rule.textOnly ? getString(R.string.rules_text_mode) : getString(R.string.rules_description_mode)), rule.enabled, checked -> {
                 Config latest = store.load();
                 for (int i = 0; i < latest.rules.size(); i++) if (latest.rules.get(i).id.equals(rule.id)) {
                     latest.rules.set(i, new Rule(rule.id, rule.packageName, rule.label, rule.viewId, checked, rule.textOnly, rule.gkd)); break;
@@ -474,41 +474,41 @@ public final class MainActivity extends LocalizedActivity {
                 store.save(latest);
             });
             if (!rule.viewId.isEmpty()) marginAdd(item, text(rule.viewId, 10, MUTED, false), 6);
-            marginAdd(item, button("编辑 / 删除", false, () -> ruleEditor(rule)), 10);
+            marginAdd(item, button(getString(R.string.rules_edit_delete), false, () -> ruleEditor(rule)), 10);
             marginAdd(content, item, 10);
         }
-        footnote("自定义文字是完全相等匹配（去除首尾空格）。填写控件 ID 后需同时匹配 ID 和文字；所有规则均受白名单和安全区域限制。关闭单条自定义规则不会关闭独立的内置规则。");
+        footnote(getString(R.string.rules_matching_scope));
     }
 
     private void pauseEvidenceDialog() {
-        TextView evidence = text("证据不是覆盖率保证\n\n① GitHub Lin-arm #212：用户反馈倒计时“取消”有效。\n② GitHub Lin-arm #378：9.12.0 快照反馈，固定层级/先序位置因定位提示失配。本项目不用固定子节点序号。\n③ 社区独立订阅报告“关闭暂停页”语义；可能共享上游快照，不能当作独立真机复测。\n④ B 站 BV1Ubaa6sECw 页面与用户讨论反映暂停广告问题；只读取了页面，没有实际观看或验证教程。\n\n本机尚未验证。仅适配 tv.danmaku.bili 的 UnitedBizDetailsActivity，不包括所有版本、分身、播放器、信息流。无明确控件时不执行。已出现的暂停广告卡片若无明确关闭语义，仍可能漏过。\n\n完整链接、日期、事实与推断区分见仓库 docs/BILIBILI_EVIDENCE.md。", 14, INK, false);
+        TextView evidence = text(getString(R.string.bili_evidence), 14, INK, false);
         evidence.setPadding(dp(24), dp(14), dp(24), dp(20)); evidence.setTextIsSelectable(true);
         ScrollView scroll = new ScrollView(this); scroll.addView(evidence);
-        new AlertDialog.Builder(this).setTitle("社区证据与限制").setView(scroll).setPositiveButton("了解", null).show();
+        new AlertDialog.Builder(this).setTitle(getString(R.string.bili_evidence_title)).setView(scroll).setPositiveButton(getString(R.string.common_learn_more), null).show();
     }
 
-    private void ruleEditor(Rule original) {
+    private AlertDialog ruleEditor(Rule original) {
         if (original != null && original.gkd != null) {
-            new AlertDialog.Builder(this).setTitle("导入的 GKD 条件（只读）")
-                    .setMessage(original.packageName + "\n" + original.gkd.expression() + "\n\n上下文、时间和选择器作为整体保存，不可用文字编辑器删掉条件。可在列表启停；如需修改，请编辑源文件后重新导入。")
-                    .setNegativeButton("关闭",null).setPositiveButton("删除此条",(d,w)->new AlertDialog.Builder(this).setTitle("删除规则？")
-                        .setNegativeButton("取消",null).setPositiveButton("删除",(a,b)->{Config c=store.load();c.rules.removeIf(r->r.id.equals(original.id));store.save(c);render();}).show()).show();
-            return;
+            return new AlertDialog.Builder(this).setTitle(getString(R.string.rule_readonly))
+                    .setMessage(original.packageName + "\n" + original.gkd.expression() + getString(R.string.rule_readonly_hint))
+                    .setNegativeButton(getString(R.string.common_close),null).setPositiveButton(getString(R.string.rule_delete_this),(d,w)->new AlertDialog.Builder(this).setTitle(getString(R.string.rule_delete_question))
+                        .setNegativeButton(getString(R.string.common_cancel),null).setPositiveButton(getString(R.string.common_delete),(a,b)->{Config c=store.load();c.rules.removeIf(r->r.id.equals(original.id));store.save(c);render();}).show()).show();
         }
         LinearLayout form = column(); form.setPadding(dp(24), dp(10), dp(24), dp(8));
-        EditText pkg = input("应用包名，例如 com.example.reader", original == null ? "" : original.packageName);
-        EditText label = input("精确按钮文字，例如 跳过广告", original == null ? "" : original.label);
-        EditText id = input("可选：应用包名:id/skip", original == null ? "" : original.viewId);
-        form.addView(text("应用包名", 12, MUTED, true)); marginAdd(form, pkg, 6);
-        marginAdd(form, text("完整按钮文字（必须）", 12, MUTED, true), 14); marginAdd(form, label, 6);
-        marginAdd(form, text("控件资源 ID（可留空）", 12, MUTED, true), 14); marginAdd(form, id, 6);
-        marginAdd(form, text("规则不会自动启用对应应用。请先在“应用”页选择；不支持付款、安装或授权类操作。", 12, MUTED, false), 14);
+        EditText pkg = input(getString(R.string.rule_package_hint), original == null ? "" : original.packageName);
+        EditText label = input(getString(R.string.rule_text_hint), original == null ? "" : original.label);
+        EditText id = input(getString(R.string.rule_id_hint), original == null ? "" : original.viewId);
+        pkg.setId(R.id.rule_package);label.setId(R.id.rule_text);id.setId(R.id.rule_view_id);
+        form.addView(text(getString(R.string.rule_package_label), 12, MUTED, true)); marginAdd(form, pkg, 6);
+        marginAdd(form, text(getString(R.string.rule_text_label), 12, MUTED, true), 14); marginAdd(form, label, 6);
+        marginAdd(form, text(getString(R.string.rule_id_label), 12, MUTED, true), 14); marginAdd(form, id, 6);
+        marginAdd(form, text(getString(R.string.rule_authorization_hint), 12, MUTED, false), 14);
         ScrollView scroll = new ScrollView(this); scroll.addView(form);
-        AlertDialog.Builder builder = new AlertDialog.Builder(this).setTitle(original == null ? "新建本地规则" : "编辑规则")
-                .setView(scroll).setNegativeButton("取消", null).setPositiveButton("保存", null);
-        if (original != null) builder.setNeutralButton("删除", (d, w) -> {
-            new AlertDialog.Builder(this).setTitle("删除这条规则？").setMessage(original.label + "\n" + original.packageName)
-                    .setNegativeButton("取消", null).setPositiveButton("删除", (confirm, which) -> {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this).setTitle(original == null ? getString(R.string.rule_new_title) : getString(R.string.rule_edit_title))
+                .setView(scroll).setNegativeButton(getString(R.string.common_cancel), null).setPositiveButton(getString(R.string.common_save), null);
+        if (original != null) builder.setNeutralButton(getString(R.string.common_delete), (d, w) -> {
+            new AlertDialog.Builder(this).setTitle(getString(R.string.rule_delete_confirm)).setMessage(original.label + "\n" + original.packageName)
+                    .setNegativeButton(getString(R.string.common_cancel), null).setPositiveButton(getString(R.string.common_delete), (confirm, which) -> {
                         Config c = store.load(); c.rules.removeIf(r -> r.id.equals(original.id)); store.save(c); render();
                     }).show();
         });
@@ -519,64 +519,71 @@ public final class MainActivity extends LocalizedActivity {
                         pkg.getText().toString().trim(), label.getText().toString().trim(), id.getText().toString().trim(), original == null || original.enabled, original != null && original.textOnly);
                 Config c = store.load();
                 if (original != null) c.rules.removeIf(r -> r.id.equals(original.id));
-                if (c.rules.size() >= 500) throw new IllegalArgumentException("最多 500 条规则");
+                if (c.rules.size() >= 500) throw new IllegalArgumentException(getString(R.string.rule_capacity));
                 c.rules.add(result); store.save(c); dialog.dismiss(); render();
+            } catch (Rule.ValidationException invalid) {
+                switch(invalid.field){
+                    case PACKAGE:pkg.setError(getString(R.string.rule_error_package));break;
+                    case TEXT:label.setError(getString(R.string.rule_error_text));break;
+                    case VIEW_ID:id.setError(getString(R.string.rule_error_id));break;
+                    default:toast(getString(R.string.rule_error_identity));
+                }
             } catch (IllegalArgumentException e) { toast(e.getMessage()); }
         }));
-        dialog.show();
+        dialog.show();return dialog;
     }
 
     private void settingsPage() {
         Config c = store.load();
-        heading("掌控权限，也掌控边界", "PREFERENCES  /  设置与隐私");
+        heading(getString(R.string.settings_title), getString(R.string.settings_subtitle));
         LinearLayout permissions = card();
-        action(permissions, "A", "无障碍服务", accessibilityEnabled() ? "已授权 · 基础跳过使用此能力" : "未授权 · 必须由你手动开启", "管理", this::showConsent);
+        action(permissions, "A", getString(R.string.settings_accessibility), accessibilityEnabled() ? getString(R.string.settings_accessibility_on) : getString(R.string.settings_accessibility_off), getString(R.string.common_manage), this::showConsent);
         divider(permissions);
-        action(permissions, "S", "Shizuku 特权引擎（实验）", shizukuStatus(), "查看", this::shizukuDialog);
+        action(permissions, "S", getString(R.string.settings_shizuku), shizukuStatus(), getString(R.string.common_view), this::shizukuDialog);
         content.addView(permissions);
-        section("偏好与工具", "按需启用，不伪造系统授权");
+        section(getString(R.string.settings_preferences), getString(R.string.settings_optional));
         LinearLayout preferences = card();
-        action(preferences, "S", "保活策略", "通知 / 悬浮控制 / 电池与后台设置指引", "设置", this::residencyDialog);
+        action(preferences, "S", getString(R.string.settings_residency), getString(R.string.settings_residency_hint), getString(R.string.nav_settings), this::residencyDialog);
         divider(preferences);
-        action(preferences, "i", "界面设置", "跟随系统、浅色、深色 / Android 12+ 动态配色", "设置", this::appearanceDialog);
+        action(preferences, "i", getString(R.string.settings_appearance), getString(R.string.settings_appearance_hint), getString(R.string.nav_settings), this::appearanceDialog);
         divider(preferences);
         action(preferences,"i",getString(R.string.language_title),getString(R.string.language_summary),getString(R.string.common_select),this::languageDialog);
         divider(preferences);
-        action(preferences, "≡", "工具与诊断", "本地诊断、结构快照、窗口事件记录", "打开", this::toolsDialog);
+        action(preferences, "≡", getString(R.string.settings_tools), getString(R.string.settings_tools_hint), getString(R.string.common_open), this::toolsDialog);
         content.addView(preferences);
-        section("隐私与数据", "不出设备");
+        section(getString(R.string.settings_data), getString(R.string.settings_local));
         LinearLayout privacy = card();
-        toggleRow(privacy, "保存本地操作记录", "默认关闭 · 最多 100 条包名、时间和操作结果", c.logging, checked -> {
+        toggleRow(privacy, getString(R.string.settings_history), getString(R.string.settings_history_hint), c.logging, checked -> {
             Config latest = store.load(); latest.logging = checked; store.save(latest);
         });
         divider(privacy);
-        action(privacy, "≡", "查看操作记录", "不包含页面文字、图片或输入内容", "查看", this::historyDialog);
+        action(privacy, "≡", getString(R.string.settings_history_view), getString(R.string.settings_history_private), getString(R.string.common_view), this::historyDialog);
         divider(privacy);
-        action(privacy, "↺", "清除记录与统计", "关闭记录不会自动清除已有记录；新版确认计数不沿用历史请求数", "清除", () -> new AlertDialog.Builder(this)
-                .setTitle("清除本地记录与统计？").setMessage("不删除应用选择和规则，清除后无法恢复。")
-                .setNegativeButton("取消", null).setPositiveButton("清除", (d, w) -> { store.clearHistory(); toast("已清除"); render(); }).show());
+        action(privacy, "↺", getString(R.string.settings_history_clear), getString(R.string.settings_history_clear_hint), getString(R.string.common_clear), () -> new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.history_clear_question)).setMessage(getString(R.string.history_clear_scope))
+                .setNegativeButton(getString(R.string.common_cancel), null).setPositiveButton(getString(R.string.common_clear), (d, w) -> { store.clearHistory(); toast(getString(R.string.history_cleared)); render(); }).show());
         content.addView(privacy);
-        section("可选网络过滤", "默认不修改系统设置");
+        section(getString(R.string.settings_network), getString(R.string.settings_network_hint));
         LinearLayout dns=card();
-        action(dns,"i","Private DNS · Shizuku","仅确认后修改；先保存原值，可核对恢复。独立于自动点击总开关。", "管理",
+        action(dns,"i","Private DNS · Shizuku",getString(R.string.settings_dns_hint), getString(R.string.common_manage),
                 ()->startActivity(new Intent(this,PrivateDnsActivity.class)));
         if(new io.github.adkiller.data.PrivateDnsJournal(this).exists())
-            marginAdd(dns,text("存在 DNS 恢复记录：暂停自动点击不会恢复 DNS。请先在管理页核对并恢复，再卸载或清除存储。",13,MUTED,false),12);
+            marginAdd(dns,text(getString(R.string.settings_dns_backup),13,MUTED,false),12);
         content.addView(dns);
-        section("安全与说明", "透明，可撤回");
+        section(getString(R.string.settings_safety), getString(R.string.settings_revocable));
         LinearLayout about = card();
-        action(about, "i", "参考项目与订阅", "轻跳 / 净屏 / AdSkipper / GKD 667 · 来源与兼容边界", "查看", this::researchDialog);
+        action(about, "i", getString(R.string.settings_references), getString(R.string.settings_references_hint), getString(R.string.common_view), this::researchDialog);
         divider(about);
-        action(about, "✓", "防误触说明", "宁可不点击，也不猜测", "阅读", this::safetyDialog);
+        action(about, "✓", getString(R.string.settings_safety_info), getString(R.string.settings_safety_hint), getString(R.string.common_read), this::safetyDialog);
         divider(about);
-        action(about, "i", "隐私与能力边界", "无联网权限 · 无 VPN · 无远程规则", "阅读", this::privacyDialog);
+        action(about, "i", getString(R.string.privacy_title), getString(R.string.settings_privacy_hint), getString(R.string.common_read), this::privacyDialog);
         divider(about);
-        action(about, "↓", "规则备份", "使用系统文件选择器，本地 JSON 文件", "管理", this::transferDialog);
+        action(about, "↓", getString(R.string.settings_backup), getString(R.string.settings_backup_hint), getString(R.string.common_manage), this::transferDialog);
         divider(about);
-        action(about, "×", "停用并重置", "暂停操作，清除规则、记录与授权同意", "重置", this::resetDialog);
+        action(about, "×", getString(R.string.settings_reset), getString(R.string.settings_reset_hint), getString(R.string.common_reset), this::resetDialog);
         content.addView(about);
-        action(about,"i","开源许可","GPL-3.0 / GKD 参考编译器 / Shizuku / RE2/J / Kotlin","查看",this::licensesDialog);
-        footnote("净启 "+io.github.adkiller.BuildConfig.VERSION_NAME+" · 原生 Android / 本地优先\nGPL-3.0；包含获授权的 GKD 参考编译器改作，不是 GKD 或李跳跳的官方发行版，不打包第三方订阅。");
+        action(about,"i",getString(R.string.settings_licenses),getString(R.string.settings_license_hint),getString(R.string.common_view),this::licensesDialog);
+        footnote(getString(R.string.settings_credits,io.github.adkiller.BuildConfig.VERSION_NAME));
     }
 
     private String shizukuStatus() {
@@ -996,7 +1003,7 @@ public final class MainActivity extends LocalizedActivity {
         item.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
         item.addView(icon(R.drawable.ic_chevron, MUTED), new LinearLayout.LayoutParams(dp(16), dp(20)));
         item.setOnClickListener(v -> click.run()); UiMotion.touch(item);
-        item.setContentDescription(title + "，" + subtitle + "，" + verb); parent.addView(item);
+        item.setContentDescription(getString(R.string.action_description,title,subtitle,verb)); parent.addView(item);
     }
     private interface OnToggle { void change(boolean checked); }
     private void toggleRow(LinearLayout parent, String title, String subtitle, boolean checked, OnToggle action) {
