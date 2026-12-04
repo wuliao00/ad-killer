@@ -39,7 +39,9 @@ public final class LearningVisual {
                         return row[x-left];
                     }
                 };
-                if(!current.getAsBoolean() || bitmap.isRecycled() || bitmap.getWidth()!=frame.width || bitmap.getHeight()!=frame.height)return;
+                if(!current.getAsBoolean())return;
+                if(bitmap.isRecycled() || bitmap.getWidth()!=frame.width || bitmap.getHeight()!=frame.height)
+                    throw new IllegalStateException("Private image no longer readable");
                 RoiTemplate.Budget budget=new RoiTemplate.Budget(1000000,150000000L);
                 List<RoiTemplate.Roi> candidates=new ArrayList<>();
                 for(LearningFrame.Target target:frame.targets)candidates.add(roi(frame,target));

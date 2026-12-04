@@ -23,7 +23,8 @@ assert 'token!=visualGeneration || !valid()' in preview
 assert 'visualTask.cancel(true)' in preview and 'cancelVisual();main.removeCallbacksAndMessages(null)' in preview
 assert 'LearningVisual.analyze' in preview and 'LearningFrame.fresh' in preview
 # Recognition is currently explicit frozen-preview only, not an implicit screenshot/automation fallback.
-for folder in ('service','shizuku'):
+for folder in ('service','privileged'):
+    assert (base/folder).is_dir(),folder
     for file in (base/folder).glob('*.java'):
         assert 'RoiTemplate' not in file.read_text() and 'LearningVisual' not in file.read_text(),file
 print('PASS: bounded private ROI analysis, two-worker/no-queue limit, cancel generation and no action/image sinks (source checks only)')
