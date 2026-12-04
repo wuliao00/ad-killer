@@ -43,9 +43,9 @@ class SnapshotSelectorsTest {
         assertTrue(SnapshotSelectors.find("[text!=null]", tree(), 10000, 1).isEmpty())
     }
     @Test fun orderedFullSearchRefusesIncompleteEarlierRulesInsteadOfReturningAMiss() {
-        assertContentEquals(intArrayOf(2), SnapshotSelectors.findComplete("[text='跳过广告']", tree(), 10000, 150000000))
-        assertContentEquals(intArrayOf(), SnapshotSelectors.findComplete("[text='absent']", tree(), 10000, 150000000))
-        assertFailsWith<IllegalStateException> { SnapshotSelectors.findComplete("[text!=null]", tree(), 1, 150000000) }
+        assertContentEquals(intArrayOf(2), SnapshotSelectors.findComplete("[text='跳过广告']", tree(), 10000, 50000000))
+        assertContentEquals(intArrayOf(), SnapshotSelectors.findComplete("[text='absent']", tree(), 10000, 50000000))
+        assertFailsWith<IllegalStateException> { SnapshotSelectors.findComplete("[text!=null]", tree(), 1, 50000000) }
         assertFailsWith<IllegalStateException> { SnapshotSelectors.findComplete("[text!=null]", tree(), 10000, 1) }
     }
 
