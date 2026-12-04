@@ -54,23 +54,25 @@ public final class RoiComponents {
                 if(start%width==0)budget.tick(width);
                 byte polarity=labels[start];if(polarity==0)continue;
                 if(++components>MAX_COMPONENTS)throw new Capacity();
-                int head=0,tail=1;queue[0]=start;labels[start]=0;
+                int head=0,tail=1,area=claim(start,polarity,width,labels,queue,0,budget);
                 while(head<tail){
-                    // At most 32 pure-Java expansions between clock/interrupt checks. Charge
-                    // all 32 cells and 128 possible neighbors up front, even for a short batch.
-                    budget.tick(160);
-                    for(int batch=0;batch<32 && head<tail;batch++){
-                        int at=queue[head++],x=at%width,y=at/width;
-                        // Mark on enqueue: a cell occupies at most one queue slot.
-                        if(x>0)tail=enqueue(at-1,polarity,labels,queue,tail);
-                        if(x+1<width)tail=enqueue(at+1,polarity,labels,queue,tail);
-                        if(y>0)tail=enqueue(at-width,polarity,labels,queue,tail);
-                        if(y+1<height)tail=enqueue(at+width,polarity,labels,queue,tail);
+                    budget.tick(1);int span=queue[head++],left=span>>>12,right=span&4095;
+                    // A span is one already-cleared horizontal run. Only adjacent rows connect;
+                    // claiming clears the entire run before enqueue, so cells are never queued twice.
+                    for(int direction=-1;direction<=1;direction+=2){
+                        int from=left+direction*width,to=right+direction*width;
+                        if(from<0 || to>=size)continue;
+                        budget.tick(width);
+                        for(int at=from;at<=to;){
+                            if(labels[at]!=polarity){at++;continue;}
+                            area+=claim(at,polarity,width,labels,queue,tail,budget);
+                            at=(queue[tail++]&4095)+1;
+                        }
                     }
                 }
-                if(tail>=MIN_AREA){
+                if(area>=MIN_AREA){
                     if(polarity==1)dark++;else light++;
-                    foreground+=tail;largest=Math.max(largest,tail);
+                    foreground+=area;largest=Math.max(largest,area);
                 }
             }
             budget.tick(1);return new Result(Failure.NONE,Stage.COMPLETE,width,height,dark,light,foreground,largest);
@@ -78,8 +80,16 @@ public final class RoiComponents {
             return failed(unavailable instanceof Capacity?Failure.CAPACITY:Failure.valueOf(RoiTemplate.failureOf(unavailable).name()),stage);
         }
     }
-    private static int enqueue(int at,byte polarity,byte[] labels,int[] queue,int tail){
-        if(labels[at]==polarity){labels[at]=0;queue[tail++]=at;}
-        return tail;
+    /** Max 64 cells per row. Precharge both directional scans, fill and queue bookkeeping. */
+    private static int claim(int at,byte polarity,int width,byte[] labels,int[] queue,int slot,RoiTemplate.Budget budget){
+        budget.tick(3*width+1);
+        if(slot>=queue.length)throw new Capacity();
+        int left=at,right=at,start=at/width*width,end=start+width;
+        while(left>start && labels[left-1]==polarity)left--;
+        while(right+1<end && labels[right+1]==polarity)right++;
+        java.util.Arrays.fill(labels,left,right+1,(byte)0);
+        // Indices are <=4095 on the fixed 64x64 grid; one int encodes both inclusive endpoints.
+        queue[slot]=(left<<12)|right;
+        return right-left+1;
     }
 }

@@ -108,4 +108,36 @@ public final class RoiComponentsTest {
         shared.tick(990000);
         Image big=new Image(64,64);failed(RoiComponents.analyze(big,new RoiTemplate.Roi(0,0,64,64),shared),RoiComponents.Failure.OPERATIONS);
     }
+    @Test public void spanFloodMatchesIndependentCellBfsAcrossSeededMasks(){
+        java.util.Random random=new java.util.Random(61544);
+        for(int sample=0;sample<240;sample++){
+            int width=1+random.nextInt(32),height=1+random.nextInt(24);Image image=new Image(width,height);
+            for(int i=0;i<image.data.length;i++){
+                int value=new int[]{0,48,128,208,255}[random.nextInt(5)];image.data[i]=0xff000000|value*0x010101;
+            }
+            int[] expected=cellBfs(image);RoiComponents.Result actual=analyze(image);
+            if(expected[0]>256){failed(actual,RoiComponents.Failure.CAPACITY);continue;}
+            assertTrue("sample="+sample+" failure="+actual.failure,actual.complete());
+            assertEquals(expected[1],actual.darkCount);assertEquals(expected[2],actual.lightCount);
+            assertEquals(expected[3],actual.foregroundCells);assertEquals(expected[4],actual.largestCells);
+        }
+    }
+    /** Independent per-cell BFS oracle, deliberately not the production span algorithm. */
+    private int[] cellBfs(Image image){
+        int n=image.w*image.h,total=0;for(int argb:image.data)total+=argb&255;
+        double mean=(double)total/n;int[] labels=new int[n],queue=new int[n],counts=new int[5];
+        for(int i=0;i<n;i++){int value=image.data[i]&255;labels[i]=value<=mean-24?1:value>=mean+24?2:0;}
+        for(int start=0;start<n;start++){
+            int polarity=labels[start];if(polarity==0)continue;counts[0]++;
+            int head=0,tail=1;queue[0]=start;labels[start]=0;
+            while(head<tail){
+                int at=queue[head++],x=at%image.w,y=at/image.w;
+                int[] neighbors={x>0?at-1:-1,x+1<image.w?at+1:-1,y>0?at-image.w:-1,y+1<image.h?at+image.w:-1};
+                for(int other:neighbors)if(other>=0 && labels[other]==polarity){labels[other]=0;queue[tail++]=other;}
+            }
+            if(tail>=3){counts[polarity]++;counts[3]+=tail;counts[4]=Math.max(counts[4],tail);}
+        }
+        return counts;
+    }
+
 }

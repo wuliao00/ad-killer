@@ -265,3 +265,14 @@ The independent locale import probe now imports a real disabled v6 rule (`order:
 read-only detail in Chinese/English/Japanese/system, asserts the exact localized order disclosure
 and unchanged original selector text, then closes it without deleting. Reading must not change the
 config/revision. This does not press enable, authorize Shizuku, start an engine or send a tap.
+
+The v6 regression also observed existing component TIME at `phase=COMPONENTS` on API34/35.
+The component walk now uses bounded horizontal spans, not per-cell queue expansion: claim/clear a
+whole run before enqueue, scan only adjacent rows, preserve four-connectivity, counts and thresholds.
+The queue remains at most 4096 ints; each run precharges `3*width+1`, adjacent-row scans charge width,
+and every phase shares the unchanged 1M-operation/150ms production budget with final deadline check.
+`RoiComponentsTest` now has 12 cases, including an independent cell-BFS oracle over 240 seeded small
+images, in addition to diagonal/noise/capacity/bounds/read/cancel tests. The real strict 64x60 two-domain
+fixture and actual-window assertions are unchanged. No TIME-success branch, dimension reduction,
+production clock seam, automatic retry or budget extension was added. Algorithmic equivalence and
+a green run do not establish real-device latency/success rate or eliminate preemption risk.

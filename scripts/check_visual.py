@@ -61,8 +61,9 @@ assert 'SIDE=64,MAX_COMPONENTS=256' in components
 assert 'new byte[size]' in components and 'new int[size]' in components
 assert 'budget.tick(' in components and 'RoiTemplate.failureOf(unavailable)' in components
 assert 'new Result(failure,stage,0,0,0,0,0,0)' in components
-assert 'labels[at]=0;queue[tail++]=at' in components
-assert 'budget.tick(160)' in components and 'batch<32 && head<tail' in components
+assert 'java.util.Arrays.fill(labels,left,right+1,(byte)0)' in components
+assert 'budget.tick(3*width+1)' in components and 'queue[slot]=(left<<12)|right' in components
+assert 'direction=-1;direction<=1;direction+=2' in components
 assert 'LearningVisual.components' in preview
 for folder in ('service','privileged'):
     for file in (base/folder).glob('*.java'):
