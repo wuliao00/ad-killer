@@ -130,7 +130,10 @@ public final class GkdSharingTest {
             }
         }
         Rule r=restored.rules.get(1);assertNotNull(new GkdSharing.Runtime(restored.rules).state(r,100,1100));
-        assertTrue(RuleImport.parse(source(new JSONObject(),rule(0),rule(1).put("actionCdKey",0)).toString(),Collections.emptyList()).rules.isEmpty());
+        // SDK-free entry is deliberately unchanged: it can still accept the independent donor,
+        // but must reject the borrower rather than drop its key or silently create shared execution.
+        RuleImport.Report legacy=RuleImport.parse(source(new JSONObject(),rule(0),rule(1).put("actionCdKey",0)).toString(),Collections.emptyList());
+        assertEquals(1,legacy.rules.size());assertEquals(1,legacy.skipped);assertNull(legacy.rules.get(0).gkd.sharing);
     }
     @Test public void malformedStoredGraphsAndExtraFieldsRejectRatherThanDowngrade()throws Exception{
         Rule r=imported(new JSONObject(),rule(0),rule(1).put("actionCdKey",0)).get(0);
