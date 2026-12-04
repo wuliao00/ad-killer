@@ -29,6 +29,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".ui.PrivateDnsActivity" android:exported="false" />
         <activity android:name=".ui.LearningActivity" android:exported="false"
             android:excludeFromRecents="true" android:noHistory="true" />
         <activity android:name=".ui.ControlActivity" android:exported="true"

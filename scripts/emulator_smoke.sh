@@ -28,6 +28,9 @@ adb shell settings put global transition_animation_scale 1.0
 adb shell am instrument -w -e scenario cascade io.github.adkiller.test/io.github.adkiller.UiSmokeInstrumentation | tee .test-screenshots/cascade.txt
 grep -q 'PASS: bounded cascade' .test-screenshots/cascade.txt
 ! grep -q 'FAIL:' .test-screenshots/cascade.txt
+adb shell am instrument -w -e scenario private-dns io.github.adkiller.test/io.github.adkiller.UiSmokeInstrumentation | tee .test-screenshots/private-dns.txt
+grep -q 'PASS: private DNS UID guard' .test-screenshots/private-dns.txt
+! grep -q 'FAIL:' .test-screenshots/private-dns.txt
 run_case default
 run_case dark
 run_case dark-dynamic

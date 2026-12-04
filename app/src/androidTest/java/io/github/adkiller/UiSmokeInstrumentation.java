@@ -18,6 +18,12 @@ public final class UiSmokeInstrumentation extends LearningCaptureInstrumentation
     private String scenario;
     @Override public void onCreate(Bundle arguments) { super.onCreate(arguments); scenario = arguments.getString("scenario", "default"); start(); }
     @Override public void onStart() {
+        if("private-dns".equals(scenario)){
+            Bundle output=new Bundle();int code=Activity.RESULT_CANCELED;
+            try{PrivateDnsProbe.run(this);output.putString("stream","PASS: private DNS UID guard, private recovery UI, exact settings-provider apply/restore on API29+; no Shizuku daemon acceptance claimed\n");code=Activity.RESULT_OK;}
+            catch(Throwable failure){output.putString("stream","FAIL: "+failure+"\n");}
+            finish(code,output);return;
+        }
         if("capture".equals(scenario)){super.onStart();return;}
         if("cascade".equals(scenario)){
             Bundle output=new Bundle();int code=Activity.RESULT_CANCELED;

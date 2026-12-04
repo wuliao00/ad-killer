@@ -1,0 +1,37 @@
+<resources>
+    <string name="dns_title">Optional Private DNS</string>
+    <string name="dns_intro">Off by default. Android 9+, primary user only. Uses Shizuku to change the system encrypted DNS hostname, without a VPN or disabling app components. DNS filters only some domains and cannot remove every ad. Your DNS provider can see queries; a bad configuration may disconnect the entire device.</string>
+    <string name="dns_recovery_warning">Original values are saved to a separate private recovery record before writing, excluded from rule exports and ordinary reset. Uninstalling, clearing app storage, or deleting that record loses the backup and does NOT restore system DNS. If Shizuku is unavailable, restore manually in system network settings. This feature is independent of the ad-skip switch: pausing clicks does not restore DNS.</string>
+    <string name="dns_not_read">System settings not read. No DNS is applied automatically.</string>
+    <string name="dns_authorize">Authorize Shizuku (no DNS changes)</string>
+    <string name="dns_read">Read / refresh system settings</string>
+    <string name="dns_host_hint">Lowercase DNS-over-TLS hostname, e.g. dns.example.org</string>
+    <string name="dns_apply">Review and apply this hostname</string>
+    <string name="dns_restore">Review and restore original settings</string>
+    <string name="dns_system">Open system network settings</string>
+    <string name="dns_done">Back</string>
+    <string name="dns_confirm_apply">Change device-wide Private DNS?</string>
+    <string name="dns_apply_notice">Replace the settings below with strict encrypted DNS. A recovery record is saved first; each write is read back. On failure, one rollback is attempted only for recognized intermediate values. Android cannot atomically update both settings against other apps, so races or loss of connectivity remain possible.\n\n%1$s\n\nTarget hostname: %2$s\n\nUse only a trusted provider known to support DNS-over-TLS. This app does not verify it over the network.</string>
+    <string name="dns_confirm_restore">Restore the saved original values?</string>
+    <string name="dns_restore_notice">Restores only if current settings still match the installed target or a known intermediate value. Changes made by the system or another tool will not be overwritten.\n\n%1$s</string>
+    <string name="dns_cancel">Cancel</string>
+    <string name="dns_confirm">Understood — perform once</string>
+    <string name="dns_busy">Processing one request… no automatic retry</string>
+    <string name="dns_state">Mode: %1$s\nHostname: %2$s</string>
+    <string name="dns_null">Not set (null)</string>
+    <string name="dns_empty">Empty string</string>
+    <string name="dns_saved">Recovery record exists. Restore before applying again.\nOriginal:\n%1$s\n\nRequested target:\n%2$s</string>
+    <string name="dns_no_saved">No pending recovery record.</string>
+    <string name="dns_corrupt">Recovery record cannot be parsed: writes are blocked. Check system network settings manually. Do not clear app storage.</string>
+    <string name="dns_error">Success is not confirmed. Settings may be unchanged or only partially written; recovery records are retained. Read again and restore manually in system network settings if needed.</string>
+    <string name="dns_need_read">Read current system settings before confirming an operation.</string>
+    <string name="dns_bad_host">Enter a lowercase ASCII DNS-over-TLS domain, not an IP, URL, port, path, space, or trailing dot.</string>
+    <string name="dns_need_service">Start Shizuku and grant access first. This feature does not request accessibility, network, or VPN permission.</string>
+    <string name="dns_permission_ok">Shizuku authorized. Read system settings manually.</string>
+    <string name="dns_applied">Settings read back and confirmed. Check connectivity yourself; DNS resolution and ad filtering have not been measured.</string>
+    <string name="dns_unchanged">No settings change needed; recovery record checked.</string>
+    <string name="dns_conflict">Settings conflict detected. Further writes refused. Read again; a recovery record may still exist. Restore manually if needed.</string>
+    <string name="dns_rolled_back">Write failed; rollback to the original values was read back and confirmed.</string>
+    <string name="dns_unsupported">Requires Android 9+ and the primary user, not a work profile or another user. No DNS changes will run here.</string>
+    <string name="dns_read_complete">Current system settings read. No new write performed.</string>
+</resources>

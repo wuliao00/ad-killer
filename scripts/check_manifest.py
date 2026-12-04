@@ -46,6 +46,9 @@ exit_activity = next(a for name, a in activities.items() if name.endswith("ExitA
 assert exit_activity.get(ANDROID + "exported") == "false", "Reward BACK must remain private"
 learning_activity = next(a for name, a in activities.items() if name.endswith("LearningActivity"))
 assert learning_activity.get(ANDROID + "exported") == "false", "Screenshot preview must remain private"
+dns_activity = next(a for name, a in activities.items() if name.endswith("PrivateDnsActivity"))
+assert dns_activity.get(ANDROID + "exported") == "false", "DNS settings surface must remain private"
+assert "android.permission.WRITE_SECURE_SETTINGS" not in permissions, "No ordinary-UID global settings authority"
 receivers = app.findall("receiver")
 assert all(r.get(ANDROID + "exported") == "false" for r in receivers), "No public control receiver"
 xml = ET.parse("app/src/main/res/xml/accessibility_service.xml").getroot()

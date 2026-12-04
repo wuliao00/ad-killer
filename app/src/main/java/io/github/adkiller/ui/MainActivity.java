@@ -554,6 +554,13 @@ public final class MainActivity extends Activity {
                 .setTitle("清除本地记录与统计？").setMessage("不删除应用选择和规则，清除后无法恢复。")
                 .setNegativeButton("取消", null).setPositiveButton("清除", (d, w) -> { store.clearHistory(); toast("已清除"); render(); }).show());
         content.addView(privacy);
+        section("可选网络过滤", "默认不修改系统设置");
+        LinearLayout dns=card();
+        action(dns,"i","Private DNS · Shizuku","仅确认后修改；先保存原值，可核对恢复。独立于自动点击总开关。", "管理",
+                ()->startActivity(new Intent(this,PrivateDnsActivity.class)));
+        if(new io.github.adkiller.data.PrivateDnsJournal(this).exists())
+            marginAdd(dns,text("存在 DNS 恢复记录：暂停自动点击不会恢复 DNS。请先在管理页核对并恢复，再卸载或清除存储。",13,MUTED,false),12);
+        content.addView(dns);
         section("安全与说明", "透明，可撤回");
         LinearLayout about = card();
         action(about, "i", "参考项目与订阅", "轻跳 / 净屏 / AdSkipper / GKD 667 · 来源与兼容边界", "查看", this::researchDialog);
@@ -614,7 +621,7 @@ public final class MainActivity extends Activity {
 
     private void privacyDialog() {
         new AlertDialog.Builder(this).setTitle("隐私与能力边界")
-                .setMessage("• 未声明 INTERNET 或 VPN 权限，没有分析、广告 SDK，无账户。\n• 自动匹配的界面文字与 ID 仅在内存处理，不写日志或文件。密码与输入控件不参与自动匹配。单独确认的 Android 14+ 定格学习会将应用窗口图片和安全候选在内存保留最多 60 秒；图片可能含个人信息，不写文件、不上传。保存禁用草稿时仅持久化你选中的跳过文字/ID/包名，不保存图片或坐标轨迹。\n• 配置和计数保存在应用私有目录，禁用系统备份与设备迁移。\n• 可选操作历史只存包名、时间与请求结果，最多 100 条；默认不记录。可选窗口日志仅存包名、事件类型与时间。显式单次结构快照仅存窗口尺寸、节点数与包名，不含文字或图片。\n• 导出 JSON 包含你的应用选择和规则，不含历史；目标位置由你选择。第三方文件提供器可能上传到云盘，请自行选择可信位置。\n• 规则导入：净启备份或 GKD/李跳跳 JSON 保守子集，最多 4 MiB（净启备份受本地容量限制） / 500 条，不执行代码。备份导入替换并关闭所有授权场景；外部规则只追加禁用项并暂停，不扩大应用范围。\n• 无障碍不能去除所有广告，不能解锁会员、修改应用、拦截网络请求或移除视频/信息流内嵌广告。\n• Shizuku 特权模式在授权进程通过 UI Automation 操作真实控件；不执行 shell、坐标点击或系统设置修改。前台服务会显示常驻通知，不持有唤醒锁。\n• 可通过系统设置撤销无障碍权限；卸载将删除应用私有数据，不会删除你自己导出的文件。")
+                .setMessage("• 未声明 INTERNET 或 VPN 权限，没有分析、广告 SDK，无账户。\n• 自动匹配的界面文字与 ID 仅在内存处理，不写日志或文件。密码与输入控件不参与自动匹配。单独确认的 Android 14+ 定格学习会将应用窗口图片和安全候选在内存保留最多 60 秒；图片可能含个人信息，不写文件、不上传。保存禁用草稿时仅持久化你选中的跳过文字/ID/包名，不保存图片或坐标轨迹。\n• 配置和计数保存在应用私有目录，禁用系统备份与设备迁移。\n• 可选操作历史只存包名、时间与请求结果，最多 100 条；默认不记录。可选窗口日志仅存包名、事件类型与时间。显式单次结构快照仅存窗口尺寸、节点数与包名，不含文字或图片。\n• 导出 JSON 包含你的应用选择和规则，不含历史；目标位置由你选择。第三方文件提供器可能上传到云盘，请自行选择可信位置。\n• 规则导入：净启备份或 GKD/李跳跳 JSON 保守子集，最多 4 MiB（净启备份受本地容量限制） / 500 条，不执行代码。备份导入替换并关闭所有授权场景；外部规则只追加禁用项并暂停，不扩大应用范围。\n• 无障碍不能去除所有广告，不能解锁会员、修改应用、拦截网络请求或移除视频/信息流内嵌广告。\n• Shizuku 特权模式在授权进程通过 UI Automation 操作真实控件；不执行 shell 或坐标点击。另行确认的 Private DNS 工具会通过独立 Shizuku 进程修改系统 DNS 两项设置，写入前保存原值，独立于点击总开关；DNS 提供商可看到查询，可能造成断网，不保证过滤效果。卸载或清除存储不自动恢复系统 DNS，务必先恢复；备份不随规则导出。前台服务会显示常驻通知，不持有唤醒锁。\n• 可通过系统设置撤销无障碍权限；卸载将删除应用私有数据，不会删除你自己导出的文件。")
                 .setPositiveButton("了解", null).show();
     }
 
@@ -636,6 +643,11 @@ public final class MainActivity extends Activity {
     }
 
     private void resetDialog() {
+        if(new io.github.adkiller.data.PrivateDnsJournal(this).exists()){
+            new AlertDialog.Builder(this).setTitle("请先处理 DNS 恢复记录")
+                    .setMessage("自动点击与系统 DNS 相互独立。请先进入 Private DNS 管理核对并恢复原值；普通重置不会删除这份恢复记录，卸载或清除应用存储仍会丢失备份。")
+                    .setNegativeButton("取消",null).setPositiveButton("管理 DNS",(d,w)->startActivity(new Intent(this,PrivateDnsActivity.class))).show();return;
+        }
         new AlertDialog.Builder(this).setTitle("停用并清空本地数据？")
                 .setMessage("将先关闭总开关，再清除规则、应用选择、记录与同意状态。不会删除已导出文件。你仍需到系统设置撤销无障碍权限，并在 Shizuku 中撤销授权。")
                 .setNegativeButton("取消", null).setPositiveButton("清空并停用", (d, w) -> {
