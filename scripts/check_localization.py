@@ -23,6 +23,18 @@ assert resources[0].keys()==resources[1].keys()==resources[2].keys(),'All extrac
 for key,text in resources[0].items():
     formats=sorted(re.findall(r'%\d+\$[\d.]*[sdf]',text))
     for values in resources[1:]:assert formats==sorted(re.findall(r'%\d+\$[\d.]*[sdf]',values[key])),key
+# Safety disclosures must remain complete resources, not selectively omitted per language.
+for items in resources:
+    for key in ('consent_body','safety_body','privacy_body'):
+        assert len(items[key])>200,key
+    for key,tokens in {'consent_body':('10','32','60','100','150/600/1500'),
+                       'safety_body':('10','750'), 'privacy_body':('INTERNET','VPN','60','100','4 MiB','500','Private DNS','Shizuku')}.items():
+        for token in tokens:assert token in items[key],(key,token)
+main=(base/'MainActivity.java').read_text()
+assert 'store.consent(); next.run();' in main
+assert 'consent_decline), (d, w) -> { store.setMaster(false); render(); }' in main
+probe=Path('app/src/androidTest/java/io/github/adkiller/LocaleProbe.java').read_text()
+assert 'getSystemLocales()' in probe and 'dialog.cancel()' in probe and 'exerciseConsent(test,main,store)' in probe
 for file in ('LearningActivity.java','LearningPreviewView.java'):
     assert not re.search(r'"[^"\n]*[\u4e00-\u9fff][^"\n]*"',(base/file).read_text()),file
 workflow=Path('.github/workflows/android.yml').read_text()

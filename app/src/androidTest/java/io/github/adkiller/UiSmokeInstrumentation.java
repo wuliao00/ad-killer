@@ -20,7 +20,7 @@ public final class UiSmokeInstrumentation extends LearningCaptureInstrumentation
     @Override public void onStart() {
         if("locales".equals(scenario)){
             Bundle output=new Bundle();int code=Activity.RESULT_CANCELED;
-            try{LocaleProbe.run(this);output.putString("stream","PASS: actual app locales, localized home/preview, unchanged rule/config/consent/DNS state\n");code=Activity.RESULT_OK;}
+            try{LocaleProbe.run(this);output.putString("stream","PASS: actual app locales, localized home/preview/disclosure, explicit consent gates, unchanged rule/config/DNS state\n");code=Activity.RESULT_OK;}
             catch(Throwable failure){output.putString("stream","FAIL: "+failure+"\n");}
             finish(code,output);return;
         }
