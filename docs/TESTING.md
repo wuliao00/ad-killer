@@ -145,3 +145,12 @@ python3 scripts/check_manifest.py app/build/intermediates/merged_manifests/debug
 ## 可选 Private DNS 回归
 
 详见 [DNS 事务、持久化、模拟器与待实机验证边界](PRIVATE_DNS.md)。自动化新增 `private-dns` 场景，只允许模拟器临时 shell 身份写 provider，必须 finally 恢复精确原值；与真实 Shizuku daemon 验收区分。该场景不输出图片，现有 UI 七配置截图数量不变。
+
+### GKD v5 bounded sharing regression
+
+`GkdSharingTest` checks atomic group import, explicit schemas, one-hop count/cooldown references, independent mutable cells,
+per-rule pending delays, eager epoch reset before lazy member access, malformed/shadowed values, package/import isolation,
+incomplete/conflicting graphs and paused backup round trips. `CascadeProbe` additionally exercises zero shared maximum,
+incomplete-graph refusal and explicit-value precedence through the production NodeEngine on a real test-only fixture tree.
+These tests retain the existing one-attempt foreground policy; they do not demonstrate multi-action/preKeys scheduling,
+real ad coverage, Shizuku daemon acceptance or physical battery use. CI results must refer to the actual tested SHA.

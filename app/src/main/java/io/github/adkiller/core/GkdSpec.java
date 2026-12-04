@@ -11,19 +11,22 @@ public final class GkdSpec {
     public final long windowMs;
     public final boolean reference,compound;
     public final GkdTiming timing;
+    public final GkdSharing sharing;
     public final List<String> positiveMatches,anyMatches,excludeMatches,excludeAllMatches;
     private final String expression;
     public GkdSpec(JSONObject input) throws JSONException {
         data=new JSONObject(input.toString());
         String engine=data.has("engine")?data.getString("engine"):"";
         reference=data.has("engine");
-        boolean inherited="gkd-reference-v4".equals(engine);
+        boolean shared="gkd-reference-v5".equals(engine);
+        sharing=shared?new GkdSharing(data.getJSONObject("sharing")):null;
+        boolean inherited=shared || "gkd-reference-v4".equals(engine);
         boolean timed=inherited || "gkd-reference-v3".equals(engine);
         compound=timed || "gkd-reference-v2".equals(engine);
-        timing=timed?new GkdTiming(data.getJSONArray("timing"),inherited):null;
+        timing=shared?sharing.timing:timed?new GkdTiming(data.getJSONArray("timing"),inherited):null;
         if(reference && !compound && !"gkd-reference-v1".equals(engine))throw new IllegalArgumentException("未知选择器引擎");
         if(compound){
-            if(!keys(data,"engine","contexts","windowMs","matches","anyMatches","excludeMatches","excludeAllMatches",timed?"timing":"engine"))throw new IllegalArgumentException("未知复合规则条件");
+            if(!keys(data,"engine","contexts","windowMs","matches","anyMatches","excludeMatches","excludeAllMatches",shared?"sharing":timed?"timing":"engine"))throw new IllegalArgumentException("未知复合规则条件");
             positiveMatches=readSelectors(data,"matches");anyMatches=readSelectors(data,"anyMatches");
             excludeMatches=readSelectors(data,"excludeMatches");excludeAllMatches=readSelectors(data,"excludeAllMatches");
             int count=0,chars=0;
@@ -31,7 +34,7 @@ public final class GkdSpec {
                 count+=list.size();for(String value:list)chars+=value.length();
             }
             if(positiveMatches.isEmpty() && anyMatches.isEmpty() || count>16 || chars>16384)throw new IllegalArgumentException("复合选择器预算或正向条件无效");
-            expression="matches: "+positiveMatches+"\nanyMatches: "+anyMatches+"\nexcludeMatches: "+excludeMatches+"\nexcludeAllMatches: "+excludeAllMatches+(timed?"\ntiming ("+(inherited?"rule > group; reset="+timing.reset:"intersected")+"): "+timing.json():"");
+            expression="matches: "+positiveMatches+"\nanyMatches: "+anyMatches+"\nexcludeMatches: "+excludeMatches+"\nexcludeAllMatches: "+excludeAllMatches+(timed?"\ntiming ("+(inherited?"rule > group; reset="+timing.reset:"intersected")+"): "+timing.json()+(shared?"\nshared key="+sharing.key+" count="+sharing.members.get(sharing.key).countKey+" cd="+sharing.members.get(sharing.key).cdKey:""):"");
         }else{
             if(!keys(data,"selector","contexts","windowMs","engine"))throw new IllegalArgumentException("未知规则条件");
             Object expr=data.get("selector");if(!(expr instanceof String))throw new IllegalArgumentException("选择器类型错误");

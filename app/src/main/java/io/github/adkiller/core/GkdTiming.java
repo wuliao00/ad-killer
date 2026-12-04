@@ -71,24 +71,38 @@ public final class GkdTiming {
     }
     public JSONArray json()throws JSONException{return new JSONArray(data.toString());}
 
+    /** Independent cells: sharing a count must never implicitly share its cooldown (or vice versa). */
+    public static final class Count {
+        private int attempts;
+        void clear(){attempts=0;}
+    }
+    public static final class Cooldown {
+        private long lastAttempt=-1;
+        void clear(){lastAttempt=-1;}
+    }
     /** Owned by one serialized engine and one foreground/configuration epoch. */
     public static final class State {
-        private long firstPositive=-1,lastAttempt=-1,lastSeen=-1,lastElapsed=-1;
-        private int attempts;
+        private long firstPositive=-1,lastSeen=-1,lastElapsed=-1;
+        private final Count count;
+        private final Cooldown cooldown;
+        private final boolean shared;
         private long clockOrigin=-1;
+        public State(){count=new Count();cooldown=new Cooldown();shared=false;}
+        State(Count count,Cooldown cooldown){this.count=count;this.cooldown=cooldown;shared=true;}
         public boolean eligible(GkdTiming timing,long elapsed,long now){
             if(now<0 || elapsed<0 || now<elapsed || now<lastSeen)return false;
             if(timing.inherited){
                 long origin=now-elapsed;
                 if(origin<clockOrigin)return false; // A stale context cannot roll the timer back.
                 if(origin!=clockOrigin){
-                    clockOrigin=origin;firstPositive=-1;lastAttempt=-1;attempts=0;lastElapsed=-1;
+                    clockOrigin=origin;firstPositive=-1;lastElapsed=-1;
+                    if(!shared){count.clear();cooldown.clear();}
                 }
             }
             if(elapsed<lastElapsed)return false;
             lastSeen=now;lastElapsed=elapsed;
             return elapsed>=timing.matchDelay && elapsed<=timing.matchDeadline && elapsed<10000
-                    && attempts<timing.maximum && (lastAttempt<0 || now-lastAttempt>=timing.cooldown);
+                    && count.attempts<timing.maximum && (cooldown.lastAttempt<0 || now-cooldown.lastAttempt>=timing.cooldown);
         }
         public boolean positive(GkdTiming timing,long elapsed,long now){
             if(!eligible(timing,elapsed,now))return false;
@@ -101,7 +115,7 @@ public final class GkdTiming {
         }
         public void attempted(long now){
             // Called before dispatch, including rejected/throwing platform actions.
-            attempts++;lastAttempt=now;firstPositive=-1;
+            count.attempts++;cooldown.lastAttempt=now;firstPositive=-1;
         }
     }
 }

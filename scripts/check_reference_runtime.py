@@ -33,6 +33,19 @@ assert 'data.length()!=3 || data.getJSONObject(0).length()!=0' in timing
 assert 'rule.has(key)?rule:group' in timing and 'origin<clockOrigin' in timing
 assert 'timing.reset==io.github.adkiller.core.GkdTiming.Reset.ACTIVITY?activitySince:foregroundSince' in engine
 assert '!activity.equals(currentActivity)' in engine
-for call in ('eligibleAt', 'observed', 'now'):
+assert 'timingEligible(rule,eligibleAt)' in engine
+for call in ('observed', 'now'):
     assert 'timingElapsed(rule.gkd.timing,'+call+')' in engine
+sharing = (base / 'core/GkdSharing.java').read_text()
+assert '"gkd-reference-v5".equals(engine)' in spec
+assert 'new io.github.adkiller.core.GkdSharing.Runtime(config.rules)' in engine
+assert 'if(rule.gkd.timing!=null && timing==null)continue' in engine
+assert 'sharedTiming.missing()' in engine and 'sharedTiming=null' in engine
+assert 'found.equals(first.members.keySet())' in sharing
+assert 'for(GkdTiming.Count count:counts.values())count.clear()' in sharing
+assert 'for(GkdTiming.Cooldown cd:cooldowns.values())cd.clear()' in sharing
+assert 'IdentityHashMap' in sharing and 'rule.packageName+":"+rule.gkd.sharing.scope' in sharing
+for source in (sharing, timing):
+    for forbidden in ('HttpURLConnection', 'Socket(', 'FileOutputStream', 'dispatchGesture', 'takeScreenshot', 'Class.forName', 'ScriptEngine'):
+        assert forbidden not in source, forbidden
 print('PASS: typed immutable bounded reference matching, complete sensitive-free trees and pre-action revalidation (source checks only)')

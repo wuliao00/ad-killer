@@ -176,6 +176,26 @@ final class CascadeProbe {
                 assertClicks(automation,"app".equals(resetMode)?1:0);
                 check(stats.json().getInt("samples")==("app".equals(resetMode)?1:3),"Reset changed the bounded pass count for "+resetMode+": "+stats.json()+"; "+fixtureState(automation));
             }
+            // v5 resolves shared defaults in the real runtime, not only in an import report.
+            int sharedWindow=launchFixture(test,automation,ACTIVITY);
+            java.util.List<Rule> zeroShared=sharedRules(false);
+            on(handler,()->{config.rules.clear();config.rules.addAll(zeroShared);config.localRevision++;
+                engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,sharedWindow,0);});
+            SystemClock.sleep(2400);on(handler,()->{});
+            check(attempts.get()==6 && stats.json().getInt("samples")==3,"Shared maximum zero was ignored: "+stats.json());assertClicks(automation,0);
+            java.util.List<Rule> ownShared=sharedRules(true);
+            on(handler,()->{config.rules.clear();config.rules.add(ownShared.get(1));config.localRevision++;
+                engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,sharedWindow,0);});
+            SystemClock.sleep(2400);on(handler,()->{});
+            check(attempts.get()==6 && stats.json().getInt("samples")==3,"Incomplete shared graph executed");assertClicks(automation,0);
+            on(handler,()->{config.rules.clear();config.rules.addAll(ownShared);config.localRevision++;
+                engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,sharedWindow,0);});
+            SystemClock.sleep(2400);on(handler,()->{});
+            check(attempts.get()==7,"Own explicit maximum did not override shared default: "+stats.json());assertClicks(automation,1);
+            int sharedPasses=stats.json().getInt("samples");
+            on(handler,()->{for(int i=0;i<100;i++)engine.event(WindowGate.STATE,PKG,ACTIVITY,sharedWindow,0);});
+            SystemClock.sleep(700);on(handler,()->{});
+            check(attempts.get()==7 && stats.json().getInt("samples")==sharedPasses,"Sharing rearmed the once-per-session gate");assertClicks(automation,1);
             // A full input-bearing tree must not become a pruned tree that satisfies a negative rule.
             test.getTargetContext().startActivity(new Intent(test.getTargetContext(),io.github.adkiller.ui.MainActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));waitWindow(automation,test.getTargetContext().getPackageName());
@@ -186,7 +206,7 @@ final class CascadeProbe {
             on(handler,()->{config.rules.clear();config.rules.add(inputRule);config.localRevision++;
                 engine.reset();engine.event(WindowGate.STATE,PKG,ACTIVITY,inputWindow,0);});
             SystemClock.sleep(2400);on(handler,()->{});
-            check(attempts.get()==6,"Input-bearing reference tree was accepted");assertClicks(automation,0);
+            check(attempts.get()==7,"Input-bearing reference tree was accepted");assertClicks(automation,0);
         }finally{
             on(handler,engine::reset);thread.quitSafely();thread.join(3000);
         }
@@ -203,6 +223,19 @@ final class CascadeProbe {
         check(report.rules.size()==1,"Reference import rejected fixture relation: "+report.summary());
         Rule r=report.rules.get(0);check(r.gkd.reference,"Fixture relation silently downgraded");
         return new Rule(r.id,r.packageName,r.label,r.viewId,true,r.textOnly,r.gkd);
+    }
+    private static java.util.List<Rule> sharedRules(boolean ownMaximum)throws Exception{
+        org.json.JSONObject donor=new org.json.JSONObject().put("key",0).put("matches","[text='never-present']").put("actionMaximum",0).put("actionCd",5000);
+        org.json.JSONObject borrower=new org.json.JSONObject().put("key",1).put("matches","[text='跳过广告']").put("actionMaximumKey",0).put("actionCdKey",0);
+        if(ownMaximum)borrower.put("actionMaximum",1).put("actionCd",0);
+        String source=new org.json.JSONObject().put("apps",new org.json.JSONArray().put(new org.json.JSONObject().put("id",PKG)
+                .put("groups",new org.json.JSONArray().put(new org.json.JSONObject().put("key",1)
+                    .put("rules",new org.json.JSONArray().put(donor).put(borrower)))))).toString();
+        RuleImport.Report report=RuleImport.parseForApps(source,java.util.Collections.emptyList(),null,io.github.adkiller.selector.SnapshotSelectors::validate);
+        check(report.rules.size()==2,"Shared fixture rejected: "+report.summary());java.util.List<Rule> enabled=new java.util.ArrayList<>();
+        for(Rule r:report.rules){check(r.gkd.sharing!=null && !r.enabled,"Shared import lost graph or enabled itself");
+            enabled.add(new Rule(r.id,r.packageName,r.label,r.viewId,true,r.textOnly,r.gkd));}
+        return enabled;
     }
     private static int launchFixture(Instrumentation test,UiAutomation automation,String activity)throws Exception{
         // These cases isolate Activity clocks, not cold transition visibility. On API26 package/window

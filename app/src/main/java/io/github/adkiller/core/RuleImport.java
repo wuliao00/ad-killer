@@ -62,7 +62,7 @@ public final class RuleImport {
     private static boolean layerKeys(JSONObject o, boolean app,boolean extended) {
         Iterator<String> it=o.keys();
         Set<String> names=new HashSet<>(Arrays.asList("key","name","desc","enable","fastQuery","quickFind","snapshotUrls","exampleUrls","activityIds","excludeActivityIds","versionCodes","excludeVersionCodes","matchTime","actionMaximum","actionCd","resetMatch","forcedTime","priorityTime","order"));
-        if(extended)Collections.addAll(names,"matchDelay","actionDelay");
+        if(extended){Collections.addAll(names,"matchDelay","actionDelay");if(!app)Collections.addAll(names,"actionCdKey","actionMaximumKey");}
         names.add(app?"groups":"rules");if(app)names.add("id");
         while(it.hasNext())if(!names.contains(it.next()))return false;return true;
     }
@@ -128,7 +128,7 @@ public final class RuleImport {
     }
     private static boolean ruleKeys(JSONObject rule,boolean extended){
         Set<String> allowed=new HashSet<>(Arrays.asList("key","name","desc","enable","matches","action","activityIds","excludeActivityIds","versionCodes","excludeVersionCodes","matchTime","actionMaximum","actionCd","resetMatch","forcedTime","priorityTime","order","fastQuery","quickFind","snapshotUrls","exampleUrls"));
-        if(extended)Collections.addAll(allowed,"anyMatches","excludeMatches","excludeAllMatches","matchDelay","actionDelay");
+        if(extended)Collections.addAll(allowed,"anyMatches","excludeMatches","excludeAllMatches","matchDelay","actionDelay","actionCdKey","actionMaximumKey");
         Iterator<String> names=rule.keys();while(names.hasNext())if(!allowed.contains(names.next()))return false;return true;
     }
     private static void gkd(JSONObject object,Report r,Set<String> packageFilter,java.util.function.Consumer<String> referenceValidator)throws JSONException {
@@ -150,6 +150,9 @@ public final class RuleImport {
             }
             for(int j=0;j<groups.length();j++){
                 JSONObject group=groups.getJSONObject(j);JSONArray rules=array(group.opt("rules"));
+                if(referenceValidator!=null && hasSharing(group,rules)){
+                    sharedGroup(app,group,rules,pkg,r,referenceValidator);continue;
+                }
                 for(int k=0;k<rules.length();k++){
                     r.considered++;
                     Object raw=rules.get(k);JSONObject rule=raw instanceof JSONObject?(JSONObject)raw:new JSONObject().put("matches",raw);
@@ -173,6 +176,64 @@ public final class RuleImport {
                     }catch(IllegalArgumentException bad){r.skip("选择器或上下文超出已实现安全子集");}
                 }
             }
+        }
+    }
+    private static boolean hasSharing(JSONObject group,JSONArray rules){
+        if(group.has("actionCdKey") || group.has("actionMaximumKey"))return true;
+        for(int i=0;i<rules.length();i++){
+            JSONObject rule=rules.optJSONObject(i);
+            if(rule!=null && (rule.has("actionCdKey") || rule.has("actionMaximumKey")))return true;
+        }
+        return false;
+    }
+    private static JSONObject withoutLinks(JSONObject source)throws JSONException{
+        JSONObject copy=new JSONObject(source.toString());copy.remove("actionCdKey");copy.remove("actionMaximumKey");return copy;
+    }
+    private static JSONArray sharingTiming(JSONObject group,JSONObject rule)throws JSONException{
+        JSONArray result=new JSONArray().put(new JSONObject());
+        for(JSONObject layer:new JSONObject[]{group,rule}){
+            JSONObject values=new JSONObject();
+            for(String field:new String[]{"matchDelay","actionDelay","actionCd","actionMaximum","matchTime","resetMatch"})
+                if(layer.has(field))values.put(field,layer.get(field));
+            result.put(values);
+        }
+        return result;
+    }
+    private static void sharedGroup(JSONObject app,JSONObject group,JSONArray rules,String pkg,Report report,
+            java.util.function.Consumer<String> validator)throws JSONException{
+        report.considered+=rules.length();
+        try{
+            if(hasTiming(app) || !layerKeys(app,true,true) || !layerKeys(group,false,true)
+                    || rules.length()<1 || rules.length()>32 || report.rules.size()+rules.length()>500)
+                throw new IllegalArgumentException("共享组不在预算内");
+            JSONArray members=new JSONArray();List<JSONObject> definitions=new ArrayList<>();
+            for(int i=0;i<rules.length();i++){
+                JSONObject rule=rules.getJSONObject(i);definitions.add(rule);
+                if(!ruleKeys(rule,true) || !supportedScheduling(app,group,rule) || !"click".equals(rule.has("action")?rule.get("action"):"click"))
+                    throw new IllegalArgumentException("共享组含未实现条件");
+                JSONObject member=new JSONObject().put("key",GkdSharing.integer(rule,"key")).put("timing",sharingTiming(group,rule));
+                for(String field:new String[]{"actionCdKey","actionMaximumKey"}){
+                    // Validate shadowed group keys too. No coercion or silently dropped conditions.
+                    if(group.has(field))GkdSharing.integer(group,field);
+                    if(rule.has(field))GkdSharing.integer(rule,field);
+                    JSONObject owner=rule.has(field)?rule:group;
+                    if(owner.has(field))member.put(field.equals("actionCdKey")?"cdKey":"countKey",owner.get(field));
+                }
+                members.put(member);
+            }
+            String scope=UUID.randomUUID().toString();List<Rule> converted=new ArrayList<>();
+            for(JSONObject rule:definitions){
+                JSONObject graph=new JSONObject().put("scope",scope).put("key",rule.get("key")).put("members",members);
+                GkdSharing sharing=new GkdSharing(graph); // Validate graph before compilation.
+                JSONObject spec=compound(withoutLinks(rule),validator,app,withoutLinks(group),withoutLinks(rule)).json();
+                spec.remove("timing");spec.put("engine","gkd-reference-v5").put("sharing",sharing.json());
+                converted.add(new Rule("import-"+(report.rules.size()+converted.size()),pkg,"GKD 条件","",false,true,new GkdSpec(spec)));
+            }
+            report.rules.addAll(converted);
+            report.packageRules.put(pkg,report.packageRules.getOrDefault(pkg,0)+converted.size());
+        }catch(IllegalArgumentException|JSONException invalid){
+            // Dependencies are imported atomically: never leave a borrower with its target omitted.
+            for(int i=0;i<rules.length();i++)report.skip("共享组含悬空/重复/多跳/重置差异/未实现条件或超预算，整组跳过");
         }
     }
     private static boolean keys(JSONObject o, String... allowed) {

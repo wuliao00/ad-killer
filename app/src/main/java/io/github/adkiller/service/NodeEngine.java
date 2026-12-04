@@ -54,6 +54,7 @@ public final class NodeEngine {
     private long indexedRevision;
     private final Map<Rule,io.github.adkiller.core.GkdTiming.State> timingStates=new IdentityHashMap<>();
     private long timingRevision=Long.MIN_VALUE;
+    private io.github.adkiller.core.GkdSharing.Runtime sharedTiming;
     private RuleMemo verifyingMemo;
     private final io.github.adkiller.core.RuleMemoCache memos=new io.github.adkiller.core.RuleMemoCache();
     private final Runnable scanTask = this::runPass;
@@ -79,7 +80,7 @@ public final class NodeEngine {
         pauseGate.leave(); videoGate.leave();
         gate.reset();
         budget.reset();
-        windowGate.reset();activeWindow=-1;index=null;memos.clear();timingStates.clear();timingRevision=Long.MIN_VALUE;
+        windowGate.reset();activeWindow=-1;index=null;memos.clear();timingStates.clear();timingRevision=Long.MIN_VALUE;sharedTiming=null;
         environment.windowEvents();
     }
 
@@ -141,7 +142,7 @@ public final class NodeEngine {
             finally{active.recycle();}
             now=SystemClock.elapsedRealtime(); // The active-window Binder read may have blocked.
             cancelVerification();handler.removeCallbacks(scanTask);handler.removeCallbacks(expireTask);
-            foreground=pkg;currentActivity=null;activitySince=-1;startupOpen=allowed;foregroundSince=now;timingStates.clear();
+            foreground=pkg;currentActivity=null;activitySince=-1;startupOpen=allowed;foregroundSince=now;timingStates.clear();sharedTiming=null;timingRevision=Long.MIN_VALUE;
             appVersion=-1;
             gate.foreground(pkg,now);budget.reset();pauseGate.leave();videoGate.leave();
             if(allowed)handler.postDelayed(expireTask,SessionGate.WINDOW_MS);
@@ -241,19 +242,29 @@ public final class NodeEngine {
         long origin=timing.inherited && timing.reset==io.github.adkiller.core.GkdTiming.Reset.ACTIVITY?activitySince:foregroundSince;
         return origin<0 || now<origin?-1:now-origin;
     }
+    private io.github.adkiller.core.GkdTiming.State timingState(Rule rule,long now){
+        if(rule.gkd.timing==null)return null;
+        if(rule.gkd.sharing!=null)return sharedTiming==null?null:sharedTiming.state(rule,timingElapsed(rule.gkd.timing,now),now);
+        return timingStates.computeIfAbsent(rule,ignored->new io.github.adkiller.core.GkdTiming.State());
+    }
+    private boolean timingEligible(Rule rule,long now){
+        if(rule.gkd.timing==null)return true;
+        io.github.adkiller.core.GkdTiming.State state=timingState(rule,now);
+        return state!=null && state.eligible(rule.gkd.timing,timingElapsed(rule.gkd.timing,now),now);
+    }
     private void clearPendingTiming(){
+        if(sharedTiming!=null)sharedTiming.missing();
         for(io.github.adkiller.core.GkdTiming.State state:timingStates.values())state.missing();
     }
     private boolean tryReferences(String pkg,Config config){
         List<Rule> references=new ArrayList<>();
         for(Rule rule:index(config,pkg).subscriptionRules)if(rule.gkd.reference)references.add(rule);
         if(references.isEmpty())return false;
-        if(timingRevision!=config.localRevision){timingStates.clear();timingRevision=config.localRevision;}
+        if(timingRevision!=config.localRevision){timingStates.clear();sharedTiming=new io.github.adkiller.core.GkdSharing.Runtime(config.rules);timingRevision=config.localRevision;}
         // Do not pay for an additional complete Binder snapshot when every timed rule is waiting/expired.
         long eligibleAt=SystemClock.elapsedRealtime();
         references.removeIf(rule->!rule.gkd.contextMatches(pkg,currentActivity,appVersion,eligibleAt-foregroundSince)
-                || rule.gkd.timing!=null && !timingStates.computeIfAbsent(rule,ignored->new io.github.adkiller.core.GkdTiming.State())
-                        .eligible(rule.gkd.timing,timingElapsed(rule.gkd.timing,eligibleAt),eligibleAt));
+                || !timingEligible(rule,eligibleAt));
         if(references.isEmpty())return false;
         long started=SystemClock.elapsedRealtime();int evaluated=0,candidates=0;
         AccessibilityNodeInfo root=environment.root();if(root==null){clearPendingTiming();return false;}
@@ -266,9 +277,9 @@ public final class NodeEngine {
                 for(Rule rule:references){
                     if(++evaluated>32 || SystemClock.elapsedRealtime()-started>250)return false;
                     if(!rule.gkd.contextMatches(pkg,currentActivity,appVersion,SystemClock.elapsedRealtime()-foregroundSince))continue;
-                    io.github.adkiller.core.GkdTiming.State timing=rule.gkd.timing==null?null:
-                            timingStates.computeIfAbsent(rule,ignored->new io.github.adkiller.core.GkdTiming.State());
                     long observed=SystemClock.elapsedRealtime();
+                    io.github.adkiller.core.GkdTiming.State timing=timingState(rule,observed);
+                    if(rule.gkd.timing!=null && timing==null)continue;
                     if(timing!=null && !timing.eligible(rule.gkd.timing,timingElapsed(rule.gkd.timing,observed),observed))continue;
                     int[] matches=referenceTargets(rule.gkd,snapshot);
                     if(timing!=null){
