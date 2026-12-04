@@ -26,7 +26,7 @@
     <string name="dns_error">成功を確認できません。未変更または一部のみ変更された可能性があり、復元記録は保持されます。再取得し、必要に応じてシステムのネットワーク設定で手動復元してください。</string>
     <string name="dns_need_read">操作の確認前に、システムの現在値を取得してください。</string>
     <string name="dns_bad_host">小文字の ASCII DNS-over-TLS ドメインを入力してください。IP、URL、ポート、パス、空白、末尾ドットは使用できません。</string>
-    <string name="dns_need_service">Shizuku を起動し、許可してください。無障碍サービス、インターネット、VPN の権限は要求しません。</string>
+    <string name="dns_need_service">Shizuku を起動し、許可してください。ユーザー補助サービス、インターネット、VPN の権限は要求しません。</string>
     <string name="dns_permission_ok">Shizuku が許可されました。システム設定を手動で取得してください。</string>
     <string name="dns_applied">再取得により設定値を確認しました。通信の可否はご自身で確認してください。DNS 解決や広告制限の効果は未測定です。</string>
     <string name="dns_unchanged">設定変更は不要です。復元記録を確認しました。</string>

@@ -67,6 +67,7 @@ public final class PrivateDnsActivity extends Activity {
         read=button(body,R.string.dns_read,()->run(()->{displayed=connection.read();return null;}));
         host=new EditText(this);host.setSingleLine(true);host.setTextColor(ink);host.setHintTextColor(dark?0xffa3b5ac:0xff52645d);
         host.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        host.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE|android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         host.setHint(R.string.dns_host_hint);host.setMinHeight(dp(56));host.setFilterTouchesWhenObscured(true);
         host.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         host.setSaveEnabled(false);body.addView(host,new LinearLayout.LayoutParams(-1,-2));

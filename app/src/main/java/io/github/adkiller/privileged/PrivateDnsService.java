@@ -15,6 +15,8 @@ public final class PrivateDnsService extends IPrivateDns.Stub {
     private void requireOwner(){
         if(Binder.getCallingUid()!=owner || owner/100000!=0 || (Process.myUid()!=0 && Process.myUid()!=2000) || Build.VERSION.SDK_INT<28)
             throw new SecurityException("Private DNS requires the owning primary-user app and shell/root on API28+");
+    }
+    private void requirePrimaryUser(){
         try{
             if(!Integer.valueOf(0).equals(android.app.ActivityManager.class.getMethod("getCurrentUser").invoke(null)))
                 throw new SecurityException("Primary Android user must be active");
@@ -22,16 +24,21 @@ public final class PrivateDnsService extends IPrivateDns.Stub {
     }
     @Override public synchronized String read(){
         requireOwner();long identity=Binder.clearCallingIdentity();
-        try{return store.read().json().toString();}catch(org.json.JSONException invalid){throw new IllegalStateException("Invalid DNS state");}
+        try{requirePrimaryUser();return store.read().json().toString();}catch(org.json.JSONException invalid){throw new IllegalStateException("Invalid DNS state");}
         finally{Binder.restoreCallingIdentity(identity);}
     }
     @Override public synchronized String change(String expected,String target){
         requireOwner();long identity=Binder.clearCallingIdentity();
         try{
+            requirePrimaryUser();
             PrivateDnsState from=PrivateDnsState.parse(expected),to=PrivateDnsState.parse(target);
             return PrivateDnsTransaction.change(store,from,to).encode();
         }catch(org.json.JSONException invalid){throw new IllegalArgumentException("Invalid DNS snapshot");}
         finally{Binder.restoreCallingIdentity(identity);}
     }
-    @Override public void destroy(){requireOwner();Process.killProcess(Process.myPid());}
+    @Override public void destroy(){
+        int caller=Binder.getCallingUid();
+        if(caller!=owner && caller!=0 && caller!=2000)throw new SecurityException("Not a DNS service owner");
+        Process.killProcess(Process.myPid());
+    }
 }

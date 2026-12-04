@@ -11,7 +11,12 @@ public final class AndroidPrivateDnsStore implements PrivateDnsTransaction.Backe
     private static final String MODE="private_dns_mode",HOST="private_dns_specifier";
     private final ContentResolver resolver;
     public AndroidPrivateDnsStore(ContentResolver resolver){this.resolver=resolver;}
-    @Override public PrivateDnsState read(){return new PrivateDnsState(Settings.Global.getString(resolver,MODE),Settings.Global.getString(resolver,HOST));}
+    @Override public PrivateDnsState read(){
+        PrivateDnsState first=pair(),second=pair();
+        if(!first.equals(second))throw new IllegalStateException("DNS settings changed while reading");
+        return second;
+    }
+    private PrivateDnsState pair(){return new PrivateDnsState(Settings.Global.getString(resolver,MODE),Settings.Global.getString(resolver,HOST));}
     @Override public void host(String value){if(!Settings.Global.putString(resolver,HOST,value))throw new IllegalStateException("DNS provider refused hostname write");}
     @Override public void mode(String value){if(!Settings.Global.putString(resolver,MODE,value))throw new IllegalStateException("DNS provider refused mode write");}
 }

@@ -137,5 +137,9 @@ python3 scripts/check_manifest.py app/build/intermediates/merged_manifests/debug
 - [ ] 添加“净启”快捷设置磁贴后点按只能暂停，不能自动开启权限或总开关。
 - [ ] 未安装/未运行/版本过旧的 Shizuku 不导致崩溃，不阻碍基础跳过。
 - [ ] 主动申请 Shizuku 授权后，拒绝/允许/撤回/服务死亡均能更新状态。
-- [ ] Shizuku 授权后由特权进程执行 UI Automation 控件操作，不执行 shell、不修改系统、不强停应用；撤回时暂停，普通路径可手动选择。
+- [ ] Shizuku 授权后由特权进程执行 UI Automation 控件操作，不执行 shell、不强停应用；自动点击不修改系统设置，另行确认的 DNS 工具见 PRIVATE_DNS.md；撤回时暂停，普通路径可手动选择。
 - [ ] “停用并重置”清除配置、历史与同意状态，并明确提示系统无障碍/Shizuku 授权仍需手动撤销。
+
+## 可选 Private DNS 回归
+
+详见 [DNS 事务、持久化、模拟器与待实机验证边界](PRIVATE_DNS.md)。自动化新增 `private-dns` 场景，只允许模拟器临时 shell 身份写 provider，必须 finally 恢复精确原值；与真实 Shizuku daemon 验收区分。该场景不输出图片，现有 UI 七配置截图数量不变。
