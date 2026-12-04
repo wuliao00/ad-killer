@@ -59,17 +59,35 @@ public final class LearningCapture implements LearningController {
         if((armed || LearningBuffer.available()) && store.load().localRevision!=revision)cancel("配置已变化，截图学习已清除");
     }
     public void onWindowEvent(int type,String pkg) {
-        if(type!=AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || !armed)return;
+        if((type!=AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && type!=AccessibilityEvent.TYPE_WINDOWS_CHANGED) || !armed)return;
         main.post(()->{
             Config c=store.load();
-            if(!listening() || busy || !valid(c,pkg))return;
+            if(!listening() || busy)return;
+            // WINDOWS_CHANGED can carry no package (or a system package); its payload never grants access.
+            if(type==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && !valid(c,pkg))return;
             busy=true;
             long token=generation;
             // One scheduled attempt, not polling; lets the foreground window settle briefly.
             main.postDelayed(()->{
-                if(token==generation && !worker.post(()->begin(pkg,token)))fail(token,"采集线程已停止，未采集");
+                if(token==generation && !worker.post(()->observeForeground(token)))fail(token,"采集线程已停止，未采集");
             },500);
         });
+    }
+    @android.annotation.TargetApi(34)
+    private void observeForeground(long token) {
+        if(token!=generation || !listening())return;
+        // Event-driven metadata read only. Do not trust the event package or capture an unselected window.
+        String activePackage=null;
+        try{
+            service.clearCache();
+            AccessibilityNodeInfo root=service.getRootInActiveWindow();
+            if(root!=null)try{if(root.getPackageName()!=null)activePackage=root.getPackageName().toString();}
+            finally{root.recycle();}
+        }catch(RuntimeException unavailable){fail(token,"窗口不可读取，未采集");return;}
+        if(!valid(store.load(),activePackage)){
+            main.post(()->{if(token==generation)busy=false;});return;
+        }
+        begin(activePackage,token);
     }
     public synchronized void cancel(String reason) {
         generation++;armed=false;busy=false;main.removeCallbacks(timeout);

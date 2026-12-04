@@ -86,13 +86,20 @@ public class LearningCaptureInstrumentation extends Instrumentation {
             android.view.accessibility.AccessibilityManager manager=getTargetContext().getSystemService(android.view.accessibility.AccessibilityManager.class);
             for(android.accessibilityservice.AccessibilityServiceInfo info:manager.getEnabledAccessibilityServiceList(android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK)){
                 if(info.getResolveInfo()!=null && getTargetContext().getPackageName().equals(info.getResolveInfo().serviceInfo.packageName)
-                        && (info.eventTypes & android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)!=0)return true;
+                        && (info.eventTypes & (android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                        |android.view.accessibility.AccessibilityEvent.TYPE_WINDOWS_CHANGED))==(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                        |android.view.accessibility.AccessibilityEvent.TYPE_WINDOWS_CHANGED))return true;
             }
             return false;
         },5000,"Learning window-event subscription did not become ready");
         // Bring back the existing, already laid-out fixture task; do not replace it after arming.
         getTargetContext().startActivity(new Intent().setComponent(new ComponentName("io.github.adkiller.fixture","io.github.adkiller.fixture.FixtureActivity"))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        waitUntil(()->{
+            android.view.accessibility.AccessibilityNodeInfo root=automation.getRootInActiveWindow();
+            try{return root!=null && "io.github.adkiller.fixture".contentEquals(root.getPackageName());}
+            finally{if(root!=null)root.recycle();}
+        },5000,"Prepared fixture task did not return to foreground after arming");
         waitUntil(()->LearningBuffer.available() || !AdAccessibilityService.learningStatus().contains("15 秒"),10000,"Screenshot callback timed out");
         check(LearningBuffer.available()==expectImage,"Unexpected capture result: "+AdAccessibilityService.learningStatus());
         if(expectImage){
