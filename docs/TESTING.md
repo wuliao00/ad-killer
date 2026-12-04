@@ -154,3 +154,13 @@ incomplete/conflicting graphs and paused backup round trips. `CascadeProbe` addi
 incomplete-graph refusal and explicit-value precedence through the production NodeEngine on a real test-only fixture tree.
 These tests retain the existing one-attempt foreground policy; they do not demonstrate multi-action/preKeys scheduling,
 real ad coverage, Shizuku daemon acceptance or physical battery use. CI results must refer to the actual tested SHA.
+
+### Recognition-only ROI kernel and private preview
+
+`RoiTemplateTest` checks independent-frame identity, scale/aspect, changed content/brightness, low-detail refusal,
+ambiguous multiple results, immutable descriptors, invalid/transparent/unreadable ROIs, discarded partial hits,
+operation/timeout/rollback/interrupt limits and bounded dimensions. Semantic tests use an injected clock; the
+production clock's 1ns refusal path is also checked. `scripts/check_visual.py` adds source guardrails only.
+Real private-preview tests exercise the localized async control, stale selection cancellation, no configuration
+change and the unchanged disabled-draft save path; actual window capture tests analyze fixture pixels without
+another screenshot or source click. None of these tests prove automatic L3 integration or real ad accuracy.

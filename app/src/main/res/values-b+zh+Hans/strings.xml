@@ -418,4 +418,9 @@
   <string name="learn_saved">"已保存禁用草稿；请在规则页检查后手动启用"</string>
   <string name="learn_too_large">"超出配置容量，未保存"</string>
   <string name="learn_preview_description">"定格截图预览。可点选或拖动查看坐标，也可使用下个候选按钮；不会点击原应用。"</string>
+  <string name="learn_visual_analyze">"校验候选图像 · 不执行动作"</string>
+  <string name="learn_visual_idle">"仅比较当前定格中已有候选的 ROI、63 位 pHash、灰度和边缘。不是广告语义识别，也不是安全或点击授权；不会新增截图或保存图像特征。"</string>
+  <string name="learn_visual_running">"正在工作线程校验；切换候选、离开或超时会取消。"</string>
+  <string name="learn_visual_incomplete">"校验未完成：已取消、超预算、读取失败、候选超过 32 个或工作线程忙。不把它当作“没有相似项”。"</string>
+  <string name="learn_visual_report">"已比较 %1$d 个候选区域；相似 %2$d 个（包含参考区域，低细节区域不计入）。图像相似不代表可安全点击；没有执行或保存任何动作。"</string>
 </resources>

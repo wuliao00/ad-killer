@@ -1,0 +1,7 @@
+<resources>
+    <string name="learn_visual_analyze">"候補画像を確認 · 操作なし"</string>
+    <string name="learn_visual_idle">"この静止画の既存候補 ROI のみを63ビット pHash・輝度・エッジで比較します。広告の意味やタップの安全性を判断するものではありません。新たな撮影や画像特徴の保存は行いません。"</string>
+    <string name="learn_visual_running">"ワーカースレッドで確認中です。候補の変更・画面を離れる・期限切れで中止します。"</string>
+    <string name="learn_visual_incomplete">"確認未完了：中止、予算超過、読取失敗、候補が32件超、または処理中です。「類似なし」とは判断しません。"</string>
+    <string name="learn_visual_report">"候補領域 %1$d 件を比較し、類似 %2$d 件（参照領域を含み、特徴の乏しい領域は除外）。類似性は安全なタップを意味しません。操作の実行・保存はしていません。"</string>
+</resources>

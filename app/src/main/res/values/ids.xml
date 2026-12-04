@@ -4,6 +4,8 @@
     <item name="master_toggle" type="id" />
     <item name="learning_next" type="id" />
     <item name="learning_save" type="id" />
+    <item name="learning_visual" type="id" />
+    <item name="learning_visual_status" type="id" />
     <item name="rule_package" type="id" />
     <item name="rule_text" type="id" />
     <item name="rule_view_id" type="id" />

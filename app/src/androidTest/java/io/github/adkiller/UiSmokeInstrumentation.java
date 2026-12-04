@@ -172,6 +172,9 @@ public final class UiSmokeInstrumentation extends LearningCaptureInstrumentation
                 revision,java.util.Collections.singletonList(target));
         runOnMainSync(()->{
             Bitmap image=Bitmap.createBitmap(1000,2000,Bitmap.Config.ARGB_8888);image.eraseColor(0xFFE5EAE7);
+            for(int y=100;y<160;y++)for(int x=800;x<950;x++){
+                int value=(x*47+y*89+x*y*13)&255;image.setPixel(x,y,0xff000000|value*0x010101);
+            }
             io.github.adkiller.learning.LearningBuffer.publish(image,frame);
             check(io.github.adkiller.learning.LearningBuffer.available(),"Memory-only learning frame not published");
         });
@@ -185,6 +188,9 @@ public final class UiSmokeInstrumentation extends LearningCaptureInstrumentation
                 android.widget.Button save=learning.findViewById(R.id.learning_save);
                 check(next!=null && save!=null,"Learning controls missing");
                 check(!save.isEnabled(),"Draft saving enabled without a selected target");
+                android.widget.Button visual=learning.findViewById(R.id.learning_visual);
+                check(visual!=null && !visual.isEnabled(),"Visual analysis enabled without a selected ROI");
+                check(visual.getText().equals(learning.getString(R.string.learn_visual_analyze)),"Visual control not localized");
                 io.github.adkiller.ui.LearningPreviewView image=findLearningImage(learning.getWindow().getDecorView());
                 check(image!=null && image.getWidth()>0 && image.getHeight()>0,"Learning image did not lay out");
                 float scale=Math.min(image.getWidth()/1000f,image.getHeight()/2000f);
@@ -198,7 +204,28 @@ public final class UiSmokeInstrumentation extends LearningCaptureInstrumentation
                 image.dispatchTouchEvent(touch);touch.recycle();
                 check(!save.isEnabled(),"Canceled preview touch left a stale draft target");
                 next.performClick();check(save.isEnabled(),"Safe candidate did not enable disabled-draft creation");
-                save.performClick();
+                check(visual.isEnabled(),"Selected candidate did not enable image check");visual.performClick();
+                check(!visual.isEnabled(),"Image check queued duplicate work");
+            });
+            long visualDeadline=android.os.SystemClock.elapsedRealtime()+5000;boolean[] visualReady={false};
+            while(!visualReady[0] && android.os.SystemClock.elapsedRealtime()<visualDeadline){
+                runOnMainSync(()->visualReady[0]=((android.widget.TextView)learning.findViewById(R.id.learning_visual_status)).getText()
+                        .equals(learning.getString(R.string.learn_visual_report,1,1)));
+                if(!visualReady[0])android.os.SystemClock.sleep(50);
+            }
+            runOnMainSync(()->{
+                android.widget.TextView visualResult=learning.findViewById(R.id.learning_visual_status);
+                check(visualReady[0],"Visual ROI check failed: "+visualResult.getText());
+                check(store.load().rules.isEmpty() && !store.load().master,"Recognition saved/enabled automation");
+                android.widget.Button visual=learning.findViewById(R.id.learning_visual);visual.performClick();
+                ((android.widget.Button)learning.findViewById(R.id.learning_next)).performClick();
+                check(visualResult.getText().equals(learning.getString(R.string.learn_visual_idle)),"Changed candidate retained stale analysis");
+            });
+            android.os.SystemClock.sleep(200);
+            runOnMainSync(()->{
+                check(((android.widget.TextView)learning.findViewById(R.id.learning_visual_status)).getText()
+                        .equals(learning.getString(R.string.learn_visual_idle)),"Canceled visual result overwrote current selection");
+                ((android.widget.Button)learning.findViewById(R.id.learning_save)).performClick();
             });
             waitForIdleSync();
             io.github.adkiller.data.Config saved=store.load();

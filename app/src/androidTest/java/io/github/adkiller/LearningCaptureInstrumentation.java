@@ -107,6 +107,19 @@ public class LearningCaptureInstrumentation extends Instrumentation {
             check(captured[0]!=null && captured[0].frame.packageName.equals("io.github.adkiller.fixture") && captured[0].frame.targets.size()==1,
                     "Window screenshot did not preserve the exact safe skip target");
             check(captured[0].bitmap.getWidth()==captured[0].frame.width && captured[0].bitmap.getHeight()==captured[0].frame.height,"Image/node coordinate mismatch");
+            java.util.concurrent.CountDownLatch visualDone=new java.util.concurrent.CountDownLatch(1);
+            final io.github.adkiller.core.RoiTemplate.Result[] visual={null};
+            java.util.concurrent.Future<?> visualTask=io.github.adkiller.learning.LearningVisual.analyze(captured[0].bitmap,captured[0].frame,
+                    captured[0].frame.targets.get(0),()->true,report->{visual[0]=report;visualDone.countDown();});
+            check(visualTask!=null && visualDone.await(5,java.util.concurrent.TimeUnit.SECONDS),"Actual captured ROI analysis did not finish");
+            check(visual[0]!=null && visual[0].status==io.github.adkiller.core.RoiTemplate.Status.COMPLETE && visual[0].scores.size()==1,
+                    "Actual captured image failed bounded ROI processing");
+            // No late completion is allowed to consume a revoked/expired private frame.
+            java.util.concurrent.atomic.AtomicInteger stale=new java.util.concurrent.atomic.AtomicInteger();
+            java.util.concurrent.Future<?> canceled=io.github.adkiller.learning.LearningVisual.analyze(captured[0].bitmap,captured[0].frame,
+                    captured[0].frame.targets.get(0),()->false,report->stale.incrementAndGet());
+            check(canceled!=null,"Canceled analysis was unexpectedly queued");canceled.get(5,java.util.concurrent.TimeUnit.SECONDS);
+            check(stale.get()==0,"Revoked visual request published a result");
             captured[0].bitmap.recycle();captured[0]=null;
             android.view.accessibility.AccessibilityNodeInfo root=automation.getRootInActiveWindow();
             check(root!=null,"Fixture window disappeared before click-counter assertion");

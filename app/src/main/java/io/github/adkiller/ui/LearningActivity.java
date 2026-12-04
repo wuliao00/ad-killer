@@ -31,7 +31,10 @@ public final class LearningActivity extends LocalizedActivity {
     private LearningPreviewView preview;
     private LearningFrame.Target selected;
     private TextView details;
-    private Button save;
+    private Button save,analyze;
+    private TextView visualStatus;
+    private volatile long visualGeneration;
+    private java.util.concurrent.Future<?> visualTask;
     private int candidate=-1;
     private boolean hadFocus, observing;
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener configurationChanged=(prefs,key)->{
@@ -58,7 +61,8 @@ public final class LearningActivity extends LocalizedActivity {
         TextView title=new TextView(this);title.setText(getString(R.string.learn_title));title.setTextSize(22);title.setTextColor(ink);body.addView(title);
         TextView hint=new TextView(this);hint.setText(getString(R.string.learn_hint));hint.setTextSize(13);hint.setTextColor(ink);
         preview=new LearningPreviewView(this,result.bitmap,result.frame,(point,target)->{
-            selected=target;save.setEnabled(target!=null);
+            cancelVisual();selected=target;save.setEnabled(target!=null);
+            if(analyze!=null)analyze.setEnabled(target!=null);
             String position=point==null?getString(R.string.learn_select):getString(R.string.learn_coordinates,
                     point.x,point.y,(double)(point.x-result.frame.left)/result.frame.width,(double)(point.y-result.frame.top)/result.frame.height);
             details.setText(position+"\n"+(target==null?getString(R.string.learn_no_target):target.label+" · "+(target.viewId.isEmpty()?getString(R.string.learn_no_id):target.viewId)));
@@ -73,6 +77,12 @@ public final class LearningActivity extends LocalizedActivity {
         save=new Button(this);save.setId(R.id.learning_save);save.setText(getString(R.string.learn_save));save.setAllCaps(false);save.setMinHeight(dp(48));save.setEnabled(false);save.setFilterTouchesWhenObscured(true);
         save.setOnTouchListener((v,event)->(event.getFlags()&(MotionEvent.FLAG_WINDOW_IS_OBSCURED|MotionEvent.FLAG_WINDOW_IS_PARTIALLY_OBSCURED))!=0);
         save.setOnClickListener(v->saveDraft());controls.addView(save);
+        analyze=new Button(this);analyze.setId(R.id.learning_visual);analyze.setText(getString(R.string.learn_visual_analyze));
+        analyze.setAllCaps(false);analyze.setMinHeight(dp(48));analyze.setEnabled(false);analyze.setFilterTouchesWhenObscured(true);
+        analyze.setOnTouchListener((v,event)->(event.getFlags()&(MotionEvent.FLAG_WINDOW_IS_OBSCURED|MotionEvent.FLAG_WINDOW_IS_PARTIALLY_OBSCURED))!=0);
+        analyze.setOnClickListener(v->analyzeVisual());controls.addView(analyze);
+        visualStatus=new TextView(this);visualStatus.setId(R.id.learning_visual_status);visualStatus.setTextSize(13);visualStatus.setTextColor(ink);
+        visualStatus.setText(getString(R.string.learn_visual_idle));controls.addView(visualStatus);
         Button close=new Button(this);close.setText(getString(R.string.learn_close));close.setAllCaps(false);close.setMinHeight(dp(48));close.setOnClickListener(v->{discard();finish();});controls.addView(close);
         scroller.addView(controls);body.addView(scroller,new LinearLayout.LayoutParams(-1,Math.min(dp(230),getResources().getDisplayMetrics().heightPixels/2)));
         getSharedPreferences("local",MODE_PRIVATE).registerOnSharedPreferenceChangeListener(configurationChanged);observing=true;
@@ -99,8 +109,31 @@ public final class LearningActivity extends LocalizedActivity {
         try{store.save(c);Toast.makeText(this,getString(R.string.learn_saved),Toast.LENGTH_LONG).show();discard();finish();}
         catch(IllegalArgumentException tooLarge){Toast.makeText(this,getString(R.string.learn_too_large),Toast.LENGTH_SHORT).show();}
     }
+    private void analyzeVisual(){
+        if(!valid() || selected==null){discard();finish();return;}
+        cancelVisual();final long token=visualGeneration;
+        final LearningBuffer.Result frozen=result;
+        final LearningFrame.Target reference=selected;
+        analyze.setEnabled(false);visualStatus.setText(getString(R.string.learn_visual_running));
+        visualTask=io.github.adkiller.learning.LearningVisual.analyze(frozen.bitmap,frozen.frame,reference,
+                ()->token==visualGeneration && LearningFrame.fresh(SystemClock.elapsedRealtime(),frozen.capturedAt),
+                report->main.post(()->{
+                    if(token!=visualGeneration || !valid())return;
+                    visualTask=null;analyze.setEnabled(selected!=null);
+                    visualStatus.setText(report!=null && report.status==io.github.adkiller.core.RoiTemplate.Status.COMPLETE
+                            ?getString(R.string.learn_visual_report,report.scores.size(),report.similarCount)
+                            :getString(R.string.learn_visual_incomplete));
+                }));
+        if(visualTask==null){analyze.setEnabled(true);visualStatus.setText(getString(R.string.learn_visual_incomplete));}
+    }
+    private void cancelVisual(){
+        visualGeneration++;
+        if(visualTask!=null){visualTask.cancel(true);visualTask=null;}
+        if(visualStatus!=null)visualStatus.setText(getString(R.string.learn_visual_idle));
+    }
     private void discard() {
-        main.removeCallbacksAndMessages(null);selected=null;
+        cancelVisual();main.removeCallbacksAndMessages(null);selected=null;
+        if(analyze!=null)analyze.setEnabled(false);
         if(observing){getSharedPreferences("local",MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(configurationChanged);observing=false;}
         if(preview!=null)preview.clear();
         // Do not recycle a bitmap potentially referenced by RenderThread. Drop all app-owned references.
