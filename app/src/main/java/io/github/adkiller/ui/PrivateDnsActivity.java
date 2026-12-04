@@ -26,7 +26,7 @@ public final class PrivateDnsActivity extends Activity {
     private PrivateDnsJournal journal;
     private TextView status,recovery;
     private EditText host;
-    private Button apply,restore,read,authorize;
+    private Button apply,restore,forget,read,authorize;
     private volatile boolean foreground;
     private boolean busy,permissionListener;
     private PrivateDnsState displayed;
@@ -73,6 +73,7 @@ public final class PrivateDnsActivity extends Activity {
         host.setSaveEnabled(false);body.addView(host,new LinearLayout.LayoutParams(-1,-2));
         apply=button(body,R.string.dns_apply,this::confirmApply);
         restore=button(body,R.string.dns_restore,this::confirmRestore);
+        forget=button(body,R.string.dns_forget,this::confirmForget);
         Button system=button(body,R.string.dns_system,()->{});
         system.setOnClickListener(v->{try{startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS));}catch(RuntimeException unavailable){status.setText(R.string.dns_error);}});
         button(body,R.string.dns_done,()->{}).setOnClickListener(v->finish());
@@ -108,7 +109,7 @@ public final class PrivateDnsActivity extends Activity {
         busy=value;boolean supported=Build.VERSION.SDK_INT>=28 && android.os.Process.myUid()/100000==0;
         read.setEnabled(!value && supported);authorize.setEnabled(!value && supported);
         apply.setEnabled(!value && supported && !journal.exists());restore.setEnabled(!value && supported && journal.exists());
-        host.setEnabled(!value && supported && !journal.exists());
+        host.setEnabled(!value && supported && !journal.exists());forget.setEnabled(!value && supported && journal.exists());
     }
     private void confirmApply(){
         if(displayed==null){status.setText(R.string.dns_need_read);return;}
@@ -127,6 +128,15 @@ public final class PrivateDnsActivity extends Activity {
                 return PrivateDnsRecovery.restore(journal,connection,expected);
             }));
         }catch(Exception invalid){status.setText(R.string.dns_corrupt);}
+    }
+    private void confirmForget(){
+        if(displayed==null){status.setText(R.string.dns_need_read);return;}
+        PrivateDnsState expected=displayed;String record=displayedRecord;
+        confirm(R.string.dns_forget,getString(R.string.dns_forget_notice,describe(expected)),()->run(()->{
+            if(!PrivateDnsRecovery.forget(journal,connection,record,expected))
+                return new PrivateDnsTransaction.Result(PrivateDnsTransaction.Status.CONFLICT,null);
+            return new PrivateDnsTransaction.Result(PrivateDnsTransaction.Status.UNCHANGED,expected);
+        }));
     }
     private void confirm(int title,String message,Runnable action){
         confirmation=new AlertDialog.Builder(this).setTitle(title).setMessage(message).setNegativeButton(R.string.dns_cancel,null)

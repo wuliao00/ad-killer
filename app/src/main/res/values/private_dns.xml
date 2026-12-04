@@ -34,4 +34,6 @@
     <string name="dns_rolled_back">写入未成功，已读回确认回滚至写入前原值。</string>
     <string name="dns_unsupported">需要 Android 9+ 主用户；不支持工作资料或其他用户。本设备不会执行 DNS 修改。</string>
     <string name="dns_read_complete">已读取系统当前设置；尚未执行新的写入。</string>
+    <string name="dns_forget">保留当前 DNS，放弃恢复记录</string>
+    <string name="dns_forget_notice">仅删除本地恢复记录，不恢复或关闭系统 DNS。原值备份会永久丢失，之后本应用不能自动帮你恢复。只在已手动处理冲突且决定保留当前设置时使用。\n\n当前设置：\n%1$s</string>
 </resources>

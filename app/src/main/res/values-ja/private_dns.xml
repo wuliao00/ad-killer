@@ -34,4 +34,6 @@
     <string name="dns_rolled_back">書き込みは失敗しましたが、元の値への復元を再取得して確認しました。</string>
     <string name="dns_unsupported">Android 9 以降のメインユーザーのみ対応しています。仕事用プロファイルや他ユーザーでは DNS を変更しません。</string>
     <string name="dns_read_complete">現在のシステム設定を取得しました。新しい書き込みは行っていません。</string>
+    <string name="dns_forget">現在の DNS を維持し、復元記録を破棄</string>
+    <string name="dns_forget_notice">ローカルの復元記録のみを削除します。システム DNS は復元も無効化もしません。元の設定のバックアップは永久に失われます。競合を手動で処理し、現在の設定を維持すると決めた場合のみ使用してください。\n\n現在の設定：\n%1$s</string>
 </resources>

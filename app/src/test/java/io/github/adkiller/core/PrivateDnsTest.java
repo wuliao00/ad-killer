@@ -130,6 +130,14 @@ public final class PrivateDnsTest {
         try{PrivateDnsRecovery.restore(journal,backend,target);fail();}catch(IllegalArgumentException expected){}
         assertNotNull(journal.record);assertEquals(0,backend.writes);
     }
+    @Test public void explicitAbandonmentDeletesOnlyTheConfirmedRecordAndNeverWritesSystem()throws Exception{
+        Journal journal=new Journal();String record=new PrivateDnsRecovery(original,target).encode();journal.record=record;
+        Memory backend=new Memory(foreign);
+        assertFalse(PrivateDnsRecovery.forget(journal,backend,record,target));assertNotNull(journal.record);
+        assertFalse(PrivateDnsRecovery.forget(journal,backend,"different",foreign));assertNotNull(journal.record);
+        assertTrue(PrivateDnsRecovery.forget(journal,backend,record,foreign));assertNull(journal.record);
+        assertEquals(foreign,backend.value);assertEquals(0,backend.writes);
+    }
     @Test public void restoredSettingsWithFailedJournalClearRemainVisible()throws Exception{
         Journal journal=new Journal();journal.record=new PrivateDnsRecovery(original,target).encode();journal.clearable=false;
         Memory backend=new Memory(target);

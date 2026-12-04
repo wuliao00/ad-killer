@@ -34,4 +34,6 @@
     <string name="dns_rolled_back">Write failed; rollback to the original values was read back and confirmed.</string>
     <string name="dns_unsupported">Requires Android 9+ and the primary user, not a work profile or another user. No DNS changes will run here.</string>
     <string name="dns_read_complete">Current system settings read. No new write performed.</string>
+    <string name="dns_forget">Keep current DNS; discard recovery record</string>
+    <string name="dns_forget_notice">Deletes only the local recovery record. It does NOT restore or turn off system DNS. The original backup will be permanently lost. Use only after handling a conflict manually and deciding to keep the current settings.\n\nCurrent settings:\n%1$s</string>
 </resources>

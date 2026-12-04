@@ -41,6 +41,11 @@ public final class PrivateDnsRecovery {
         if(current.equals(result.actual) && !journal.clear())throw new IllegalStateException("Settings unchanged, but recovery record could not be cleared");
         return result;
     }
+    /** Explicit abandonment only: no system write, never called by reset/reconnect or automatically on conflict. */
+    public static synchronized boolean forget(Journal journal,Remote remote,String expectedRecord,PrivateDnsState displayed)throws Exception{
+        if(expectedRecord==null || !expectedRecord.equals(journal.read()) || !remote.read().equals(displayed))return false;
+        return journal.clear();
+    }
     public static synchronized PrivateDnsTransaction.Result restore(Journal journal,Remote remote,PrivateDnsState displayed)throws Exception{
         PrivateDnsRecovery record=parse(journal.read());
         PrivateDnsState current=remote.read();
