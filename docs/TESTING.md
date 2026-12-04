@@ -300,3 +300,20 @@ not edited/deleted, and the UI matrix gates remain independent. `check_ci_diagno
 actual embedded payload builder offline for success/failure/cancelled/unknown states with and without
 a build log; it never sends a request. A current successful check must not be treated as success for an
 old failing attempt or vice versa. Current-SHA full CI is still required; no old result transfers.
+
+The first v7 run [47356377826](https://github.com/wuliao00/ad-killer/actions/runs/47356377826)
+passed build/Lint/JVM/189 and API26/34; API35 failed the unchanged component fixture with
+`TIME phase=COMPONENTS`. The new nine v7 JVM cases and actual query-start paths had no observed
+failure, but the full run was NOT green. The always-published current-attempt build diagnostic worked
+and reported build success independently of the failed UI job.
+
+`WorkTimingTest` adds five pure-JVM cases for relative wall/thread-CPU samples, legitimate negative
+nanoTime origin, unavailable/reversed/overflowed counters, and zero/coarse CPU readings. The Android
+component worker now attaches only an immutable anonymous relative measurement to its existing
+result callback; the unchanged Budget still independently determines success/TIME. `RoiComponentsProbe`
+emits phase/outcome/wallNs/threadCpuNs via instrumentation status before its SAME strict success and
+exact area assertions, so a failure carries evidence instead of encouraging success-by-rerun. Success
+also requires readable Android counters, but does not assert a new latency bound or infer a cause.
+Selection/cancellation and a late callback must not retain metrics. The app does not log or persist
+these diagnostics; instrumentation emits controlled metadata only. No image/detector/model/power or
+real-device percentile acceptance is implied. Current-SHA CI must be evaluated separately.

@@ -15,4 +15,5 @@
     <item name="learning_ref_compare" type="id" />
     <item name="learning_ref_clear" type="id" />
     <item name="learning_components" type="id" />
+    <item name="learning_components_timing" type="id" />
 </resources>

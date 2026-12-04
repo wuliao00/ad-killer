@@ -69,3 +69,13 @@ for folder in ('service','privileged'):
     for file in (base/folder).glob('*.java'):
         assert 'RoiComponents' not in file.read_text(),file
 print('PASS: bounded four-connected structural inspection, shared budget, no boxes/partial results/actions (source checks only)')
+
+timing=(base/'core/WorkTiming.java').read_text()
+for forbidden in ('Store(', 'Bitmap', 'Pixels', 'RoiTemplate', 'FileOutputStream', 'HttpURLConnection', 'System.nanoTime(', 'BooleanSupplier'):
+    assert forbidden not in timing,forbidden
+assert 'android.os.Debug.threadCpuTimeNanos()' in worker
+assert 'WorkTiming.between(wallStart,wallEnd,cpuStart,cpuEnd)' in worker
+assert 'new RoiTemplate.Budget(1000000,150000000L)' in worker
+assert 'setTag(R.id.learning_components_timing,null)' in preview
+assert 'token!=visualGeneration || !valid()' in preview
+print('PASS: ephemeral anonymous worker wall/CPU durations, generation-cleared, no deadline/action authority or data sink (source checks only)')

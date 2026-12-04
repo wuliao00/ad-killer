@@ -36,20 +36,36 @@ public final class LearningVisual {
             if(current.getAsBoolean() && !Thread.currentThread().isInterrupted())completed.accept(result);
         });}catch(RejectedExecutionException busy){return null;}
     }
+    /** Ephemeral relative metrics only, kept with the existing generation-scoped callback. */
+    public static final class ComponentInspection {
+        public final io.github.adkiller.core.RoiComponents.Result result;
+        public final io.github.adkiller.core.WorkTiming timing;
+        private ComponentInspection(io.github.adkiller.core.RoiComponents.Result result,io.github.adkiller.core.WorkTiming timing){
+            this.result=result;this.timing=timing;
+        }
+    }
+    private static long threadCpuNanos(){
+        try{return android.os.Debug.threadCpuTimeNanos();}catch(RuntimeException unsupported){return -1;}
+    }
     /** Separate explicit structural inspection of the selected ROI; not an implicit L3 fallback. */
     public static Future<?> components(Bitmap bitmap,LearningFrame frame,LearningFrame.Target selected,
-            BooleanSupplier current,Consumer<io.github.adkiller.core.RoiComponents.Result> completed){
+            BooleanSupplier current,Consumer<ComponentInspection> completed){
         if(bitmap==null || frame==null || !frame.targets.contains(selected) || frame.targets.size()>32
                 || current==null || completed==null)return null;
         try{return WORKERS.submit(()->{
             io.github.adkiller.core.RoiComponents.Result report=null;
+            if(!current.getAsBoolean())return;
+            long wallStart=System.nanoTime(),cpuStart=threadCpuNanos();
             try{
-                if(!current.getAsBoolean())return;
                 validate(bitmap,frame);
                 report=io.github.adkiller.core.RoiComponents.analyze(pixels(bitmap,current),roi(frame,selected),
                         new RoiTemplate.Budget(1000000,150000000L));
             }catch(RuntimeException|OutOfMemoryError unavailable){ /* No partial structural report. */ }
-            if(current.getAsBoolean() && !Thread.currentThread().isInterrupted())completed.accept(report);
+            long cpuEnd=threadCpuNanos(),wallEnd=System.nanoTime();
+            // Measurement surrounds the worker operation, NOT queue wait or UI delivery. It never
+            // replaces the kernel budget or changes its 150ms start, checks, failure or final deadline.
+            io.github.adkiller.core.WorkTiming timing=io.github.adkiller.core.WorkTiming.between(wallStart,wallEnd,cpuStart,cpuEnd);
+            if(current.getAsBoolean() && !Thread.currentThread().isInterrupted())completed.accept(new ComponentInspection(report,timing));
         });}catch(RejectedExecutionException busy){return null;}
     }
     /** Explicit extraction only; caller must separately confirm and publish to its scoped memory slot. */

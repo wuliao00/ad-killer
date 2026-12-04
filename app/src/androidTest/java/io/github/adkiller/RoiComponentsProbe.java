@@ -47,16 +47,26 @@ final class RoiComponentsProbe {
             }
             main(test,()->{
                 TextView report=preview.findViewById(R.id.learning_visual_status);
-                check(done[0] && "NONE".equals(report.getTag()),"Strict component fixture failed: "+report.getTag()+" phase="+report.getTag(R.id.learning_components)+" / "+report.getText());
+                Object measured=report.getTag(R.id.learning_components_timing);
+                String diagnostic=measured instanceof io.github.adkiller.core.WorkTiming?((io.github.adkiller.core.WorkTiming)measured).diagnostic():"timing=UNAVAILABLE";
+                android.os.Bundle metrics=new android.os.Bundle();
+                metrics.putString("stream","INFO: component worker "+diagnostic+" phase="+report.getTag(R.id.learning_components)+" outcome="+report.getTag()+"\n");
+                test.sendStatus(0,metrics);
+                check(done[0] && "NONE".equals(report.getTag()),"Strict component fixture failed: "+report.getTag()+" phase="+report.getTag(R.id.learning_components)+" "+diagnostic+" / "+report.getText());
+                check(measured instanceof io.github.adkiller.core.WorkTiming,"Missing anonymous component worker timings");
+                io.github.adkiller.core.WorkTiming timing=(io.github.adkiller.core.WorkTiming)measured;
+                check(timing.wallNanos>=0 && timing.cpuNanos>=0,"Invalid Android worker clocks: "+diagnostic);
                 check(report.getText().equals(preview.getString(R.string.learn_components_report,64,60,1,1,3840,1920)),"Incorrect sampled component areas");
                 check(store.load().toJson().toString().equals(original),"Components changed automation config");
                 Button button=preview.findViewById(R.id.learning_components);check(button.isEnabled(),"Components control remained busy");
                 button.performClick();((Button)preview.findViewById(R.id.learning_next)).performClick();
                 check(report.getText().equals(preview.getString(R.string.learn_visual_idle)),"Changing candidate kept old component results");
+                check(report.getTag(R.id.learning_components_timing)==null,"Changing candidate retained component timings");
             });
             SystemClock.sleep(200);main(test,()->{
                 TextView report=preview.findViewById(R.id.learning_visual_status);
                 check(report.getText().equals(preview.getString(R.string.learn_visual_idle)),"Late component completion overwrote new selection");
+                check(report.getTag(R.id.learning_components_timing)==null,"Late callback restored component timings");
                 check(store.load().toJson().toString().equals(original),"Canceled component work mutated config");preview.finish();
             });test.waitForIdleSync();
         }finally{

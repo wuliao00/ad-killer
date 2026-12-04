@@ -159,9 +159,11 @@ public final class LearningActivity extends LocalizedActivity {
         visualBusy=true;refreshReferenceControls();visualStatus.setText(getString(R.string.learn_visual_running));
         visualTask=io.github.adkiller.learning.LearningVisual.components(frozen.bitmap,frozen.frame,target,
                 ()->token==visualGeneration && LearningFrame.fresh(SystemClock.elapsedRealtime(),frozen.capturedAt),
-                report->main.post(()->{
+                inspection->main.post(()->{
                     if(token!=visualGeneration || !valid())return;
                     visualTask=null;visualBusy=false;refreshReferenceControls();
+                    io.github.adkiller.core.RoiComponents.Result report=inspection==null?null:inspection.result;
+                    visualStatus.setTag(R.id.learning_components_timing,inspection==null?null:inspection.timing);
                     visualStatus.setTag(report==null?"UNAVAILABLE":report.failure.name());
                     visualStatus.setTag(R.id.learning_components,report==null?"UNAVAILABLE":report.stage.name());
                     visualStatus.setText(report!=null && report.complete()
@@ -233,7 +235,11 @@ public final class LearningActivity extends LocalizedActivity {
         visualGeneration++;visualBusy=false;
         if(referenceConsent!=null){referenceConsent.setVisibility(View.GONE);confirmReference.setVisibility(View.GONE);cancelReference.setVisibility(View.GONE);}
         if(visualTask!=null){visualTask.cancel(true);visualTask=null;}
-        if(visualStatus!=null)visualStatus.setText(getString(R.string.learn_visual_idle));
+        if(visualStatus!=null){
+            visualStatus.setTag(null);visualStatus.setTag(R.id.learning_components,null);
+            visualStatus.setTag(R.id.learning_components_timing,null);
+            visualStatus.setText(getString(R.string.learn_visual_idle));
+        }
     }
     private void discard() {
         cancelVisual();main.removeCallbacksAndMessages(null);selected=null;
