@@ -259,3 +259,9 @@ then expected native backup import to disable that per-rule flag. Native backup 
 always preserved individual rule flags while forcing master/privileged/sensitive modes off; external
 GKD append produces disabled rules. The fixture now distinguishes both contracts, tests each, and
 does not change production import policy to satisfy the assertion.
+
+
+The independent locale import probe now imports a real disabled v6 rule (`order: -7`), opens its
+read-only detail in Chinese/English/Japanese/system, asserts the exact localized order disclosure
+and unchanged original selector text, then closes it without deleting. Reading must not change the
+config/revision. This does not press enable, authorize Shizuku, start an engine or send a tap.

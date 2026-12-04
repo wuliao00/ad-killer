@@ -281,7 +281,7 @@ final class LocaleProbe {
         Map<String,Object> unaffected=new java.util.HashMap<>(prefs.getAll());
         for(String key:new String[]{"config","configVersion","lastImportReport"})unaffected.remove(key);
         // Parse a real, synthetic GKD document, not a manually assembled success report.
-        String source="{name:'原始来源',version:1,apps:[{id:'com.example.video',groups:[{key:1,rules:[\"[text='跳过广告']\"]}]}]}";
+        String source="{name:'原始来源',version:1,apps:[{id:'com.example.video',groups:[{key:1,order:-7,rules:[\"[text='跳过广告']\"]}]}]}";
         RuleImport.Report report=RuleImport.parseForApps(source,java.util.Collections.singleton("com.example.video"),
                 java.util.Collections.singleton("com.example.video"),io.github.adkiller.selector.SnapshotSelectors::validate);
         check(report.rules.size()==1,"Synthetic GKD import fixture did not convert exactly one rule");
@@ -304,6 +304,18 @@ final class LocaleProbe {
                         check(!appended.enabled && appended.label.equals(expected.label) && appended.viewId.equals(expected.viewId)
                                 && appended.gkd!=null && appended.gkd.expression().equals(expected.gkd.expression()),"Imported matcher was translated, enabled or broadened");
                         check(actual.enabledApps.equals(before.enabledApps) && actual.whitelist.equals(before.whitelist),"External import widened app scope");
+                        check(appended.gkd.order!=null && appended.gkd.order.value==-7,"Import dropped static order");
+                        String detailBefore=actual.toJson().toString();long detailRevision=actual.localRevision;
+                        AlertDialog detail=open(test,activity,"ruleEditor",new Class<?>[]{Rule.class},appended);
+                        try{
+                            onMain(test,()->{
+                                check(containsSubstring(detail.getWindow().getDecorView(),activity.getString(R.string.rules_order_hint,-7)),"Read-only order disclosure not localized");
+                                check(containsSubstring(detail.getWindow().getDecorView(),"跳过广告"),"Order detail translated selector data");
+                                detail.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+                            });test.waitForIdleSync();
+                            check(detailBefore.equals(store.load().toJson().toString()) && detailRevision==store.load().localRevision,"Reading ordered rule mutated configuration");
+                        }finally{onMain(test,detail::dismiss);}
+
                     }
                 }finally{onMain(test,dialog::dismiss);}
             }
