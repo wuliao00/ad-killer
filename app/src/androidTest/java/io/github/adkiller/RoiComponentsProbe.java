@@ -61,7 +61,7 @@ final class RoiComponentsProbe {
             });test.waitForIdleSync();
         }finally{
             Activity preview=activity;
-            test.runOnMainSync(()->{if(preview!=null)preview.finish();LearningBuffer.clear();store.save(Config.fromJson(original));});
+            main(test,()->{if(preview!=null)preview.finish();LearningBuffer.clear();store.save(Config.fromJson(original));});
         }
     }
     private interface Work{void run()throws Exception;}
