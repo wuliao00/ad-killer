@@ -64,7 +64,8 @@ final class RoiComponentsProbe {
             test.runOnMainSync(()->{if(preview!=null)preview.finish();LearningBuffer.clear();store.save(Config.fromJson(original));});
         }
     }
-    private static void main(UiSmokeInstrumentation test,Runnable work)throws Exception{
+    private interface Work{void run()throws Exception;}
+    private static void main(UiSmokeInstrumentation test,Work work)throws Exception{
         Throwable[] error={null};test.runOnMainSync(()->{try{work.run();}catch(Throwable failure){error[0]=failure;}});
         if(error[0]!=null)throw new AssertionError(error[0]);
     }
