@@ -7,7 +7,7 @@ import io.github.adkiller.core.ExternalControl;
 import io.github.adkiller.data.Store;
 
 /** Public Activity-only automation API. No extras or URIs are read, and no sensitive results returned. */
-public final class ControlActivity extends Activity {
+public final class ControlActivity extends LocalizedActivity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         setResult(RESULT_CANCELED);

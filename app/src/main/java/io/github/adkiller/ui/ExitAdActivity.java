@@ -13,7 +13,7 @@ import io.github.adkiller.service.EngineHostService;
 
 /** Notification activity trampolines are prohibited, so use an explicit private Activity.
  * It closes itself before requesting one guarded BACK against the then-current allowed window. */
-public final class ExitAdActivity extends Activity {
+public final class ExitAdActivity extends LocalizedActivity {
     public static PendingIntent pending(Context context) {
         return PendingIntent.getActivity(context, 40, new Intent(context, ExitAdActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION),

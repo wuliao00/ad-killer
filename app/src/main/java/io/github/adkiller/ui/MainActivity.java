@@ -53,7 +53,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** Native, offline UI. No WebView, analytics SDK, ad SDK or account. */
-public final class MainActivity extends Activity {
+public final class MainActivity extends LocalizedActivity {
     private int BG = 0xFFF6F7F9, INK = 0xFF17221E, MUTED = 0xFF52645D;
     private int GREEN = 0xFF176D59, PALE = 0xFFEBF3EF, LINE = 0xFFE5EAE7, WHITE = Color.WHITE;
     private int SURFACE = Color.WHITE, ON_ACCENT = Color.WHITE;
@@ -151,11 +151,11 @@ public final class MainActivity extends Activity {
         LinearLayout header = row(); header.setId(R.id.main_header);
         header.setPadding(dp(20), dp(12), dp(20), dp(12));
         ImageView mark = new ImageView(this); mark.setImageResource(R.mipmap.ic_launcher);
-        mark.setContentDescription("净启应用图标");
+        mark.setContentDescription(getString(R.string.brand_icon));
         header.addView(mark, new LinearLayout.LayoutParams(dp(36), dp(36)));
-        TextView brand = text("净启", 21, INK, true); brand.setPadding(dp(10), 0, dp(8), 0);
+        TextView brand = text(getString(R.string.brand), 21, INK, true); brand.setPadding(dp(10), 0, dp(8), 0);
         header.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView badge = text("本地运行", 12, GREEN, false);
+        TextView badge = text(getString(R.string.offline_badge), 12, GREEN, false);
         badge.setPadding(dp(10), dp(6), dp(10), dp(6)); badge.setBackground(round(PALE, 12)); header.addView(badge);
         shell.addView(header, new LinearLayout.LayoutParams(-1, -2));
         scroll = new ScrollView(this); scroll.setId(R.id.main_scroll); scroll.setFillViewport(false);
@@ -171,7 +171,7 @@ public final class MainActivity extends Activity {
         scroll.addView(content, body); shell.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         nav = row(); nav.setId(R.id.main_nav); nav.setBackgroundColor(SURFACE);
         nav.setPadding(dp(8), dp(6), dp(8), dp(6)); nav.setElevation(dp(3)); nav.setBaselineAligned(false);
-        String[] labels = {"概览", "应用", "规则", "设置"};
+        String[] labels = {getString(R.string.nav_home),getString(R.string.nav_apps),getString(R.string.nav_rules),getString(R.string.nav_settings)};
         int[] icons = {R.drawable.ic_home, R.drawable.ic_apps, R.drawable.ic_rules, R.drawable.ic_settings};
         int[] ids = {R.id.nav_home, R.id.nav_apps, R.id.nav_rules, R.id.nav_settings};
         for (int i = 0; i < labels.length; i++) {
@@ -200,7 +200,7 @@ public final class MainActivity extends Activity {
             tabs.get(i).setSelected(selected); tabs.get(i).setBackground(round(selected ? PALE : SURFACE, 16));
             tabIcons.get(i).setImageTintList(android.content.res.ColorStateList.valueOf(selected ? GREEN : MUTED));
             tabLabels.get(i).setTextColor(selected ? GREEN : MUTED);
-            tabs.get(i).setContentDescription(tabLabels.get(i).getText() + (selected ? "，当前页" : ""));
+            tabs.get(i).setContentDescription(tabLabels.get(i).getText() + (selected ? getString(R.string.nav_current) : ""));
         }
         displayedPage = page;
         scroll.post(() -> scroll.scrollTo(0, oldScroll));
@@ -209,15 +209,15 @@ public final class MainActivity extends Activity {
 
     private void home() {
         Config config = store.load();
-        heading("概览", "清楚知道，正在发生什么。");
+        heading(getString(R.string.nav_home), getString(R.string.home_subtitle));
         boolean authorized = config.privileged ? shizukuAuthorized() : accessibilityEnabled();
         boolean active = config.master && authorized && store.consented() && (!config.privileged || EngineHostService.running);
         LinearLayout hero = card();
         LinearLayout control = row();
-        LinearLayout labels = column(); labels.addView(text("自动跳过", 23, INK, true));
-        marginAdd(labels, text(active ? "已开启 · 仅处理你选择的应用" : config.master ? "正在准备引擎" : "已暂停 · 由你决定何时开启", 14, MUTED, false), 8);
+        LinearLayout labels = column(); labels.addView(text(getString(R.string.home_toggle), 23, INK, true));
+        marginAdd(labels, text(active ? getString(R.string.home_active) : config.master ? getString(R.string.home_preparing) : getString(R.string.home_paused), 14, MUTED, false), 8);
         control.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
-        Switch toggle = new Switch(this); toggle.setId(R.id.master_toggle); toggle.setContentDescription("自动跳过总开关");
+        Switch toggle = new Switch(this); toggle.setId(R.id.master_toggle); toggle.setContentDescription(getString(R.string.home_toggle_accessibility));
         toggle.setMinHeight(dp(48)); toggle.setChecked(config.master);
         toggle.setOnCheckedChangeListener((button, checked) -> {
             if (!checked) { store.setMaster(false); render(); }
@@ -225,28 +225,28 @@ public final class MainActivity extends Activity {
         });
         control.addView(toggle); hero.addView(control);
         divider(hero);
-        hero.addView(text(config.privileged ? "Shizuku 特权引擎 · " + store.engineStatus() : "无障碍引擎 · " + (authorized ? "已授权" : "尚未授权"), 13, GREEN, false));
+        hero.addView(text(config.privileged ? getString(R.string.home_shizuku) + store.engineStatus() : getString(R.string.home_accessibility) + (authorized ? getString(R.string.status_authorized) : getString(R.string.status_not_authorized)), 13, GREEN, false));
         content.addView(hero);
         LinearLayout stats = row(); stats.setGravity(Gravity.TOP); stats.setBaselineAligned(false);
-        stats.addView(stat(String.valueOf(store.today()), "今日确认"), weighted(0, 1));
+        stats.addView(stat(String.valueOf(store.today()), getString(R.string.home_confirmed_today)), weighted(0, 1));
         LinearLayout.LayoutParams gap = weighted(0, 1); gap.leftMargin = dp(8);
-        stats.addView(stat(String.valueOf(effectiveCount(config)), "生效应用"), gap);
+        stats.addView(stat(String.valueOf(effectiveCount(config)), getString(R.string.home_enabled_apps)), gap);
         LinearLayout.LayoutParams gap2 = weighted(0, 1); gap2.leftMargin = dp(8);
-        stats.addView(stat(String.valueOf(config.whitelist.size()), "白名单"), gap2);
+        stats.addView(stat(String.valueOf(config.whitelist.size()), getString(R.string.home_allowlist)), gap2);
         marginAdd(content, stats, 12);
-        section("快速设置", "");
+        section(getString(R.string.home_quick_setup), "");
         LinearLayout setup = card();
-        action(setup, "S", "执行引擎", config.privileged ? "Shizuku · 可手动切换回无障碍" : "无障碍 · 可选择 Shizuku 特权模式", "管理", () -> { page = 3; render(); });
+        action(setup, "S", getString(R.string.home_engine), config.privileged ? getString(R.string.home_shizuku_choice) : getString(R.string.home_accessibility_choice), getString(R.string.common_manage), () -> { page = 3; render(); });
         divider(setup);
-        action(setup, "02", "生效应用", "只处理已选应用，白名单始终优先", "选择", () -> { page = 1; render(); });
+        action(setup, "02", getString(R.string.home_enabled_apps), getString(R.string.home_app_scope), getString(R.string.common_select), () -> { page = 1; render(); });
         divider(setup);
-        action(setup, "≡", "本地规则", "开屏规则与视频暂停场景分开管理", "查看", () -> { page = 2; render(); });
+        action(setup, "≡", getString(R.string.home_local_rules), getString(R.string.home_rule_scope), getString(R.string.common_view), () -> { page = 2; render(); });
         content.addView(setup);
-        section("安全边界", "");
+        section(getString(R.string.home_safety), "");
         LinearLayout safety = card();
-        action(safety, "✓", "宁可不点，也不盲点", "不使用坐标，不点击支付或授权按钮。可随时通过通知和快捷磁贴暂停。", "了解", this::safetyDialog);
+        action(safety, "✓", getString(R.string.home_safety_title), getString(R.string.home_safety_summary), getString(R.string.common_learn_more), this::safetyDialog);
         content.addView(safety);
-        footnote("统计表示系统接受了点击请求，不保证广告已消失。无法承诺零漏杀或零误触。");
+        footnote(getString(R.string.home_stats_note));
     }
 
     private int effectiveCount(Config c) { HashSet<String> enabled = new HashSet<>(c.enabledApps); enabled.removeAll(c.whitelist); return enabled.size(); }
@@ -332,7 +332,7 @@ public final class MainActivity extends Activity {
                     String pkg = info.activityInfo.packageName;
                     if (!pkg.equals(getPackageName()) && seen.add(pkg)) loaded.add(new AppEntry(info.loadLabel(getPackageManager()).toString(), pkg, info.loadIcon(getPackageManager())));
                 }
-                loaded.sort(Comparator.comparing(a -> a.label, java.text.Collator.getInstance(Locale.CHINA)));
+                loaded.sort(Comparator.comparing(a -> a.label, java.text.Collator.getInstance(getResources().getConfiguration().getLocales().get(0))));
             } catch (RuntimeException ignored) { /* Manual package entry remains available. */ }
             main.post(() -> {
                 if (isDestroyed()) return;
@@ -539,6 +539,8 @@ public final class MainActivity extends Activity {
         action(preferences, "S", "保活策略", "通知 / 悬浮控制 / 电池与后台设置指引", "设置", this::residencyDialog);
         divider(preferences);
         action(preferences, "i", "界面设置", "跟随系统、浅色、深色 / Android 12+ 动态配色", "设置", this::appearanceDialog);
+        divider(preferences);
+        action(preferences,"i",getString(R.string.language_title),getString(R.string.language_summary),getString(R.string.common_select),this::languageDialog);
         divider(preferences);
         action(preferences, "≡", "工具与诊断", "本地诊断、结构快照、窗口事件记录", "打开", this::toolsDialog);
         content.addView(preferences);
@@ -765,6 +767,20 @@ public final class MainActivity extends Activity {
         marginAdd(body,text("语言：当前界面仅简体中文。尚未加入完整翻译，不提供无效的多语言开关。字体与动画跟随系统。",13,MUTED,false),20);
         current[0] = new AlertDialog.Builder(this).setTitle("界面设置").setView(dialogBody(body)).setPositiveButton("完成",null).show();
     }
+    private void languageDialog(){
+        io.github.adkiller.core.UiLanguage[] values=io.github.adkiller.core.UiLanguage.values();
+        String[] labels={getString(R.string.language_system),"简体中文","English","日本語"};
+        int selected=AppLanguage.choice(this).ordinal();
+        new AlertDialog.Builder(this).setTitle(R.string.language_title)
+                .setSingleChoiceItems(labels,selected,(dialog,which)->{
+                    dialog.dismiss();
+                    try{
+                        if(AppLanguage.select(this,values[which]) && Build.VERSION.SDK_INT<33)recreate();
+                    }catch(RuntimeException unavailable){toast(getString(R.string.language_failed));}
+                }).setNeutralButton(R.string.common_learn_more,(dialog,which)->message(getString(R.string.language_title),getString(R.string.language_scope)))
+                .setNegativeButton(R.string.common_close,null).show();
+    }
+
     private void residencyDialog() {
         LinearLayout body=column();
         toggleRow(body,"常驻通知（普通引擎）","只是状态与暂停入口，不保证系统不杀后台；特权前台服务通知不可关闭",local().getBoolean("ongoingNotification",true),v->{local().edit().putBoolean("ongoingNotification",v).apply();store.refreshStatus();});

@@ -64,6 +64,7 @@ jobs:
           python3 scripts/check_cascade.py
           python3 scripts/check_reference_runtime.py
           python3 scripts/check_private_dns.py
+          python3 scripts/check_localization.py
           manifest=$(find app/build/intermediates/merged_manifests/debug -name AndroidManifest.xml -print -quit)
           test -n "$manifest"
           python3 scripts/check_manifest.py "$manifest"
@@ -153,7 +154,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os, pathlib, io, base64
-          logs = [p for p in pathlib.Path('.test-screenshots').glob('*.txt') if p.name not in ('learning-capture.txt', 'cascade.txt', 'private-dns.txt')]
+          logs = [p for p in pathlib.Path('.test-screenshots').glob('*.txt') if p.name not in ('learning-capture.txt', 'cascade.txt', 'private-dns.txt', 'locales.txt')]
           setup = pathlib.Path('.test-screenshots/emulator-setup.log')
           setup_text = setup.read_text(errors='replace')[-10000:] if setup.exists() else 'Emulator script did not start'
           capture = pathlib.Path('.test-screenshots/learning-capture.txt')
@@ -165,7 +166,10 @@ jobs:
           dns = pathlib.Path('.test-screenshots/private-dns.txt')
           dns_ok = dns.exists() and 'PASS: private DNS UID guard' in dns.read_text() and 'FAIL:' not in dns.read_text()
           text += '\n' + (dns.read_text(errors='replace') if dns.exists() else 'Private DNS probe did not run')
-          ok = dns_ok and cascade_ok and capture.exists() and capture_marker in capture.read_text() and 'FAIL:' not in capture.read_text() and len(logs) == 7 and all('PASS: launcher/icon' in p.read_text() and 'FAIL:' not in p.read_text() for p in logs)
+          locales = pathlib.Path('.test-screenshots/locales.txt')
+          locales_ok = locales.exists() and 'PASS: actual app locales' in locales.read_text() and 'FAIL:' not in locales.read_text()
+          text += '\n' + (locales.read_text(errors='replace') if locales.exists() else 'App locale probe did not run')
+          ok = dns_ok and cascade_ok and locales_ok and capture.exists() and capture_marker in capture.read_text() and 'FAIL:' not in capture.read_text() and len(logs) == 7 and all('PASS: launcher/icon' in p.read_text() and 'FAIL:' not in p.read_text() for p in logs)
           payload = {'name':'Emulator UI diagnostics API '+os.environ['API_LEVEL'], 'head_sha':os.environ['GITHUB_SHA'], 'status':'completed', 'conclusion':'success' if ok else 'failure', 'output':{'title':'Android API '+os.environ['API_LEVEL']+' UI smoke results', 'summary':text[-45000:] or 'Emulator did not reach instrumentation; inspect setup step.'}}
           previews = {}
           try:

@@ -18,6 +18,12 @@ public final class UiSmokeInstrumentation extends LearningCaptureInstrumentation
     private String scenario;
     @Override public void onCreate(Bundle arguments) { super.onCreate(arguments); scenario = arguments.getString("scenario", "default"); start(); }
     @Override public void onStart() {
+        if("locales".equals(scenario)){
+            Bundle output=new Bundle();int code=Activity.RESULT_CANCELED;
+            try{LocaleProbe.run(this);output.putString("stream","PASS: actual app locales, localized home/preview, unchanged rule/config/consent/DNS state\n");code=Activity.RESULT_OK;}
+            catch(Throwable failure){output.putString("stream","FAIL: "+failure+"\n");}
+            finish(code,output);return;
+        }
         if("private-dns".equals(scenario)){
             Bundle output=new Bundle();int code=Activity.RESULT_CANCELED;
             try{PrivateDnsProbe.run(this);output.putString("stream","PASS: private DNS UID guard, private recovery UI, exact settings-provider apply/restore on API29+; no Shizuku daemon acceptance claimed\n");code=Activity.RESULT_OK;}
@@ -154,7 +160,7 @@ public final class UiSmokeInstrumentation extends LearningCaptureInstrumentation
             finally { root.recycle(); }
         }
     }
-    private void exerciseLearningPreview() throws Exception {
+    void exerciseLearningPreview() throws Exception {
         if (android.os.Build.VERSION.SDK_INT < 34) return;
         io.github.adkiller.data.Store store=new io.github.adkiller.data.Store(getTargetContext());
         io.github.adkiller.data.Config c=new io.github.adkiller.data.Config();c.enabledApps.add("com.example.video");
@@ -175,8 +181,8 @@ public final class UiSmokeInstrumentation extends LearningCaptureInstrumentation
             runOnMainSync(()->{
                 check((learning.getWindow().getAttributes().flags & android.view.WindowManager.LayoutParams.FLAG_SECURE)!=0,"Preview is not secure");
                 check(!io.github.adkiller.learning.LearningBuffer.available(),"Screenshot was not transferred once");
-                android.widget.Button next=findButton(learning.getWindow().getDecorView(),"下个候选");
-                android.widget.Button save=findButton(learning.getWindow().getDecorView(),"保存禁用草稿");
+                android.widget.Button next=learning.findViewById(R.id.learning_next);
+                android.widget.Button save=learning.findViewById(R.id.learning_save);
                 check(next!=null && save!=null,"Learning controls missing");
                 check(!save.isEnabled(),"Draft saving enabled without a selected target");
                 io.github.adkiller.ui.LearningPreviewView image=findLearningImage(learning.getWindow().getDecorView());
@@ -215,13 +221,5 @@ public final class UiSmokeInstrumentation extends LearningCaptureInstrumentation
         }
         return null;
     }
-    private static android.widget.Button findButton(View view,String prefix) {
-        if(view instanceof android.widget.Button && ((android.widget.Button)view).getText().toString().startsWith(prefix))return (android.widget.Button)view;
-        if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++){
-            android.widget.Button found=findButton(((ViewGroup)view).getChildAt(i),prefix);if(found!=null)return found;
-        }
-        return null;
-    }
-
     private static void check(boolean value, String message) { if (!value) throw new AssertionError(message); }
 }

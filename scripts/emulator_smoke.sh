@@ -31,6 +31,9 @@ grep -q 'PASS: bounded cascade' .test-screenshots/cascade.txt
 adb shell am instrument -w -e scenario private-dns io.github.adkiller.test/io.github.adkiller.UiSmokeInstrumentation | tee .test-screenshots/private-dns.txt
 grep -q 'PASS: private DNS UID guard' .test-screenshots/private-dns.txt
 ! grep -q 'FAIL:' .test-screenshots/private-dns.txt
+adb shell am instrument -w -e scenario locales io.github.adkiller.test/io.github.adkiller.UiSmokeInstrumentation | tee .test-screenshots/locales.txt
+grep -q 'PASS: actual app locales' .test-screenshots/locales.txt
+! grep -q 'FAIL:' .test-screenshots/locales.txt
 run_case default
 run_case dark
 run_case dark-dynamic

@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""Resource/source boundary checks, not proof of translation quality or complete app coverage."""
+from pathlib import Path
+from xml.etree import ElementTree as ET
+import re
+base=Path('app/src/main/java/io/github/adkiller/ui')
+for file in ('AppLanguage.java','LocalizedActivity.java'):
+    source=(base/file).read_text()
+    for forbidden in ('Store(', 'EngineHostService.', 'AdAccessibilityService.', 'setMaster(', 'requestPermission(', 'Locale.setDefault', 'updateConfiguration(', 'getIntent('):
+        assert forbidden not in source,forbidden
+app=(base/'AppLanguage.java').read_text()
+assert 'VERSION.SDK_INT>=33' in app and 'setApplicationLocales' in app and 'createConfigurationContext' in app
+for file in ('MainActivity','LearningActivity','PrivateDnsActivity','ControlActivity','ExitAdActivity'):
+    assert f'{file} extends LocalizedActivity' in (base/(file+'.java')).read_text()
+resources=[]
+for folder in ('values','values-en','values-ja'):
+    items={}
+    for file in Path('app/src/main/res',folder).glob('*.xml'):
+        for node in ET.parse(file).getroot():
+            if node.tag=='string' and node.get('translatable')!='false':items[node.get('name')]=node.text or ''
+    resources.append(items)
+assert resources[0].keys()==resources[1].keys()==resources[2].keys(),'All extracted strings must have three translations'
+for key,text in resources[0].items():
+    formats=sorted(re.findall(r'%\d+\$[\d.]*[sdf]',text))
+    for values in resources[1:]:assert formats==sorted(re.findall(r'%\d+\$[\d.]*[sdf]',values[key])),key
+for file in ('LearningActivity.java','LearningPreviewView.java'):
+    assert not re.search(r'"[^"\n]*[\u4e00-\u9fff][^"\n]*"',(base/file).read_text()),file
+workflow=Path('.github/workflows/android.yml').read_text()
+assert 'and locales_ok' in workflow and 'len(logs) == 7' in workflow
+print('PASS: isolated locale configuration, three-way extracted-resource/format parity, localized preview; whole-app coverage still incomplete')

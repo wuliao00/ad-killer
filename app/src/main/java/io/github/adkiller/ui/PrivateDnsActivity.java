@@ -19,7 +19,7 @@ import java.util.concurrent.Executors;
 import rikka.shizuku.Shizuku;
 
 /** Private, foreground-only DNS control surface. No intents/extras trigger writes or choose a provider. */
-public final class PrivateDnsActivity extends Activity {
+public final class PrivateDnsActivity extends LocalizedActivity {
     private final Handler main=new Handler(Looper.getMainLooper());
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private PrivateDnsConnection connection;

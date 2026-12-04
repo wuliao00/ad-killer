@@ -2,4 +2,6 @@
     <item name="main_header" type="id" /><item name="main_scroll" type="id" /><item name="main_content" type="id" /><item name="main_nav" type="id" />
     <item name="nav_home" type="id" /><item name="nav_apps" type="id" /><item name="nav_rules" type="id" /><item name="nav_settings" type="id" />
     <item name="master_toggle" type="id" />
+    <item name="learning_next" type="id" />
+    <item name="learning_save" type="id" />
 </resources>

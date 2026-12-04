@@ -8,6 +8,7 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import android.view.MotionEvent;
 import android.view.View;
+import io.github.adkiller.R;
 import io.github.adkiller.core.LearningFrame;
 import java.util.ArrayDeque;
 
@@ -23,7 +24,7 @@ public final class LearningPreviewView extends View {
     private boolean gesture;
     public LearningPreviewView(Context context,Bitmap bitmap,LearningFrame frame,Listener listener) {
         super(context);this.bitmap=bitmap;this.frame=frame;this.listener=listener;
-        setContentDescription("定格截图预览。可点选或拖动查看坐标，也可使用下个候选按钮；不会点击原应用。");
+        setContentDescription(context.getString(R.string.learn_preview_description));
         setClickable(true);setFocusable(true);setBackgroundColor(0xFF17221E);
     }
     public void select(LearningFrame.Target selected) {
