@@ -120,6 +120,7 @@ public final class LearningActivity extends LocalizedActivity {
                 report->main.post(()->{
                     if(token!=visualGeneration || !valid())return;
                     visualTask=null;analyze.setEnabled(selected!=null);
+                    visualStatus.setTag(report==null?"UNAVAILABLE":report.failure.name());
                     visualStatus.setText(report!=null && report.status==io.github.adkiller.core.RoiTemplate.Status.COMPLETE
                             ?getString(R.string.learn_visual_report,report.scores.size(),report.similarCount)
                             :getString(R.string.learn_visual_incomplete));

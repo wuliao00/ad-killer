@@ -5,13 +5,18 @@ import java.util.function.LongSupplier;
 
 /** Recognition-only bounded local image descriptor. A visual match never grants action permission. */
 public final class RoiTemplate {
-    public interface Pixels { int width(); int height(); int argb(int x,int y); }
+    public interface Pixels {
+        int width(); int height(); int argb(int x,int y);
+        /** Optional bounded row-read setup; called only after the full ROI was validated. */
+        default void prepare(Roi roi){}
+    }
     public static final class Roi {
         public final int left,top,right,bottom;
         public Roi(int left,int top,int right,int bottom){this.left=left;this.top=top;this.right=right;this.bottom=bottom;}
         private boolean valid(Pixels pixels){return left>=0 && top>=0 && right>left && bottom>top && right<=pixels.width() && bottom<=pixels.height();}
     }
     public enum Status { COMPLETE, INCOMPLETE }
+    public enum Failure { NONE, READ, OPERATIONS, TIME, CLOCK, INTERRUPTED }
     public static final class Score {
         public final int index,hashDistance;
         public final double meanError,edgeError;
@@ -24,8 +29,10 @@ public final class RoiTemplate {
         public final Status status;
         public final List<Score> scores;
         public final int similarCount;
-        private Result(Status status,List<Score> scores){
-            this.status=status;this.scores=Collections.unmodifiableList(new ArrayList<>(scores));
+        public final Failure failure;
+        private Result(Status status,List<Score> scores){this(status,scores,Failure.NONE);}
+        private Result(Status status,List<Score> scores,Failure failure){
+            this.failure=failure;this.status=status;this.scores=Collections.unmodifiableList(new ArrayList<>(scores));
             int count=0;for(Score score:scores)if(score.similar)count++;similarCount=count;
         }
     }
@@ -51,15 +58,29 @@ public final class RoiTemplate {
         }
         private void tick(int operations){
             long now=clock.getAsLong();
-            if(Thread.currentThread().isInterrupted() || operations<1 || remaining<operations || now<previous || now-started<0 || now-started>=timeout)throw new Exhausted();
+            if(Thread.currentThread().isInterrupted())throw new Exhausted(Failure.INTERRUPTED);
+            if(now<previous || now-started<0)throw new Exhausted(Failure.CLOCK);
+            if(now-started>=timeout)throw new Exhausted(Failure.TIME);
+            if(operations<1 || remaining<operations)throw new Exhausted(Failure.OPERATIONS);
             remaining-=operations;previous=now;
         }
     }
-    private static final class Exhausted extends RuntimeException {}
+    private static final class Exhausted extends RuntimeException {
+        final Failure reason;
+        Exhausted(Failure reason){this.reason=reason;}
+    }
+    private static Result failed(RuntimeException failure){
+        return new Result(Status.INCOMPLETE,Collections.emptyList(),failure instanceof Exhausted?((Exhausted)failure).reason:Failure.READ);
+    }
+    public static Result analyze(Pixels pixels,Roi reference,List<Roi> candidates,Budget budget){
+        try{return capture(pixels,reference,budget).compare(pixels,candidates,budget);}
+        catch(RuntimeException unavailable){return failed(unavailable);}
+    }
     public static RoiTemplate capture(Pixels pixels,Roi roi,Budget budget){
         if(pixels==null || roi==null || budget==null || pixels.width()<1 || pixels.height()<1
                 || pixels.width()>8192 || pixels.height()>8192 || (long)pixels.width()*pixels.height()>8000000 || !roi.valid(pixels))
             throw new IllegalArgumentException("Invalid image ROI");
+        budget.tick(1);pixels.prepare(roi);budget.tick(1);
         byte[] gray=new byte[SIDE*SIDE];double sum=0,squares=0,edges=0;
         for(int y=0;y<SIDE;y++)for(int x=0;x<SIDE;x++){
             budget.tick(1);
@@ -101,7 +122,7 @@ public final class RoiTemplate {
                 scores.add(new Score(i,distance,mean,edgeError,similar));
             }
             budget.tick(1);return new Result(Status.COMPLETE,scores);
-        }catch(RuntimeException unreadable){return new Result(Status.INCOMPLETE,Collections.emptyList());}
+        }catch(RuntimeException unreadable){return failed(unreadable);}
     }
     private static long hash(byte[] pixels,Budget budget){
         double[][] rows=new double[SIDE][8];double[] values=new double[63];int at=0;

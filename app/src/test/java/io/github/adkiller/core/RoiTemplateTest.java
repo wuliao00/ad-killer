@@ -91,5 +91,22 @@ public final class RoiTemplateTest {
         for(long n:new long[]{0,-1,150000001L})try{new RoiTemplate.Budget(1,n);fail();}catch(IllegalArgumentException expected){}
         assertEquals(RoiTemplate.Status.COMPLETE,template().compare(reference(),Collections.emptyList(),budget()).status);
     }
+    @Test public void failuresHaveCategoryOnlyReasonsAndPrepareCannotBypassValidatedRoi(){
+        RoiTemplate ready=template();
+        assertEquals(RoiTemplate.Failure.OPERATIONS,ready.compare(reference(),Collections.singletonList(roi),new RoiTemplate.Budget(1,150000000L,()->0L)).failure);
+        final long[] now={0};
+        assertEquals(RoiTemplate.Failure.TIME,RoiTemplate.analyze(reference(),roi,Collections.singletonList(roi),new RoiTemplate.Budget(1000000,100,()->now[0]++)).failure);
+        final int[] prepared={0};Image original=reference();
+        RoiTemplate.Pixels batched=new RoiTemplate.Pixels(){
+            RoiTemplate.Roi active;
+            public int width(){return 32;}public int height(){return 32;}
+            public void prepare(RoiTemplate.Roi roi){active=roi;prepared[0]++;}
+            public int argb(int x,int y){assertNotNull(active);assertTrue(x>=active.left && x<active.right && y>=active.top && y<active.bottom);return original.argb(x,y);}
+        };
+        RoiTemplate.Result success=RoiTemplate.analyze(batched,roi,Collections.singletonList(roi),budget());
+        assertEquals(RoiTemplate.Failure.NONE,success.failure);assertEquals(1,success.similarCount);assertEquals(2,prepared[0]);
+        RoiTemplate.Result invalid=RoiTemplate.analyze(batched,new RoiTemplate.Roi(-1,0,32,32),Collections.singletonList(roi),budget());
+        assertEquals(RoiTemplate.Failure.READ,invalid.failure);assertEquals(2,prepared[0]);
+    }
     private void incomplete(RoiTemplate.Result report){assertEquals(RoiTemplate.Status.INCOMPLETE,report.status);assertTrue(report.scores.isEmpty());assertEquals(0,report.similarCount);}
 }

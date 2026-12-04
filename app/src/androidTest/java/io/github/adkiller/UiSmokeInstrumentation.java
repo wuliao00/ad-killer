@@ -215,7 +215,7 @@ public final class UiSmokeInstrumentation extends LearningCaptureInstrumentation
             }
             runOnMainSync(()->{
                 android.widget.TextView visualResult=learning.findViewById(R.id.learning_visual_status);
-                check(visualReady[0],"Visual ROI check failed: "+visualResult.getText());
+                check(visualReady[0],"Visual ROI check failed ("+visualResult.getTag()+"): "+visualResult.getText());
                 check(store.load().rules.isEmpty() && !store.load().master,"Recognition saved/enabled automation");
                 android.widget.Button visual=learning.findViewById(R.id.learning_visual);visual.performClick();
                 ((android.widget.Button)learning.findViewById(R.id.learning_next)).performClick();

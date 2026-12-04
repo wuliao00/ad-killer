@@ -22,19 +22,28 @@ public final class LearningVisual {
             RoiTemplate.Result result;
             try{
                 RoiTemplate.Pixels pixels=new RoiTemplate.Pixels(){
+                    private int[] row;
+                    private int left,lastY=-1;
                     public int width(){return bitmap.getWidth();}
                     public int height(){return bitmap.getHeight();}
+                    public void prepare(RoiTemplate.Roi roi){
+                        left=roi.left;row=new int[roi.right-roi.left];lastY=-1;
+                    }
                     public int argb(int x,int y){
-                        if(!current.getAsBoolean() || bitmap.isRecycled())throw new IllegalStateException("Expired private image");
-                        return bitmap.getPixel(x,y);
+                        if(y!=lastY){
+                            if(!current.getAsBoolean() || bitmap.isRecycled())throw new IllegalStateException("Expired private image");
+                            // Only one validated ROI row, not a second full-frame copy. At most 8192 ints.
+                            bitmap.getPixels(row,0,row.length,left,y,row.length,1);lastY=y;
+                            if(!current.getAsBoolean())throw new IllegalStateException("Expired private image");
+                        }
+                        return row[x-left];
                     }
                 };
                 if(!current.getAsBoolean() || bitmap.isRecycled() || bitmap.getWidth()!=frame.width || bitmap.getHeight()!=frame.height)return;
                 RoiTemplate.Budget budget=new RoiTemplate.Budget(1000000,150000000L);
-                RoiTemplate template=RoiTemplate.capture(pixels,roi(frame,selected),budget);
                 List<RoiTemplate.Roi> candidates=new ArrayList<>();
                 for(LearningFrame.Target target:frame.targets)candidates.add(roi(frame,target));
-                result=template.compare(pixels,candidates,budget);
+                result=RoiTemplate.analyze(pixels,roi(frame,selected),candidates,budget);
             }catch(RuntimeException|OutOfMemoryError unavailable){
                 // A null result is incomplete, never a zero-hit recognition result.
                 result=null;

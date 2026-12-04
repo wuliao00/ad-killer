@@ -12,11 +12,12 @@ for source in (core,worker):
         assert forbidden not in source,forbidden
 assert 'MAX_ROIS=32' in core and '8000000' in core
 assert 'Thread.currentThread().isInterrupted()' in core and 'now<previous' in core
-assert 'new Result(Status.INCOMPLETE,Collections.emptyList())' in core
+assert 'new Result(Status.INCOMPLETE,Collections.emptyList(),' in core
 assert 'contrast>=10' in core and 'aspect<=0.08' in core
 assert 'new ThreadPoolExecutor(0,2,60,TimeUnit.SECONDS' in worker
 assert 'new SynchronousQueue<>()' in worker and 'AbortPolicy' in worker
-assert 'bitmap.getPixel(x,y)' in worker and 'current.getAsBoolean()' in worker
+assert 'bitmap.getPixels(row,0,row.length,left,y,row.length,1)' in worker and 'current.getAsBoolean()' in worker
+assert 'new int[roi.right-roi.left]' in worker and 'pixels.prepare(roi)' in core
 assert 'frame.targets.contains(selected)' in worker and 'frame.targets.size()>32' in worker
 assert 'token!=visualGeneration || !valid()' in preview
 assert 'visualTask.cancel(true)' in preview and 'cancelVisual();main.removeCallbacksAndMessages(null)' in preview
