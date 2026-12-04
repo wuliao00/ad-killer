@@ -5,7 +5,6 @@ import android.app.KeyguardManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Handler;
@@ -16,7 +15,6 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import io.github.adkiller.R;
 import io.github.adkiller.data.Config;
 import io.github.adkiller.data.Store;
-import io.github.adkiller.ui.MainActivity;
 
 public final class AdAccessibilityService extends AccessibilityService {
     private static volatile AdAccessibilityService instance;
@@ -183,7 +181,7 @@ public final class AdAccessibilityService extends AccessibilityService {
         preferences = getSharedPreferences("local", MODE_PRIVATE);
         preferences.registerOnSharedPreferenceChangeListener(listener);
         getSystemService(NotificationManager.class).createNotificationChannel(
-                new NotificationChannel("service", "运行状态与紧急暂停", NotificationManager.IMPORTANCE_LOW));
+                new NotificationChannel("service", io.github.adkiller.ui.AppLanguage.wrap(this).getString(R.string.notification_channel_ordinary), NotificationManager.IMPORTANCE_LOW));
         handler.post(engine::reset);
         updateNotification();
     }
@@ -191,17 +189,10 @@ public final class AdAccessibilityService extends AccessibilityService {
     private void updateNotification() {
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (!config.master || config.privileged || !getSharedPreferences("local", MODE_PRIVATE).getBoolean("ongoingNotification", true)) { manager.cancel(1); return; }
-        PendingIntent pause = PendingIntent.getBroadcast(this, 1, new Intent(this, PauseReceiver.class),
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        PendingIntent open = PendingIntent.getActivity(this, 2, new Intent(this, MainActivity.class),
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder builder = new Notification.Builder(this, "service").setSmallIcon(R.drawable.ic_shield)
-                .setContentTitle("净启 · 无障碍引擎").setContentText("仅处理已选应用 · 点击管理或立即暂停")
-                .setContentIntent(open).addAction(new Notification.Action.Builder(null, "立即暂停", pause).build())
-                .setOngoing(true).setShowWhen(false);
-        if (config.manualExit) builder.addAction(new Notification.Action.Builder(null, "退出广告（返回一次）", io.github.adkiller.ui.ExitAdActivity.pending(this)).build());
-        try { manager.notify(1, builder.build()); } catch (SecurityException ignored) { /* Optional notification permission. */ }
+        Notification notification=io.github.adkiller.ui.NotificationUi.ordinary(this,config.manualExit);
+        try { manager.notify(1, notification); } catch (SecurityException ignored) { /* Optional notification permission. */ }
     }
+
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {
         int changes=android.os.Build.VERSION.SDK_INT>=28 ? event.getWindowChanges() : io.github.adkiller.core.WindowGate.RELEVANT_CHANGES;
         if (engine != null && io.github.adkiller.core.WindowGate.relevant(event.getEventType(),changes)) {

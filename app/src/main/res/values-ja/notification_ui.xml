@@ -1,0 +1,13 @@
+<resources>
+    <string name="notification_accessibility">"Jingqi · ユーザー補助エンジン"</string>
+    <string name="notification_privileged">"Jingqi · 特権バックグラウンドサービス"</string>
+    <string name="notification_scope">"対象アプリのみ · 管理またはすぐに一時停止"</string>
+    <string name="notification_pause">"すぐに一時停止"</string>
+    <string name="notification_exit">"広告を終了（1回戻る）"</string>
+    <string name="notification_channel_ordinary">"動作状況と緊急一時停止"</string>
+    <string name="notification_channel_privileged">"Shizuku 特権エンジンの常駐と一時停止"</string>
+    <string name="overlay_exit">"広告を終了"</string>
+    <string name="overlay_exit_description">"1回戻って広告を終了。長押しですぐに Jingqi を一時停止"</string>
+    <string name="tile_running">"Jingqi · タップして一時停止"</string>
+    <string name="tile_paused">"Jingqi · 一時停止中"</string>
+</resources>

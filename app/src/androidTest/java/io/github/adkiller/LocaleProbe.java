@@ -58,6 +58,7 @@ final class LocaleProbe {
                     exercisePackageChoices(test,main,store);
                     exerciseRuleEditor(test,main,store);
                     exerciseToolPanels(test,main);
+                    exerciseNotificationUi(test,main);
                     exerciseImportConfirmations(test,main,store);
                 }finally{onMain(test,main::finish);test.waitForIdleSync();}
                 // Resource localization cannot translate or enable the saved Chinese matching literal.
@@ -231,6 +232,7 @@ final class LocaleProbe {
                     if(list!=null)for(int row=0;row<list.getAdapter().getCount();row++)found|=list.getAdapter().getItem(row).toString().contains(activity.getString(content[index]));
                     check(found,"Tool disclosure missing or not localized: "+panels[index]);
                     if(index==2)check(list!=null && list.getAdapter().getItem(0).toString().equals("com.example.video"),"Video app package was translated");
+                    check(activity.getString(R.string.tools_diagnostics_body,"version",35,"true","原始状态","false","false",1,2,3,4,"true").contains("原始状态"),"Broken diagnostic format or translated raw status");
                     // No picker/browser launch, screenshot arm, Back, selector submission or tool-data clearing.
                     dialog.cancel();
                 });test.waitForIdleSync();
@@ -238,6 +240,35 @@ final class LocaleProbe {
                 check(Objects.equals(dnsRecord,new PrivateDnsJournal(test.getTargetContext()).read()),"Tools changed DNS recovery record");
             }finally{if(dialog!=null)onMain(test,dialog::dismiss);}
         }
+    }
+    private static void exerciseNotificationUi(UiSmokeInstrumentation test,Activity activity){
+        Map<String,?> before=test.getTargetContext().getSharedPreferences("local",0).getAll();
+        onMain(test,()->{
+            // On API26 this deliberately starts from the unwrapped base, as Services do.
+            // API33+ uses the foreground app's framework locale, not a stale test-only Context.
+            android.content.Context owner=Build.VERSION.SDK_INT<33?test.getTargetContext():activity;
+            android.app.Notification ordinary=NotificationUi.ordinary(owner,false);
+            android.app.Notification exit=NotificationUi.ordinary(owner,true);
+            android.app.Notification privileged=NotificationUi.privileged(owner,"原始 IPC 状态",true);
+            check(ordinary.getChannelId().equals("service") && privileged.getChannelId().equals("privileged"),"Notification channel identity changed");
+            check(ordinary.extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString().equals(activity.getString(R.string.notification_accessibility)),"Ordinary title not localized");
+            check(ordinary.extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString().equals(activity.getString(R.string.notification_scope)),"Ordinary notification scope not localized");
+            check(privileged.extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString().equals(activity.getString(R.string.notification_privileged)),"Privileged title not localized");
+            check(privileged.extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString().equals("原始 IPC 状态"),"IPC status was translated or interpreted");
+            check(ordinary.actions.length==1 && exit.actions.length==2 && privileged.actions.length==2,"Manual exit notification gate changed");
+            for(android.app.Notification notification:new android.app.Notification[]{ordinary,exit,privileged}){
+                check(notification.contentIntent!=null && notification.getSmallIcon()!=null,"Notification management/icon missing");
+                check((notification.flags & android.app.Notification.FLAG_ONGOING_EVENT)!=0,"Ongoing notification flag missing");
+                check(notification.actions[0].title.toString().equals(activity.getString(R.string.notification_pause)),"Pause action not localized");
+                for(android.app.Notification.Action action:notification.actions){
+                    check(action.actionIntent.getCreatorUid()==android.os.Process.myUid(),"Foreign notification PendingIntent owner");
+                    if(Build.VERSION.SDK_INT>=31)check(action.actionIntent.isImmutable(),"Mutable action PendingIntent");
+                }
+                if(notification.actions.length==2)check(notification.actions[1].title.toString().equals(activity.getString(R.string.notification_exit)),"Exit action not localized");
+            }
+            // Build only: never post a notification, send a PendingIntent, start/bind a service or execute Back.
+        });
+        check(before.equals(test.getTargetContext().getSharedPreferences("local",0).getAll()),"Notification UI builder changed private state");
     }
     private static void exerciseImportConfirmations(UiSmokeInstrumentation test,Activity activity,Store store)throws Exception{
         SharedPreferences prefs=test.getTargetContext().getSharedPreferences("local",0);

@@ -13,7 +13,8 @@ public final class PauseTileService extends TileService {
         if (tile == null) return;
         boolean running = new Store(this).load().master;
         tile.setState(running ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
-        tile.setLabel(running ? "净启 · 点按暂停" : "净启 · 已暂停");
+        tile.setLabel(io.github.adkiller.ui.AppLanguage.wrap(this).getString(running
+                ?io.github.adkiller.R.string.tile_running:io.github.adkiller.R.string.tile_paused));
         tile.updateTile();
     }
 }

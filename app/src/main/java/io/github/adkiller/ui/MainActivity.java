@@ -919,8 +919,8 @@ public final class MainActivity extends LocalizedActivity {
         action(body,"i",getString(R.string.tools_diagnostics),getString(R.string.tools_diagnostics_hint),getString(R.string.common_view),()->{
             Config c=store.load();
             message(getString(R.string.tools_diagnostics_title),getString(R.string.tools_diagnostics_body,
-                    io.github.adkiller.BuildConfig.VERSION_NAME,Build.VERSION.SDK_INT,accessibilityEnabled(),shizukuStatus(),c.master,c.privileged,
-                    c.enabledApps.size(),c.whitelist.size(),c.rules.size(),c.videoApps.size(),getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()));
+                    io.github.adkiller.BuildConfig.VERSION_NAME,Build.VERSION.SDK_INT,String.valueOf(accessibilityEnabled()),shizukuStatus(),String.valueOf(c.master),String.valueOf(c.privileged),
+                    c.enabledApps.size(),c.whitelist.size(),c.rules.size(),c.videoApps.size(),String.valueOf(getSystemService(android.app.NotificationManager.class).areNotificationsEnabled())));
         });
         divider(body);
         action(body,"i",getString(R.string.tools_performance),getString(R.string.tools_performance_hint),getString(R.string.common_view),()->message(getString(R.string.tools_performance_title), getString(R.string.tools_performance_notice)+AdAccessibilityService.performanceReport()+getString(R.string.tools_performance_shizuku)+io.github.adkiller.service.EngineHostService.performanceReport()));

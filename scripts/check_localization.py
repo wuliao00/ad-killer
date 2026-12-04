@@ -64,11 +64,19 @@ assert 'getString(R.string.apps_description,app.label,status)' in main
 assert 'getString(R.string.rules_count,c.rules.size())' in main
 assert 'catch (Rule.ValidationException invalid)' in main
 probe=Path('app/src/androidTest/java/io/github/adkiller/LocaleProbe.java').read_text()
-for test in ('exercisePages(test,main,store)','exercisePackageChoices(test,main,store)','exerciseRuleEditor(test,main,store)','exerciseSettingsPanels(test,main,store)','exerciseToolPanels(test,main)','exerciseImportConfirmations(test,main,store)'):
+for test in ('exercisePages(test,main,store)','exercisePackageChoices(test,main,store)','exerciseRuleEditor(test,main,store)','exerciseSettingsPanels(test,main,store)','exerciseToolPanels(test,main)','exerciseImportConfirmations(test,main,store)','exerciseNotificationUi(test,main)'):
     assert test in probe,test
 assert 'getSystemLocales()' in probe and 'dialog.cancel()' in probe and 'exerciseConsent(test,main,store)' in probe
 for file in ('LearningActivity.java','LearningPreviewView.java'):
     assert not re.search(r'"[^"\n]*[\u4e00-\u9fff][^"\n]*"',(base/file).read_text()),file
+notifications=(base/'NotificationUi.java').read_text()
+for forbidden in ('startActivity(', 'startService(', 'startForeground(', '.notify(', '.send(', 'setMaster(', 'requestPermission(', 'bindService('):
+    assert forbidden not in notifications,forbidden
+assert 'new Intent(owner,PauseReceiver.class)' in notifications and 'new Intent(owner,MainActivity.class)' in notifications
+assert 'PendingIntent.FLAG_IMMUTABLE' in notifications and 'if(manualExit)' in notifications
+assert 'ExitAdActivity.pending(owner)' in notifications and 'AppLanguage.wrap(context)' in notifications
+assert 'NotificationUi.ordinary(this,config.manualExit)' in Path('app/src/main/java/io/github/adkiller/service/AdAccessibilityService.java').read_text()
+assert 'NotificationUi.privileged(this,status,store.load().manualExit)' in Path('app/src/main/java/io/github/adkiller/service/EngineHostService.java').read_text()
 workflow=Path('.github/workflows/android.yml').read_text()
 assert 'and locales_ok' in workflow and 'len(logs) == 7' in workflow
 print('PASS: isolated locale configuration, three-way extracted-resource/format parity, localized preview; whole-app coverage still incomplete')

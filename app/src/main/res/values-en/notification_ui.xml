@@ -1,0 +1,13 @@
+<resources>
+    <string name="notification_accessibility">"Jingqi · accessibility engine"</string>
+    <string name="notification_privileged">"Jingqi · privileged background service"</string>
+    <string name="notification_scope">"Selected apps only · manage or pause now"</string>
+    <string name="notification_pause">"Pause now"</string>
+    <string name="notification_exit">"Exit ad (one Back)"</string>
+    <string name="notification_channel_ordinary">"Status and emergency pause"</string>
+    <string name="notification_channel_privileged">"Shizuku foreground engine and pause"</string>
+    <string name="overlay_exit">"Exit ad"</string>
+    <string name="overlay_exit_description">"Exit ad with one Back; long-press to pause Jingqi immediately"</string>
+    <string name="tile_running">"Jingqi · tap to pause"</string>
+    <string name="tile_paused">"Jingqi · paused"</string>
+</resources>

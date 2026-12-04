@@ -3,7 +3,6 @@ package io.github.adkiller.service;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.app.Service;
 import android.content.ComponentName;
 import android.content.Context;
@@ -20,7 +19,6 @@ import io.github.adkiller.data.Store;
 import io.github.adkiller.privileged.IEngineCallback;
 import io.github.adkiller.privileged.IPrivilegedEngine;
 import io.github.adkiller.privileged.PrivilegedEngineService;
-import io.github.adkiller.ui.MainActivity;
 import rikka.shizuku.Shizuku;
 
 /** User-visible foreground lifetime; no wake locks, boot receiver, alarms or background restart loops. */
@@ -109,7 +107,7 @@ public final class EngineHostService extends Service {
         started = true;
         running = false;
         getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(
-                "privileged", "Shizuku 特权引擎常驻与暂停", NotificationManager.IMPORTANCE_LOW));
+                "privileged", io.github.adkiller.ui.AppLanguage.wrap(this).getString(R.string.notification_channel_privileged), NotificationManager.IMPORTANCE_LOW));
         startForeground(2, notification("正在连接 Shizuku…"));
         preferences = getSharedPreferences("local", MODE_PRIVATE);
         preferences.registerOnSharedPreferenceChangeListener(listener);
@@ -160,17 +158,7 @@ public final class EngineHostService extends Service {
         stopSelf();
     }
     private Notification notification(String status) {
-        PendingIntent pause = PendingIntent.getBroadcast(this, 3, new Intent(this, PauseReceiver.class),
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        PendingIntent open = PendingIntent.getActivity(this, 4, new Intent(this, MainActivity.class),
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder builder = new Notification.Builder(this, "privileged").setSmallIcon(R.drawable.ic_shield)
-                .setContentTitle("净启 · 特权后台服务").setContentText(status).setContentIntent(open)
-                .addAction(new Notification.Action.Builder(null, "立即暂停", pause).build())
-                .setOngoing(true).setShowWhen(false);
-        if (store.load().manualExit) builder.addAction(new Notification.Action.Builder(null, "退出广告（返回一次）",
-                io.github.adkiller.ui.ExitAdActivity.pending(this)).build());
-        return builder.build();
+        return io.github.adkiller.ui.NotificationUi.privileged(this,status,store.load().manualExit);
     }
     @Override public IBinder onBind(Intent intent) { return null; }
     @Override public void onDestroy() {

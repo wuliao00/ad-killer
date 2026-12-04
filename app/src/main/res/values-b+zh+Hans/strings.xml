@@ -139,6 +139,17 @@
   <string name="rule_error_text">"文字须为 1–32 字，不能包含支付、授权、下载等敏感操作"</string>
   <string name="rule_error_id">"控件 ID 须为 应用包名:id/控件名，或留空"</string>
   <string name="rule_error_identity">"规则 ID 无效，未保存"</string>
+  <string name="notification_accessibility">"净启 · 无障碍引擎"</string>
+  <string name="notification_privileged">"净启 · 特权后台服务"</string>
+  <string name="notification_scope">"仅处理已选应用 · 点击管理或立即暂停"</string>
+  <string name="notification_pause">"立即暂停"</string>
+  <string name="notification_exit">"退出广告（返回一次）"</string>
+  <string name="notification_channel_ordinary">"运行状态与紧急暂停"</string>
+  <string name="notification_channel_privileged">"Shizuku 特权引擎常驻与暂停"</string>
+  <string name="overlay_exit">"退出广告"</string>
+  <string name="overlay_exit_description">"退出广告，返回一次；长按立即暂停净启"</string>
+  <string name="tile_running">"净启 · 点按暂停"</string>
+  <string name="tile_paused">"净启 · 已暂停"</string>
   <string name="dns_title">可选 Private DNS</string>
   <string name="dns_intro">默认关闭，仅主用户 Android 9+。通过 Shizuku 修改系统的加密 DNS 主机名，不使用 VPN，也不禁用应用组件。DNS 只能过滤部分域名，不能保证去广告；所选提供商可看到 DNS 查询，错误配置可能导致全设备断网。</string>
   <string name="dns_recovery_warning">写入前将原值保存到独立私有恢复记录，不随规则导出或普通重置删除。卸载、清除应用存储或手动删除记录会丢失备份，系统 DNS 不会自动恢复。Shizuku 断开时请到系统网络设置手动恢复。此功能独立于自动点击总开关，暂停点击不会恢复 DNS。</string>
