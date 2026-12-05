@@ -12,7 +12,7 @@ public final class GkdVersionNameTest {
     private JSONObject source(JSONObject group,JSONObject...rules)throws Exception{
         JSONArray values=new JSONArray();for(JSONObject r:rules)values.put(r);
         return new JSONObject().put("apps",new JSONArray().put(new JSONObject().put("id","com.example.test")
-                .put("groups",new JSONArray().put(group.put("rules",values)))));
+                .put("groups",new JSONArray().put(new JSONObject(group.toString()).put("rules",values)))));
     }
     private RuleImport.Report parse(JSONObject source)throws Exception{
         return RuleImport.parseForApps(source.toString(),Collections.emptyList(),null,SnapshotSelectors::validate);
@@ -90,7 +90,8 @@ public final class GkdVersionNameTest {
         assertTrue(parse(source(new JSONObject(),rule().put("versionNames",max+"a"))).rules.isEmpty());
     }
     @Test public void wireRoundTripIsImmutableAndBackupRemainsPaused()throws Exception{
-        Rule r=parse(source(new JSONObject().put("versionNames","原文 v1"),rule().put("order",-3).put("matchRoot",true))).rules.get(0);
+        JSONObject group=new JSONObject().put("versionNames","原文 v1");
+        Rule r=parse(source(group,rule().put("order",-3).put("matchRoot",true))).rules.get(0);assertFalse(group.has("rules"));
         JSONObject wire=r.gkd.json();GkdSpec copy=new GkdSpec(wire);
         wire.getJSONArray("versionName").getJSONObject(0).put("versionNames","changed");
         copy.versionName.json().getJSONObject(0).put("versionNames","changed");

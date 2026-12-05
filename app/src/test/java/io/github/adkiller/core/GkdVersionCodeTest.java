@@ -12,7 +12,7 @@ public final class GkdVersionCodeTest {
     private JSONObject source(JSONObject group,JSONObject...rules)throws Exception{
         JSONArray values=new JSONArray();for(JSONObject r:rules)values.put(r);
         return new JSONObject().put("apps",new JSONArray().put(new JSONObject().put("id","com.example.test")
-                .put("groups",new JSONArray().put(group.put("rules",values)))));
+                .put("groups",new JSONArray().put(new JSONObject(group.toString()).put("rules",values)))));
     }
     private RuleImport.Report parse(JSONObject source)throws Exception{
         return RuleImport.parseForApps(source.toString(),Collections.emptyList(),null,SnapshotSelectors::validate);
@@ -107,7 +107,8 @@ public final class GkdVersionCodeTest {
         assertEquals("gkd-reference-v9",s.json().getJSONObject("base").getString("engine"));
     }
     @Test public void defensiveWireAndBackupKeepOriginalConditionsAndPausedState()throws Exception{
-        Rule r=parse(source(layer(new JSONObject().put("minimum",3)),rule())).rules.get(0);
+        JSONObject group=layer(new JSONObject().put("minimum",3));
+        Rule r=parse(source(group,rule())).rules.get(0);assertFalse(group.has("rules"));
         JSONObject wire=r.gkd.json();GkdSpec copy=new GkdSpec(wire);
         wire.getJSONArray("versionCode").getJSONObject(0).getJSONObject("versionCode").put("minimum",9);
         copy.versionCode.json().getJSONObject(0).getJSONObject("versionCode").put("minimum",9);

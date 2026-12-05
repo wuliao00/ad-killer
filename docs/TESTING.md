@@ -722,3 +722,12 @@ Four actual app locales open/cancel a v10/v9/v7/v6/v8 read-only imported shared 
 localized bounded-code disclosure and untranslated1234567/2345678, original names/selector,
 with all private preferences/revision/DNS recovery unchanged. These are not complete human/OEM
 translation, real-ad, power, Shizuku daemon or signing-upgrade acceptance.
+
+
+Version-test source factories now copy the group before attaching the source rules array.
+Previously reusing an invalid group as a rule-layer fixture could also copy the helper-added
+`rules` key, making rejection pass for an unrelated unknown-field reason. Both name/code
+factories are detached, and existing defensive-roundtrip cases assert no input-layer mutation.
+No assertion is removed or weakened, and no production code changes in this follow-up.
+The first v10 run1bba023 /47571694863 is preserved independently; its result must not
+be substituted for the follow-up SHA with these stricter fixtures.
