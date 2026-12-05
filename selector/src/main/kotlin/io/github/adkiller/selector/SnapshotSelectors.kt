@@ -138,6 +138,8 @@ object SnapshotSelectors {
         }
         private val observer = object : SelectorObserver<Ref> {
             override val enabled = true
+            override val checkpointOnly = true
+            override fun checkpoint() { tick() }
             override fun record(event: SelectorEvaluation<Ref>) { tick() }
         }
         fun first(selector: Selector): Ref? {

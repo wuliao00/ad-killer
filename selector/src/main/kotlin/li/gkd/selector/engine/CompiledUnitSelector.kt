@@ -1,4 +1,4 @@
-// Derived from GKD 301e7e0 (GPL-3.0). JVM-only adaptation: JS annotations removed; see selector/NOTICE.md.
+// Derived from GKD 301e7e0 (GPL-3.0). Local adaptations including checkpoint-only observers: see selector/NOTICE.md.
 package li.gkd.selector.engine
 
 import li.gkd.selector.FastQuery
@@ -10,6 +10,7 @@ import li.gkd.selector.SelectorEvaluationKind
 import li.gkd.selector.SelectorMatchStep
 import li.gkd.selector.SelectorMatchUnit
 import li.gkd.selector.SelectorObserver
+import li.gkd.selector.recordOrCheckpoint
 import li.gkd.selector.SelectorSourceMap
 import li.gkd.selector.SelectorTypeErrorKind
 import li.gkd.selector.TraversalCandidate
@@ -109,7 +110,7 @@ internal class CompiledUnitSelector(
                                     propertySelectors[index - 1].fastQueryList?.isNotEmpty() ==
                                         true)
                     ) {
-                        observer.record(
+                        observer.recordOrCheckpoint {
                             SelectorEvaluation(
                                 node = candidate.current,
                                 unit = unit,
@@ -128,8 +129,8 @@ internal class CompiledUnitSelector(
                                     )
                                         false
                                     else null,
-                            ),
-                        )
+                            )
+                        }
                     }
                 },
             ) ?: return null

@@ -1,4 +1,4 @@
-// Derived from GKD 301e7e0 (GPL-3.0). JVM-only adaptation: JS annotations removed; see selector/NOTICE.md.
+// Derived from GKD 301e7e0 (GPL-3.0). Local adaptations including checkpoint-only observers: see selector/NOTICE.md.
 package li.gkd.selector.engine
 
 import li.gkd.selector.FastQuery
@@ -10,6 +10,7 @@ import li.gkd.selector.SelectorEvaluation
 import li.gkd.selector.SelectorEvaluationKind
 import li.gkd.selector.SelectorMatch
 import li.gkd.selector.SelectorObserver
+import li.gkd.selector.recordOrCheckpoint
 import li.gkd.selector.SelectorSourceMap
 import li.gkd.selector.SelectorType
 import li.gkd.selector.TypeCheckFailure
@@ -47,7 +48,7 @@ private constructor(
             { units[it].matchExplained(context, adapter, options, observer, it) },
             { opcode, skipped, result ->
                 if (observer.enabled)
-                    observer.record(
+                    observer.recordOrCheckpoint {
                         SelectorEvaluation(
                             node = context.current,
                             kind =
@@ -60,8 +61,8 @@ private constructor(
                                     else -> "!"
                                 },
                             matched = result,
-                        ),
-                    )
+                        )
+                    }
             },
         )
 

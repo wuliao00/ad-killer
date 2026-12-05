@@ -1,4 +1,4 @@
-// Derived from GKD 301e7e0 (GPL-3.0). JVM-only adaptation: JS annotations removed; see selector/NOTICE.md.
+// Derived from GKD 301e7e0 (GPL-3.0). Local adaptations including checkpoint-only observers: see selector/NOTICE.md.
 package li.gkd.selector
 
 import li.gkd.selector.relation.RelationExpression
@@ -214,14 +214,14 @@ public abstract class NodeAdapter<T : Any> {
         observer: SelectorObserver<T>? = null,
     ): Sequence<T> = sequence {
         if (options.fastQuery && selector.fastQueries.isNotEmpty() && observer?.enabled == true) {
-            observer.record(
+            observer.recordOrCheckpoint {
                 SelectorEvaluation(
                     node = node,
                     kind = SelectorEvaluationKind.FastQueryScope,
                     expression = selector.toString(),
                     matched = null,
-                ),
-            )
+                )
+            }
         }
         var visited = false
         queryDescendants(node, selector, options).forEach { childNode ->
@@ -231,14 +231,14 @@ public abstract class NodeAdapter<T : Any> {
             }
         }
         if (!visited && observer?.enabled == true)
-            observer.record(
+            observer.recordOrCheckpoint {
                 SelectorEvaluation(
                     node = node,
                     kind = SelectorEvaluationKind.NoCandidates,
                     expression = selector.toString(),
                     matched = null,
-                ),
-            )
+                )
+            }
     }
 
     public fun querySelector(

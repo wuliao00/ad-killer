@@ -32,3 +32,16 @@ local variables. These avoid upgrading the Android build toolchain merely for co
 
 The upstream simple-regex optimization also enforces the same 4096-character input bound as the
 RE2/J hook; optimization may not bypass resource limits.
+
+
+Local checkpoint-only observer adaptation: the immutable-tree runtime needs a budget tick for every
+original observer event, but does not consume event objects or expression strings. SelectorObserver
+now defaults checkpointOnly=false and keeps the original detailed record behavior. Ten original
+record sites retain their enabled guards and use an inline recordOrCheckpoint helper. Only the
+runtime budget observer opts in, invokes the same tick at each event site, and skips constructing
+the discarded event/pretty-printed expression. Matching operands, adapter reads, event checkpoint
+counts, short circuits and limits remain. NodeAdapter, SelectorObserver, CompiledUnitSelector,
+SelectorProgram and PropertySelector have updated local hashes; original upstream hashes remain.
+This is a local optimization, not an upstream change or a guarantee against OS scheduling stalls.
+The original explanation tests are unchanged; new local differential tests cover targets, read order,
+checkpoint order, budget cutoffs, disabling and seeded trees for detailed vs checkpoint-only modes.

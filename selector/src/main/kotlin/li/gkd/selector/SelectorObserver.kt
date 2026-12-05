@@ -1,11 +1,23 @@
-// Derived from GKD 301e7e0 (GPL-3.0). JVM-only adaptation: JS annotations removed; see selector/NOTICE.md.
+// Derived from GKD 301e7e0 (GPL-3.0). Local adaptations including checkpoint-only observers: see selector/NOTICE.md.
 package li.gkd.selector
 
 /** Observes only conditions actually evaluated. No node/value is read again for explanation. */
 public interface SelectorObserver<T : Any> {
     public val enabled: Boolean
 
+    /** Local adaptation: budget observers need the same event checkpoints, not diagnostic objects.
+     * Default false preserves upstream detailed observer behavior. Matching must not depend on this. */
+    public val checkpointOnly: Boolean get() = false
+
+    public fun checkpoint() { error("Checkpoint-only observer requires a checkpoint handler") }
+
     public fun record(event: SelectorEvaluation<T>)
+}
+
+/** Inline to avoid even a closure allocation on the budget-only branch. Callers retain the
+ * original enabled guards and evaluate matching operands before invoking this helper. */
+public inline fun <T : Any> SelectorObserver<T>.recordOrCheckpoint(event: () -> SelectorEvaluation<T>) {
+    if (checkpointOnly) checkpoint() else record(event())
 }
 
 /** Diagnostic event kinds with stable names for external output. */

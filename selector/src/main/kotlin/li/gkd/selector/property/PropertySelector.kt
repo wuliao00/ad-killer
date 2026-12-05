@@ -1,4 +1,4 @@
-// Derived from GKD 301e7e0 (GPL-3.0). JVM-only adaptation: JS annotations removed; see selector/NOTICE.md.
+// Derived from GKD 301e7e0 (GPL-3.0). Local adaptations including checkpoint-only observers: see selector/NOTICE.md.
 package li.gkd.selector.property
 
 import li.gkd.selector.FastQuery
@@ -7,6 +7,7 @@ import li.gkd.selector.NodeAdapter
 import li.gkd.selector.SelectorEvaluation
 import li.gkd.selector.SelectorEvaluationKind
 import li.gkd.selector.SelectorObserver
+import li.gkd.selector.recordOrCheckpoint
 import li.gkd.selector.SourceMapped
 import li.gkd.selector.syntax.SelectorPrinter
 
@@ -55,7 +56,7 @@ internal class PropertySelector(
                         actual.length > name.length &&
                             actual[actual.length - name.length - 1] == '.' &&
                             actual.endsWith(name))
-            observer.record(
+            observer.recordOrCheckpoint {
                 SelectorEvaluation(
                     node = context.current,
                     unit = unit,
@@ -66,11 +67,11 @@ internal class PropertySelector(
                     left = actual,
                     right = name,
                     operator = "class_suffix",
-                ),
-            )
+                )
+            }
             if (!matched) {
                 if (filters.isNotEmpty() && observer.enabled)
-                    observer.record(
+                    observer.recordOrCheckpoint {
                         SelectorEvaluation(
                             node = context.current,
                             unit = unit,
@@ -78,8 +79,8 @@ internal class PropertySelector(
                             kind = SelectorEvaluationKind.Skipped,
                             expression = "filters after name mismatch",
                             matched = null,
-                        ),
-                    )
+                        )
+                    }
                 return false
             }
         }
@@ -95,7 +96,7 @@ internal class PropertySelector(
                             val right = comparison.right.evaluate(context, adapter)
                             val result = comparison.compareEvaluated(left, right)
                             if (observer.enabled)
-                                observer.record(
+                                observer.recordOrCheckpoint {
                                     SelectorEvaluation(
                                         node = context.current,
                                         unit = unit,
@@ -106,13 +107,13 @@ internal class PropertySelector(
                                         left = left,
                                         right = right,
                                         operator = comparison.operator.key,
-                                    ),
-                                )
+                                    )
+                                }
                             result
                         },
                         { expression, result, skipped ->
                             if (observer.enabled)
-                                observer.record(
+                                observer.recordOrCheckpoint {
                                     SelectorEvaluation(
                                         node = context.current,
                                         unit = unit,
@@ -123,10 +124,10 @@ internal class PropertySelector(
                                                 expression.operator.key
                                             else "!",
                                         matched = result,
-                                    ),
-                                )
+                                    )
+                                }
                             if (skipped != null && observer.enabled)
-                                observer.record(
+                                observer.recordOrCheckpoint {
                                     SelectorEvaluation(
                                         node = context.current,
                                         unit = unit,
@@ -135,13 +136,13 @@ internal class PropertySelector(
                                         expression =
                                             "${(expression as LogicalExpression).operator.key}: right operand skipped",
                                         matched = null,
-                                    ),
-                                )
+                                    )
+                                }
                         },
                     )
             if (!matched) {
                 if (index < filters.lastIndex && observer.enabled)
-                    observer.record(
+                    observer.recordOrCheckpoint {
                         SelectorEvaluation(
                             node = context.current,
                             unit = unit,
@@ -150,8 +151,8 @@ internal class PropertySelector(
                             expression =
                                 "filters ${index + 1}..${filters.lastIndex} after failed filter",
                             matched = null,
-                        ),
-                    )
+                        )
+                    }
                 return false
             }
         }

@@ -172,3 +172,16 @@ assert probe.count('beginTrace(orderedTrace,authorizationChecks,traceEpoch)')==3
 assert probe.count('fixturePassLedger=')==5 and 'metadataReads=' in probe
 assert 'refusal.reason==NodeEngine.ReferenceReason.TREE_INPUT' in probe
 print('PASS: typed original capture TIME/INPUT checkpoints, unchanged clock-read/short-circuit budgets, v9/v10 fixture ledgers without assertion relaxation (source checks only)')
+
+observer=Path('selector/src/main/kotlin/li/gkd/selector/SelectorObserver.kt').read_text()
+assert 'public val checkpointOnly: Boolean get() = false' in observer
+assert 'public inline fun <T : Any> SelectorObserver<T>.recordOrCheckpoint' in observer
+assert 'if (checkpointOnly) checkpoint() else record(event())' in observer
+assert 'override val checkpointOnly = true' in bridge and 'override fun checkpoint() { tick() }' in bridge
+record_sites=0
+for name in ('NodeAdapter.kt','engine/CompiledUnitSelector.kt','engine/SelectorProgram.kt','property/PropertySelector.kt'):
+    source=Path('selector/src/main/kotlin/li/gkd/selector',name).read_text()
+    assert 'observer.record(' not in source
+    record_sites+=source.count('observer.recordOrCheckpoint {')
+assert record_sites==10,'Do not drop original observer budget checkpoints'
+print('PASS: checkpoint-only observer avoids discarded event/text construction at all ten original guarded charge sites; detailed behavior remains default (source checks only)')

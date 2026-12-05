@@ -769,3 +769,31 @@ action-count or sample-count assertions include it. It does not read a tree or c
 permissions, budgets, priority, prewarming, retries or strict one/three-pass expectations.
 All prior tests remain. This closes an evidence gap, not a claimed reliability fix;
 current-SHA full JVM/Android matrix remains required.
+
+### Observed refusal and checkpoint-only observer optimization
+
+Diagnostic run6c99398 /47578499323 compiled, passed JVM/Lint/core and reached a real API35
+ordered-scene4 failure (check145858980873). Original first-pass ledger: elapsed413ms,
+CPU9.925922ms/wall187.619031ms, zero authorization checks; refusal was specifically
+REVALIDATE_SELECT/SELECTOR_TIME at operation20, original elapsed20429020ns. Second pass
+elapsed705ms, CPU4.813685ms/wall20.848659ms, one authorization check. This establishes that
+THIS first pass aborted the action-precheck selector before authorization; it is not evidence of
+a post-hit follow-up, capture timeout, or proof of a particular GC/OS scheduling cause. The run
+must remain a failure. Other historical cases without ledgers remain unknown.
+
+Inspection found discarded explanation work: each budget-only observer event was constructing
+SelectorEvaluation and rendering expression text just to call tick(). A local GPL adaptation now
+routes the same ten guarded event sites through inline recordOrCheckpoint. Default observers
+still get the same detailed objects. Only the immutable-tree budget observer opts into checkpoint
+mode, with the same tick and original operation/time checks; operands and node reads occur at
+the same sites. No event checkpoints are deleted, no tracing is disabled to bypass budgets, and
+no tree/query/action budget, timer, retry, priority or warm-up is added. Matching logic, observer
+enabled guards and all original upstream tests stay intact. Original/local hashes are recorded.
+
+Seven new local JVM tests cover skipped event factories, unchanged default event identity,
+18 selector cases with fast mode on/off, every tested read/event budget cutoff1..80 (1440 pairs),
+initially disabled/self-disabling observers,120 seeded trees, and fail-closed missing handlers.
+Detailed-vs-checkpoint tests compare target identities, exact adapter-read/checkpoint order,
+checkpoint counts and where a charged budget aborts. Existing deterministic original-clock tests
+still apply. These are semantic/operation-work checks, not measured speedup or proof that arbitrary
+scheduler stalls can no longer exceed10ms. Current-SHA Android26/34/35 CI remains required.

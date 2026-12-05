@@ -8,7 +8,7 @@
 - 调研快照：`301e7e0a2aeb6ede954dcb93dbf53e56ae45a57d`
 - 阅读：`gkd-app/src/androidMain/kotlin/li/gkd/app/priv/UserService.kt`、`CompatTaskStackListener.kt`、`priv/shizuku/PrivilegeShizukuStartService.kt`。
 - 观察：将需要额外权限的系统交互放入独立 UserService，通过 Binder 管理生命周期；采用系统回调而不是不断启动 shell 轮询。
-- **未复制 GKD 代码或规则**。本项目的节点匹配与事件引擎独立实现；提及架构不是对 GPL 代码的重新授权。如果以后复制其实现，应先按 GPL 要求审查本项目整体许可与源码交付。
+- **当前已按用户接受的 GPL-3.0 集成固定版本 GKD 选择器编译器及测试**，48个固定来源文件及本地适配哈希见 `selector/upstream.json`，改动与许可证见 `selector/NOTICE.md`、`LICENSE`、`licenses/GKD-GPL-3.0.txt`。早期“未复制代码”的调研说明已不适用于当前实现。没有内置无再分发授权的667原始规则；本地有界调度不能冒称完整GKD。
 
 ### Shizuku API / Demo — MIT
 
