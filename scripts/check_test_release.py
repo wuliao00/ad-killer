@@ -4,6 +4,7 @@ import copy
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import tempfile
 from unittest.mock import patch
@@ -31,13 +32,17 @@ def refuses(work):
     raise AssertionError('Invalid release input was accepted')
 
 
-original = policy.candidate(ROOT)
+original = json.loads((ROOT / 'docs/releases/TEST_CANDIDATE.json').read_text(), object_pairs_hook=policy.unique_object)
 check(original['channel'] == 'prerelease' and original['complete'] is False)
 with tempfile.TemporaryDirectory() as directory:
     root = Path(directory)
     (root / 'app').mkdir()
     (root / 'docs/releases').mkdir(parents=True)
+    # Ordinary/stable CI tests the policy on a fixture. Only the explicit publishing job compares
+    # against the LIVE app version; otherwise a retained beta candidate would block future stable CI.
     build = (ROOT / 'app/build.gradle.kts').read_text()
+    build = re.sub(r'\bversionName\s*=\s*"[^"]+"', 'versionName = "' + original['version'] + '"', build)
+    build = re.sub(r'\bversionCode\s*=\s*[0-9]+', 'versionCode = ' + str(original['versionCode']), build)
     notes = (ROOT / f'docs/releases/{original["version"]}.md').read_text()
     (root / 'app/build.gradle.kts').write_text(build)
     (root / f'docs/releases/{original["version"]}.md').write_text(notes)

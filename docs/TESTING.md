@@ -560,3 +560,12 @@ extra/missing layout and wrong API capture marker. These are synthetic negative 
 signing evidence. Workflow source checks preserve explicit opt-in, environment, prerequisites, exact
 binary hash, no-clobber draft publication, cleanup and separate stable gate. All workflow shell blocks
 are syntax-checked locally. Current-SHA hosted results are required; no publication is claimed by docs.
+
+
+Initial candidate run `f5c459b` / 47487172796 was deliberately cancelled before signing/publication
+while reviewing future stable-version compatibility: the offline policy checker initially compared
+the live app version to the retained beta candidate on EVERY ordinary build. The checker now uses
+a temporary candidate fixture for its negative tests, so a future stable version can still run CI;
+the real source-version comparison remains mandatory in the explicit publishing job. Production APK,
+recorded expectations, all device assertions/deadlines and the stable checklist are unchanged. This
+is a changed-source follow-up, not an unchanged retry to hide an intermittent device failure.
