@@ -630,3 +630,11 @@ Four real app locales open/cancel a v9→v7→v6→v8 read-only shared rule deta
 version source and localized limitations, and assert private preferences/DNS unchanged. No configuration
 write or signing attempt is made by these details. The increment needs current-SHA hosted compilation/
 JVM/Lint/safety/source+manifest and API26/34/35 acceptance; old green results do not transfer.
+
+
+Initial v9 run39e20ed /47491670478 compiled and ran the JVM tests, then failed one of13 new tests:
+the reversed-wrapper fixture directly changed `wire.base.base` to `wire`, accidentally constructing
+an in-memory JSONObject reference cycle. JSON serialization overflowed before schema validation;
+that object cannot be represented by JSON input. The intended finite reversed-envelope case now
+uses a detached copy of the inner object before wrapping the original wire. The same rejection
+assertion and all production code/budgets remain; no device matrix ran for that SHA.

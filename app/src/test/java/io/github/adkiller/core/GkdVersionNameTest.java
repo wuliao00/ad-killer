@@ -108,7 +108,7 @@ public final class GkdVersionNameTest {
         invalid.add(new JSONObject(wire.toString()).put("versionName",new JSONArray().put(new JSONObject()).put(new JSONObject())));
         for(String field:Arrays.asList("versionName","base")){JSONObject v=new JSONObject(wire.toString());v.remove(field);invalid.add(v);}
         for(JSONObject v:invalid){try{new GkdSpec(v);fail(v.toString());}catch(IllegalArgumentException|JSONException expected){}}
-        JSONObject inner=wire.getJSONObject("base");inner.put("base",wire);
+        JSONObject inner=new JSONObject(wire.getJSONObject("base").toString());inner.put("base",wire);
         try{new GkdSpec(inner);fail();}catch(IllegalArgumentException|JSONException expected){}
     }
     @Test public void sharedMembersMustHaveSameEffectiveNameConditionsAndNoPartialImport()throws Exception{
