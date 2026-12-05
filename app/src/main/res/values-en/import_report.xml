@@ -26,7 +26,7 @@
     <string name="report_reason_compound">"Multiple-node, anyMatches or missing selectors cannot be downgraded to single-node matching"</string>
     <string name="report_reason_capacity">"500-rule capacity reached; not silently truncated"</string>
     <string name="report_reason_selector">"Selector or context exceeds the implemented safe subset"</string>
-    <string name="report_reason_sharing">"Shared group has dangling, duplicate or multi-hop links, differing resets, unsupported conditions or exceeded budgets; whole group skipped"</string>
+    <string name="report_reason_sharing">"Shared group has invalid links or keys, differing resets, unsupported conditions or exceeded budgets; whole group skipped"</string>
     <string name="report_reason_ltt_hash">"Li Tiao Tiao package hash unresolved or colliding; package names are not guessed"</string>
     <string name="report_reason_ltt_settings">"Unsupported Li Tiao Tiao app behavior settings"</string>
     <string name="report_reason_ltt_popup">"Li Tiao Tiao popup or conditional actions are not supported"</string>

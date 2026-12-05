@@ -32,8 +32,9 @@ public final class GkdSpec {
         }else{data=payload;order=null;}
         String engine=data.has("engine")?data.getString("engine"):"";
         reference=data.has("engine");
-        boolean shared="gkd-reference-v5".equals(engine);
-        sharing=shared?new GkdSharing(data.getJSONObject("sharing")):null;
+        boolean sourceOrderedSharing="gkd-reference-v8".equals(engine);
+        boolean shared="gkd-reference-v5".equals(engine) || sourceOrderedSharing;
+        sharing=shared?new GkdSharing(data.getJSONObject("sharing"),sourceOrderedSharing):null;
         boolean inherited=shared || "gkd-reference-v4".equals(engine);
         boolean timed=inherited || "gkd-reference-v3".equals(engine);
         compound=timed || "gkd-reference-v2".equals(engine);
@@ -77,7 +78,7 @@ public final class GkdSpec {
     }
     private static boolean knownBase(JSONObject data,boolean allowOrder){
         Object base=data.opt("engine");
-        return base instanceof String && (Arrays.asList("gkd-reference-v1","gkd-reference-v2","gkd-reference-v3","gkd-reference-v4","gkd-reference-v5").contains(base)
+        return base instanceof String && (Arrays.asList("gkd-reference-v1","gkd-reference-v2","gkd-reference-v3","gkd-reference-v4","gkd-reference-v5","gkd-reference-v8").contains(base)
                 || allowOrder && "gkd-reference-v6".equals(base));
     }
     private static List<String> readSelectors(JSONObject data,String key)throws JSONException {

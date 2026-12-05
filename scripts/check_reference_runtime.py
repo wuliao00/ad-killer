@@ -76,3 +76,25 @@ assert 'group.has("matchRoot") || rule.has("matchRoot")' in importer
 assert "existing full window-root snapshot" in engine
 assert '"matchRoot"' not in bridge  # No incorrect root-only filtering added to selector evaluation.
 print('PASS: lossless strict v7 query-start metadata, canonical v7/v6/base order, root snapshot including descendants unchanged (source checks only)')
+
+# v8 copies current state-cell identities in source declaration order, never transitive union.
+assert 'boolean sourceOrderedSharing="gkd-reference-v8".equals(engine)' in spec
+assert 'new GkdSharing(data.getJSONObject("sharing"),sourceOrderedSharing)' in spec
+assert '"gkd-reference-v5","gkd-reference-v8").contains(base)' in spec
+assert 'bindingOrder=Collections.unmodifiableList(new ArrayList<>(raw.keySet()))' in sharing
+assert 'if(sourceOrdered)canonical.append("source-order:").append(bindingOrder)' in sharing
+assert 'for(int key:order)cells.put(key,cells.get(links.get(key)))' in sharing
+assert 'counts.get(member.countCell),cooldowns.get(member.cdCell)' in sharing
+assert 's.sourceOrdered && !rule.enabled' in sharing
+assert 'new GkdSharing(graph,true)' in importer and 'sharing.sourceOrdered?"gkd-reference-v8":"gkd-reference-v5"' in importer
+assert 'list.length()>32' in sharing and 'reset!=t.reset' in sharing
+assert '!"source-order-v1".equals(data.get("binding"))' in sharing
+assert 'graph.put("binding","source-order-v1")' in importer
+assert 'if(n<0 || n>Integer.MAX_VALUE' in sharing  # v5 key validation is not silently widened.
+main=(base/'ui/MainActivity.java').read_text()
+assert 'getString(R.string.rules_sharing_source_hint)' in main and 'getString(R.string.rules_sharing_source_mode)' in main
+probe=Path('app/src/androidTest/java/io/github/adkiller/CascadeProbe.java').read_text()
+assert 'sourceSharedRules()' in probe and 'scenario==0 && i==1' in probe and 'scenario==3' in probe
+assert 'Source-order sharing changed bounded scan counts' in probe
+assert 'exerciseSourceSharingDetails(test,main)' in Path('app/src/androidTest/java/io/github/adkiller/LocaleProbe.java').read_text()
+print('PASS: versioned source-order same-group count/CD copies, signed keys, old v5 retained, all-enabled complete graph required, no scheduler/action expansion (source checks only)')

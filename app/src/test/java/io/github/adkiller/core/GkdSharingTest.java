@@ -66,12 +66,10 @@ public final class GkdSharingTest {
         assertTrue(positive(runtime,a,1501));state(runtime,a,1501).attempted(1501);runtime.missing();
         assertFalse(positive(runtime,b,1701));
     }
-    @Test public void graphIsAtomicAndDanglingDuplicateMultiHopCyclesAndMixedResetReject()throws Exception{
+    @Test public void graphIsAtomicAndDanglingDuplicateAndMixedResetReject()throws Exception{
         List<JSONObject[]> invalid=Arrays.asList(
             new JSONObject[]{rule(0),rule(1).put("actionCdKey",99)},
             new JSONObject[]{rule(0),rule(0).put("actionCdKey",0)},
-            new JSONObject[]{rule(0),rule(1).put("actionCdKey",0),rule(2).put("actionCdKey",1)},
-            new JSONObject[]{rule(0).put("actionCdKey",1),rule(1).put("actionCdKey",0)},
             new JSONObject[]{rule(0).put("resetMatch","app"),rule(1).put("actionCdKey",0)},
             new JSONObject[]{rule(0),rule(1).put("actionCdKey",0).put("preKeys",new JSONArray().put(0))},
             new JSONObject[]{rule(0),rule(1).put("actionCdKey",0).put("matches","[unknownProp=1]")},
@@ -84,7 +82,7 @@ public final class GkdSharingTest {
         RuleImport.Report over=parse(source(new JSONObject(),large.toArray(new JSONObject[0])));assertEquals(33,over.skipped);assertTrue(over.rules.isEmpty());
     }
     @Test public void shadowedInvalidKeysAndValuesCannotDisappear()throws Exception{
-        for(Object bad:new Object[]{JSONObject.NULL,"0",true,-1,0.5,2147483648L}){
+        for(Object bad:new Object[]{JSONObject.NULL,"0",true,-2147483649L,0.5,2147483648L}){
             RuleImport.Report report=parse(source(new JSONObject().put("actionCdKey",bad),rule(0).put("actionCdKey",0),rule(1).put("actionCdKey",0)));
             assertTrue(String.valueOf(bad),report.rules.isEmpty());
             assertTrue(parse(source(new JSONObject(),rule(0),rule(1).put("actionMaximumKey",bad))).rules.isEmpty());

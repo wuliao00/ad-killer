@@ -34,6 +34,7 @@ public final class ImportReportDisplayTest {
             "多节点 matches / anyMatches / 缺失选择器不降级","达到 500 条容量，未静默截断","选择器或上下文超出已实现安全子集",
             "共享组含悬空/重复/多跳/重置差异/未实现条件或超预算，整组跳过","李跳跳包名哈希未解析或碰撞：不猜测包名",
             "李跳跳存在未支持的应用行为设置","李跳跳弹窗/条件动作尚不支持","李跳跳仅接收 =精确跳过文字，不扩大包含/ID/组合匹配"};
+        assertEquals(ImportReportDisplay.Reason.SHARING,ImportReportDisplay.reason("共享组含悬空/重复/非法 key/重置差异/未实现条件或超预算，整组跳过"));
         assertEquals(diagnostics.length+1,ImportReportDisplay.Reason.values().length);
         Set<ImportReportDisplay.Reason> seen=EnumSet.noneOf(ImportReportDisplay.Reason.class);
         for(String diagnostic:diagnostics){

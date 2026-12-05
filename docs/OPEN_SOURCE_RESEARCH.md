@@ -42,3 +42,13 @@
 - 当前仅支持主用户；Host 拒绝非主用户启动，特权端检查当前系统用户，切换到非主用户后不扫描/点击；工作资料、多用户场景不作为已支持功能。
 - shell/root 权限更大不意味着能删除没有可访问跳过控件的广告，更不意味着一定比普通无障碍更省电。需要按 `TESTING.md` 的方案测量后才能给出功耗结论。
 - 高权限进程可读屏且可操作界面，请只使用可信构建。防误触限制降低风险但不是零误触保证。
+
+### Source-order sharing review (v8 increment)
+
+Reviewed at the same pinned GPL-3.0 commit, without adding upstream files to the selector inventory:
+- [RuleSummaryBuilder.kt](https://github.com/gkd-kit/gkd/blob/301e7e0a2aeb6ede954dcb93dbf53e56ae45a57d/gkd-app/src/commonMain/kotlin/li/gkd/app/rule/RuleSummaryBuilder.kt): enabled same-group rules are created in declaration order, then bound in that order.
+- [ResolvedRule.kt](https://github.com/gkd-kit/gkd/blob/301e7e0a2aeb6ede954dcb93dbf53e56ae45a57d/gkd-app/src/commonMain/kotlin/li/gkd/app/rule/ResolvedRule.kt): own group then distinct scope groups, first matching key, separate count/CD sharing. preKeys depends on the last triggering execution; it is NOT implemented by this increment.
+- [RuleExecutionState.kt](https://github.com/gkd-kit/gkd/blob/301e7e0a2aeb6ede954dcb93dbf53e56ae45a57d/gkd-app/src/commonMain/kotlin/li/gkd/app/rule/RuleExecutionState.kt): sharing copies the target's current cell reference; later rebinding does not retroactively update aliases.
+- [RuleExecutionParameters.kt](https://github.com/gkd-kit/gkd/blob/301e7e0a2aeb6ede954dcb93dbf53e56ae45a57d/gkd-app/src/commonMain/kotlin/li/gkd/app/rule/RuleExecutionParameters.kt): direct raw donor values, not recursively inherited donor parameters.
+
+Local v8 is intentionally narrower: same-group only, ≤32 members, common reset and all members explicitly enabled. Old stored v5 semantics remain unchanged. Full scheduler/cross-group/prerequisite/action behavior is not inferred from this review. See CASCADE.md for executable boundaries and TESTING.md for current-SHA evidence requirements.

@@ -26,7 +26,7 @@
     <string name="report_reason_compound">"複数ノード、anyMatches、またはセレクター欠落を単一ノード照合に縮小できません"</string>
     <string name="report_reason_capacity">"500 ルールの上限に達しました。黙って切り詰めることはありません"</string>
     <string name="report_reason_selector">"セレクターまたはコンテキストが実装済みの安全な範囲外です"</string>
-    <string name="report_reason_sharing">"共有グループに未解決・重複・多段の参照、リセット条件の相違、未対応条件、または上限超過があり、グループ全体を除外"</string>
+    <string name="report_reason_sharing">"共有グループに無効な参照・キー、リセット条件の相違、未対応条件、または上限超過があり、グループ全体を除外"</string>
     <string name="report_reason_ltt_hash">"李跳跳のパッケージハッシュが未解決または衝突。パッケージ名は推測しません"</string>
     <string name="report_reason_ltt_settings">"李跳跳のアプリ動作設定に未対応の項目があります"</string>
     <string name="report_reason_ltt_popup">"李跳跳のポップアップ操作・条件付き操作には未対応です"</string>

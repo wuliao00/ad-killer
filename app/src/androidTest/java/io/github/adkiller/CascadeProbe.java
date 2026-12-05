@@ -253,6 +253,30 @@ final class CascadeProbe {
                 check(attempts.get()==beforeScope+(hit?1:0),"Query-start rearmed attempts");
             }
 
+            // v8 follows declaration-order state binding, while all final click/tree/session guards stay.
+            java.util.List<Rule> sourceSharing=sourceSharedRules();final int beforeSource=attempts.get();
+            for(int sourceCase=0;sourceCase<4;sourceCase++){
+                final int scenario=sourceCase;
+                int sourceWindow=launchFixture(test,automation,ACTIVITY,false,scenario==3);
+                on(handler,()->{
+                    config.rules.clear();
+                    if(scenario==1)config.rules.add(sourceSharing.get(2));
+                    else for(int i=0;i<sourceSharing.size();i++){
+                        Rule r=sourceSharing.get(i);boolean enabled=!(scenario==0 && i==1);
+                        config.rules.add(new Rule(r.id,r.packageName,r.label,r.viewId,enabled,r.textOnly,r.gkd));
+                    }
+                    config.localRevision++;engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,sourceWindow,0);
+                });
+                SystemClock.sleep(2400);on(handler,()->{});
+                int expected=beforeSource+(scenario>=2?1:0);
+                check(attempts.get()==expected,"Source-order sharing bypassed enabled/complete-tree/once gates in "+scenario+": "+stats.json());
+                check(stats.json().getInt("samples")== (scenario==2?1:3),"Source-order sharing changed bounded scan counts in "+scenario+": "+stats.json());
+                assertClicks(automation,scenario==2?1:0);assertNoMainBuffer(stats,"source-order sharing "+scenario);
+                on(handler,()->{for(int i=0;i<100;i++)engine.event(WindowGate.STATE,PKG,ACTIVITY,sourceWindow,0);});
+                SystemClock.sleep(500);on(handler,()->{});
+                check(attempts.get()==expected && stats.json().getInt("samples")== (scenario==2?1:3),"Source-order sharing rearmed an exhausted/attempted context");
+            }
+
         }finally{
             on(handler,engine::reset);thread.quitSafely();thread.join(3000);
         }
@@ -282,6 +306,21 @@ final class CascadeProbe {
         for(Rule r:report.rules){check(r.gkd.sharing!=null && !r.enabled,"Shared import lost graph or enabled itself");
             enabled.add(new Rule(r.id,r.packageName,r.label,r.viewId,true,r.textOnly,r.gkd));}
         return enabled;
+    }
+    private static java.util.List<Rule> sourceSharedRules()throws Exception{
+        org.json.JSONArray definitions=new org.json.JSONArray();
+        for(int key=0;key<3;key++){
+            org.json.JSONObject rule=new org.json.JSONObject().put("key",key).put("matches","[id='"+PKG+":id/skip']")
+                    .put("order",key-3).put("actionMaximum",key==2?1:0);
+            if(key<2)rule.put("actionMaximumKey",key+1);definitions.put(rule);
+        }
+        String source=new org.json.JSONObject().put("apps",new org.json.JSONArray().put(new org.json.JSONObject().put("id",PKG)
+                .put("groups",new org.json.JSONArray().put(new org.json.JSONObject().put("matchRoot",true).put("rules",definitions))))).toString();
+        RuleImport.Report report=RuleImport.parseForApps(source,java.util.Collections.emptyList(),null,io.github.adkiller.selector.SnapshotSelectors::validate);
+        check(report.rules.size()==3,"Source-sharing fixture rejected: "+report.summary());java.util.List<Rule> result=new java.util.ArrayList<>();
+        for(Rule r:report.rules){check(!r.enabled && r.gkd.sharing.sourceOrdered,"New sharing lost schema/default disabled state");
+            result.add(new Rule(r.id,r.packageName,r.label,r.viewId,true,r.textOnly,r.gkd));}
+        return result;
     }
     private static java.util.List<Rule> orderRules(int scenario)throws Exception{
         org.json.JSONObject a=new org.json.JSONObject().put("matches","[id='"+PKG+":id/skip']");

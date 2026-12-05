@@ -462,3 +462,35 @@ separate DNS recovery record are restored/unchanged. Existing cancel/append-disa
 and native-import tests are retained; external confirmation also requires the localized summary.
 These are synthetic presentation fixtures, not subscription coverage, translation/OEM sign-off or
 proof of import success. The current increment needs its own hosted build/device results.
+
+## Source-order shared count/CD cells (v8)
+
+The preceding report localization commit `3218f0972566f7fb2244b028d1cf2fc0ac1a547b` passed
+[47464137448](https://github.com/wuliao00/ad-killer/actions/runs/47464137448) attempt 1:
+build/Lint/all JVM/189 safety assertions/source guards and API26/34/35, each 22 PASS (checks
+145499293691/145500835472/145500612258). API35 actual components were COMPLETE,
+wallNs=4952431/threadCpuNs=4931864, last accepted budget elapsedNs=4855762. This is previous-SHA
+evidence, not acceptance of the sharing increment or proof that intermittent TIME is fixed.
+
+GkdSourceSharingTest adds 13 JVM cases. It tests current-cell copies, a forward chain that must NOT
+be transitively merged, reverse declarations, static order vs binding order, a three-cycle, independent
+count/CD identities, immediate raw donor vs recursive value inheritance, signed extremes/strict invalid
+keys, all-enabled/complete v8 vs historical v5, explicit version/downgrade boundaries, declaration-order
+signature conflicts and immutable copies, epoch/missing/package isolation, 240 seeded graphs checked
+against independent Object identity copies, 32/33 budgets and still-unsupported/mixed-reset rejection,
+and disabled backup round trips. Existing v5 cases now distinguish newly importable v8 chains/cycles
+from genuine atomic failures; old stored v5 still rejects those graphs and signatures remain unchanged.
+The old negative-key-invalid test uses an out-of-signed-range value: valid signed keys are now a v8
+feature, not coerced into existing v5.
+
+CascadeProbe uses actual fixture windows + the same production NodeEngine for four new cases:
+disabled middle member, missing members, all-enabled v7/v6/v8 once-only hit, and input-tree rejection.
+It retains exact three-pass vs one-hit sample counts, actual click counts, zero unused permissive-buffer
+queries, and duplicate-storm no-rearm assertions. JVM simulates multiple state attempts to inspect cell
+identity; instrumentation does NOT bypass the production one-attempt session cap to manufacture an
+action chain. All existing strict tests remain. Four app-locale contexts open/cancel real read-only
+v7/v6/v8 details and verify the new all-enabled/limited-sharing notice without preference/DNS changes.
+The report display accepts both old and new exact sharing-refusal diagnostics in one generic category;
+old stored reports are not rewritten. No new raw subscription is bundled. No deadline/budget/assertion
+relaxation, permission, polling, screenshot, coordinate/parent fallback or extra action is introduced.
+The increment needs its own current-SHA build/JVM/manifest/source/API26/34/35 results.

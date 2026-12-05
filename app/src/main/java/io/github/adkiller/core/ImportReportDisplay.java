@@ -19,14 +19,15 @@ public final class ImportReportDisplay {
         COMPOUND("多节点 matches / anyMatches / 缺失选择器不降级"),
         CAPACITY("达到 500 条容量，未静默截断"),
         SELECTOR("选择器或上下文超出已实现安全子集"),
-        SHARING("共享组含悬空/重复/多跳/重置差异/未实现条件或超预算，整组跳过"),
+        SHARING("共享组含悬空/重复/多跳/重置差异/未实现条件或超预算，整组跳过",
+                "共享组含悬空/重复/非法 key/重置差异/未实现条件或超预算，整组跳过"),
         LTT_HASH("李跳跳包名哈希未解析或碰撞：不猜测包名"),
         LTT_SETTINGS("李跳跳存在未支持的应用行为设置"),
         LTT_POPUP("李跳跳弹窗/条件动作尚不支持"),
         LTT_LITERAL("李跳跳仅接收 =精确跳过文字，不扩大包含/ID/组合匹配"),
-        UNKNOWN(null);
-        private final String diagnostic;
-        Reason(String diagnostic){this.diagnostic=diagnostic;}
+        UNKNOWN();
+        private final String[] diagnostics;
+        Reason(String...diagnostics){this.diagnostics=diagnostics.clone();}
     }
     public static final class Result {
         public final State state;
@@ -47,7 +48,7 @@ public final class ImportReportDisplay {
     }
     private ImportReportDisplay(){}
     public static Reason reason(String diagnostic){
-        if(diagnostic!=null)for(Reason reason:Reason.values())if(diagnostic.equals(reason.diagnostic))return reason;
+        if(diagnostic!=null)for(Reason reason:Reason.values())for(String known:reason.diagnostics)if(diagnostic.equals(known))return reason;
         return Reason.UNKNOWN;
     }
     private static Result empty(State state){

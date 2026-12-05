@@ -550,7 +550,7 @@
     <string name="report_reason_compound">"多节点、anyMatches 或缺失选择器不能降级为单节点匹配"</string>
     <string name="report_reason_capacity">"达到 500 条容量，未静默截断"</string>
     <string name="report_reason_selector">"选择器或上下文超出已实现的安全子集"</string>
-    <string name="report_reason_sharing">"共享组存在悬空、重复、多跳、重置差异、未实现条件或超预算，整组跳过"</string>
+    <string name="report_reason_sharing">"共享组存在无效引用、key、重置差异、未实现条件或超预算，整组跳过"</string>
     <string name="report_reason_ltt_hash">"李跳跳包名哈希未解析或碰撞，不猜测包名"</string>
     <string name="report_reason_ltt_settings">"李跳跳含未支持的应用行为设置"</string>
     <string name="report_reason_ltt_popup">"尚不支持李跳跳弹窗或条件动作"</string>
@@ -560,4 +560,6 @@
     <string name="report_raw_title">"原始导入诊断（不翻译）"</string>
     <string name="report_raw_notice">"以下为原始机器报告，含来源数据及未翻译的诊断。仅供阅读，不会执行，也不表示当前运行或规则已启用。\n\n"</string>
     <string name="report_raw_too_large">"原始报告超过显示上限，未截断显示；保存记录未修改。"</string>
+    <string name="rules_sharing_source_mode">" · v8 共享组须全部启用"</string>
+    <string name="rules_sharing_source_hint">"\n共享 v8：次数与冷却单元按来源声明次序逐条绑定，后续重绑定不会反向改写已绑定单元；不是递归合并。仅同组最多32条、相同重置模式，全部成员须显式启用；缺失、冲突或禁用任何成员时整组不执行。仍受单会话一次尝试及全部安全门禁限制，不启用 preKeys、跨组依赖、全局组或动作链。"</string>
 </resources>

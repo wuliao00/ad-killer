@@ -63,6 +63,7 @@ final class LocaleProbe {
                     StatusHistoryProbe.run(test,main);
                     exerciseNotificationUi(test,main);
                     ImportReportProbe.run(test,main);
+                    exerciseSourceSharingDetails(test,main);
                     exerciseImportConfirmations(test,main,store);
                 }finally{onMain(test,main::finish);test.waitForIdleSync();}
                 // Resource localization cannot translate or enable the saved Chinese matching literal.
@@ -275,6 +276,25 @@ final class LocaleProbe {
             // Build only: never post a notification, send a PendingIntent, start/bind a service or execute Back.
         });
         check(before.equals(test.getTargetContext().getSharedPreferences("local",0).getAll()),"Notification UI builder changed private state");
+    }
+    private static void exerciseSourceSharingDetails(UiSmokeInstrumentation test,Activity activity)throws Exception{
+        SharedPreferences prefs=test.getTargetContext().getSharedPreferences("local",0);Map<String,?> before=prefs.getAll();
+        String dns=new PrivateDnsJournal(test.getTargetContext()).read();
+        String source="{apps:[{id:'com.example.video',groups:[{order:-5,matchRoot:true,rules:["
+                +"{key:0,matches:\"[text='跳过广告']\",actionMaximumKey:1},{key:1,matches:\"[text='跳过广告']\",actionMaximumKey:0}]}]}]}";
+        RuleImport.Report report=RuleImport.parseForApps(source,java.util.Collections.emptyList(),null,io.github.adkiller.selector.SnapshotSelectors::validate);
+        check(report.rules.size()==2,"Source-order detail fixture rejected");Rule rule=report.rules.get(0);
+        check(!rule.enabled && rule.gkd.sharing.sourceOrdered,"Source-order detail enabled or lost new schema");
+        AlertDialog dialog=open(test,activity,"ruleEditor",new Class<?>[]{Rule.class},rule);
+        try{onMain(test,()->{
+            View view=dialog.getWindow().getDecorView();
+            check(containsSubstring(view,activity.getString(R.string.rules_sharing_source_hint)),"Missing localized source-order/all-enabled/safety disclosure");
+            check(containsSubstring(view,activity.getString(R.string.rules_order_hint,-5)),"Source-order metadata lost static order disclosure");
+            check(containsSubstring(view,activity.getString(R.string.rules_match_root_true_hint)),"Source-order metadata lost query-start disclosure");
+            check(containsSubstring(view,"跳过广告"),"Source-order detail translated selector data");
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+        });}finally{onMain(test,dialog::dismiss);}
+        check(before.equals(prefs.getAll()) && Objects.equals(dns,new PrivateDnsJournal(test.getTargetContext()).read()),"Reading source-order detail mutated private preferences or DNS recovery");
     }
     private static void exerciseImportConfirmations(UiSmokeInstrumentation test,Activity activity,Store store)throws Exception{
         SharedPreferences prefs=test.getTargetContext().getSharedPreferences("local",0);

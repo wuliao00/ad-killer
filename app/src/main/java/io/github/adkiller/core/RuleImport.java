@@ -236,11 +236,11 @@ public final class RuleImport {
                 JSONObject rule=rules.getJSONObject(i);definitions.add(rule);
                 if(!ruleKeys(rule,true) || !supportedScheduling(app,group,rule) || !"click".equals(rule.has("action")?rule.get("action"):"click"))
                     throw new IllegalArgumentException("共享组含未实现条件");
-                JSONObject member=new JSONObject().put("key",GkdSharing.integer(rule,"key")).put("timing",sharingTiming(group,rule));
+                JSONObject member=new JSONObject().put("key",GkdOrder.integer(rule.get("key"))).put("timing",sharingTiming(group,rule));
                 for(String field:new String[]{"actionCdKey","actionMaximumKey"}){
                     // Validate shadowed group keys too. No coercion or silently dropped conditions.
-                    if(group.has(field))GkdSharing.integer(group,field);
-                    if(rule.has(field))GkdSharing.integer(rule,field);
+                    if(group.has(field))GkdOrder.integer(group.get(field));
+                    if(rule.has(field))GkdOrder.integer(rule.get(field));
                     JSONObject owner=rule.has(field)?rule:group;
                     if(owner.has(field))member.put(field.equals("actionCdKey")?"cdKey":"countKey",owner.get(field));
                 }
@@ -249,16 +249,19 @@ public final class RuleImport {
             String scope=UUID.randomUUID().toString();List<Rule> converted=new ArrayList<>();
             for(JSONObject rule:definitions){
                 JSONObject graph=new JSONObject().put("scope",scope).put("key",rule.get("key")).put("members",members);
-                GkdSharing sharing=new GkdSharing(graph); // Validate graph before compilation.
+                // Keep historical nonnegative one-hop imports on v5. The new schema is explicit:
+                // signed keys/chains/cycles bind cells once in source order, not by transitive union.
+                GkdSharing sharing;
+                try{sharing=new GkdSharing(graph);}catch(IllegalArgumentException legacyShape){graph.put("binding","source-order-v1");sharing=new GkdSharing(graph,true);}
                 JSONObject spec=compound(withoutLinks(rule),validator,app,withoutLinks(group),withoutLinks(rule)).json();
-                spec.remove("timing");spec.put("engine","gkd-reference-v5").put("sharing",sharing.json());
+                spec.remove("timing");spec.put("engine",sharing.sourceOrdered?"gkd-reference-v8":"gkd-reference-v5").put("sharing",sharing.json());
                 converted.add(new Rule("import-"+(report.rules.size()+converted.size()),pkg,"GKD 条件","",false,true,queryScoped(ordered(new GkdSpec(spec),group,rule),group,rule)));
             }
             report.rules.addAll(converted);
             report.packageRules.put(pkg,report.packageRules.getOrDefault(pkg,0)+converted.size());
         }catch(IllegalArgumentException|JSONException invalid){
             // Dependencies are imported atomically: never leave a borrower with its target omitted.
-            for(int i=0;i<rules.length();i++)report.skip("共享组含悬空/重复/多跳/重置差异/未实现条件或超预算，整组跳过");
+            for(int i=0;i<rules.length();i++)report.skip("共享组含悬空/重复/非法 key/重置差异/未实现条件或超预算，整组跳过");
         }
     }
     private static boolean keys(JSONObject o, String... allowed) {

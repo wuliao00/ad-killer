@@ -466,7 +466,8 @@ public final class MainActivity extends LocalizedActivity {
         for (int ruleIndex=from;ruleIndex<until;ruleIndex++) {
             Rule rule=c.rules.get(ruleIndex);
             LinearLayout item = card();
-            toggleRow(item, rule.label, rule.packageName + (rule.gkd != null ? (rule.gkd.reference ? (rule.gkd.compound ? (rule.gkd.timing!=null ? getString(R.string.rules_timing_mode) : getString(R.string.rules_compound_mode)) : getString(R.string.rules_tree_mode)) : getString(R.string.rules_single_mode)) : rule.textOnly ? getString(R.string.rules_text_mode) : getString(R.string.rules_description_mode)), rule.enabled, checked -> {
+            toggleRow(item, rule.label, rule.packageName + (rule.gkd != null ? (rule.gkd.reference ? (rule.gkd.compound ? (rule.gkd.timing!=null ? getString(R.string.rules_timing_mode) : getString(R.string.rules_compound_mode)) : getString(R.string.rules_tree_mode)) : getString(R.string.rules_single_mode)) : rule.textOnly ? getString(R.string.rules_text_mode) : getString(R.string.rules_description_mode))
+                    + (rule.gkd!=null && rule.gkd.sharing!=null && rule.gkd.sharing.sourceOrdered?getString(R.string.rules_sharing_source_mode):""), rule.enabled, checked -> {
                 Config latest = store.load();
                 for (int i = 0; i < latest.rules.size(); i++) if (latest.rules.get(i).id.equals(rule.id)) {
                     latest.rules.set(i, new Rule(rule.id, rule.packageName, rule.label, rule.viewId, checked, rule.textOnly, rule.gkd)); break;
@@ -490,7 +491,7 @@ public final class MainActivity extends LocalizedActivity {
     private AlertDialog ruleEditor(Rule original) {
         if (original != null && original.gkd != null) {
             return new AlertDialog.Builder(this).setTitle(getString(R.string.rule_readonly))
-                    .setMessage(original.packageName + "\n" + original.gkd.expression() + (original.gkd.order==null?"":getString(R.string.rules_order_hint,original.gkd.order.value)) + (original.gkd.queryScope==null?"":getString(original.gkd.queryScope.matchRoot?R.string.rules_match_root_true_hint:R.string.rules_match_root_false_hint)) + getString(R.string.rule_readonly_hint))
+                    .setMessage(original.packageName + "\n" + original.gkd.expression() + (original.gkd.order==null?"":getString(R.string.rules_order_hint,original.gkd.order.value)) + (original.gkd.queryScope==null?"":getString(original.gkd.queryScope.matchRoot?R.string.rules_match_root_true_hint:R.string.rules_match_root_false_hint)) + (original.gkd.sharing!=null && original.gkd.sharing.sourceOrdered?getString(R.string.rules_sharing_source_hint):"") + getString(R.string.rule_readonly_hint))
                     .setNegativeButton(getString(R.string.common_close),null).setPositiveButton(getString(R.string.rule_delete_this),(d,w)->new AlertDialog.Builder(this).setTitle(getString(R.string.rule_delete_question))
                         .setNegativeButton(getString(R.string.common_cancel),null).setPositiveButton(getString(R.string.common_delete),(a,b)->{Config c=store.load();c.rules.removeIf(r->r.id.equals(original.id));store.save(c);render();}).show()).show();
         }

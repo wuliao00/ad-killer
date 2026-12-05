@@ -26,7 +26,7 @@
     <string name="report_reason_compound">"多节点、anyMatches 或缺失选择器不能降级为单节点匹配"</string>
     <string name="report_reason_capacity">"达到 500 条容量，未静默截断"</string>
     <string name="report_reason_selector">"选择器或上下文超出已实现的安全子集"</string>
-    <string name="report_reason_sharing">"共享组存在悬空、重复、多跳、重置差异、未实现条件或超预算，整组跳过"</string>
+    <string name="report_reason_sharing">"共享组存在无效引用、key、重置差异、未实现条件或超预算，整组跳过"</string>
     <string name="report_reason_ltt_hash">"李跳跳包名哈希未解析或碰撞，不猜测包名"</string>
     <string name="report_reason_ltt_settings">"李跳跳含未支持的应用行为设置"</string>
     <string name="report_reason_ltt_popup">"尚不支持李跳跳弹窗或条件动作"</string>

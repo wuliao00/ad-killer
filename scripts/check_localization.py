@@ -148,13 +148,16 @@ print('PASS: screenshot learning status and service messages localized only at d
 report=Path('app/src/main/java/io/github/adkiller/core/ImportReportDisplay.java').read_text()
 report_ui=(base/'ImportReportUi.java').read_text()
 producer=Path('app/src/main/java/io/github/adkiller/core/RuleImport.java').read_text()
-known_report={json.loads(value) for value in re.findall(r'^        [A-Z_]+\(("[^"\n]*")\)',report,re.M)}
-assert len(known_report)==14
+known_report=set()
+for literals in re.findall(r'^        [A-Z_]+\((.*?)\)',report,re.M|re.S):
+    known_report.update(json.loads(value) for value in re.findall(r'"[^"\n]*"',literals))
+assert len(known_report)==15  # 14 categories, plus the historical sharing diagnostic alias.
 # All currently emitted skip diagnostics, including both arms of the package filter, need labels.
 emitted=set()
 for call in re.findall(r'(?:r|report)\.skip\((.*?)\);',producer):
     emitted.update(json.loads(value) for value in re.findall(r'"[^"\n]*"',call))
-assert emitted==known_report,('Report reason inventory changed',emitted^known_report)
+legacy_report={'共享组含悬空/重复/多跳/重置差异/未实现条件或超预算，整组跳过'}
+assert emitted==known_report-legacy_report,('Report reason inventory changed',emitted^(known_report-legacy_report))
 assert 'Json5.parseBounded(source,MAX_CHARS,6,4096)' in report
 assert 'rawReasons.length()>64 || rawPackages.length()>500' in report
 assert 'total!=skipped' in report and 'merged>Integer.MAX_VALUE' in report
@@ -177,4 +180,4 @@ for folder in ('service','privileged','learning','data'):
         assert 'ImportReportDisplay' not in file.read_text() and 'ImportReportUi' not in file.read_text(),file
 for key in ('report_notice','report_counts','report_unreadable','report_reason_unknown','report_raw_notice','report_raw_too_large'):
     assert all(key in values for values in resources),key
-print('PASS: localized bounded read-only import report, 14 exact reasons + unknown, raw diagnostic view separate from disabled-rule append (source checks only)')
+print('PASS: localized bounded read-only import report, 14 categories/15 exact current+historical diagnostics + unknown, raw view separate from disabled-rule append (source checks only)')
