@@ -220,6 +220,8 @@ for values in resources:
     assert 'pattern' in values['rules_version_name_hint']
 assert 'getString(R.string.rules_version_name_hint)' in main
 assert 'versionName.expression()' in Path('app/src/main/java/io/github/adkiller/core/GkdSpec.java').read_text()
+assert 'original.gkd.description()' in main
+assert 'public String expression(){return expression;}' in Path('app/src/main/java/io/github/adkiller/core/GkdSpec.java').read_text()
 assert 'Missing localized exact version-name disclosure' in probe
 assert 'Version-name detail changed source metadata' in probe
 print('PASS: localized read-only v9 version-name limitations with untranslated exact source metadata (source checks only)')

@@ -100,7 +100,8 @@ public final class GkdSpec {
         return Collections.unmodifiableList(result);
     }
     public JSONObject json() throws JSONException {return new JSONObject(wire.toString());}
-    public String expression(){return expression+(versionName==null?"":"\nversionName (group, rule; exact): "+versionName.expression());}
+    public String expression(){return expression;}
+    public String description(){return expression+(versionName==null?"":"\nversionName (group, rule; exact): "+versionName.expression());}
     public boolean matches(NodeSelector.Node node,String pkg,String activity,long version,long elapsed){
         return !reference && contextMatches(pkg,activity,version,elapsed) && selector.matches(node);
     }

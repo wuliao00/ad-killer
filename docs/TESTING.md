@@ -638,3 +638,20 @@ an in-memory JSONObject reference cycle. JSON serialization overflowed before sc
 that object cannot be represented by JSON input. The intended finite reversed-envelope case now
 uses a detached copy of the inner object before wrapping the original wire. The same rejection
 assertion and all production code/budgets remain; no device matrix ran for that SHA.
+
+v9 corrected-fixture run a4d4ab1 /47491850322: build/JVM/Lint/core/source/merged-manifest
+passed; API26 completed its full smoke script (22 PASS/0 FAIL). API35 reached v9 but
+PackageManager could not see the non-launcher fixture on target35. The fixture now has
+a MAIN/LAUNCHER intent matching the shipped app's existing narrow launcher query;
+no production query/permission was expanded, and metadata is still read via PackageInfo.
+API34 failed earlier in ordered scenario3. Its ledger showed a first pass at223ms
+(cpu10.56ms/wall70.66ms) with zero authorization checks, then the only authorization
+in pass2 at627ms. This proves there was no authorization in the first pass, not why it
+refused. The strict one-sample assertion remains; there is no claimed timing/root-cause fix.
+
+Review also found that appending raw name conditions to `expression()` would corrupt
+execution of an explicitly persisted v9/v1 single-selector wrapper (normal v9 import is
+compound). A separate read-only `description()` now includes the original name JSON;
+`expression()` remains the original executable selector. A 14th JVM regression test
+covers this supported wrapper, selector validation and separate version gating.
+The next SHA still requires the full matrix; these failures are not erased by a later green.

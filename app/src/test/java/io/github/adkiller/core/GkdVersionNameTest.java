@@ -150,6 +150,17 @@ public final class GkdVersionNameTest {
             for(int k=0;k<6;k++){String value="v"+k;assertEquals((expectedInclude==null || expectedInclude.contains(value)) && (expectedExclude==null || !expectedExclude.contains(value)),n.matches(value));}
         }
     }
+    @Test public void rawSingleSelectorNeverContainsDisplayMetadata()throws Exception{
+        GkdSpec base=parse(source(new JSONObject(),rule())).rules.get(0).gkd;
+        assertFalse(base.compound);
+        GkdSpec named=new GkdSpec(new JSONObject().put("engine","gkd-reference-v9").put("base",base.json())
+                .put("versionName",new JSONArray().put(new JSONObject().put("versionNames","原文 v1")).put(new JSONObject())));
+        assertFalse(named.compound);assertEquals(base.expression(),named.expression());
+        SnapshotSelectors.validate(named.expression());
+        assertTrue(named.description().contains("原文 v1"));assertFalse(named.expression().contains("原文 v1"));
+        assertTrue(named.contextMatches("com.example.test",null,1,"原文 v1",1));
+        assertFalse(named.contextMatches("com.example.test",null,1,"other",1));
+    }
     @Test public void packageMetadataIsOneBoundedImmutableStamp()throws Exception{
         AppVersion a=new AppVersion(3," v1 ");assertEquals(3,a.code);assertEquals(" v1 ",a.name);assertTrue(a.same(new AppVersion(3," v1 ")));
         assertFalse(a.same(new AppVersion(4," v1 ")));assertFalse(a.same(new AppVersion(3,"v1")));assertFalse(a.same(null));
