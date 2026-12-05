@@ -151,8 +151,10 @@ public final class GkdVersionNameTest {
         }
     }
     @Test public void rawSingleSelectorNeverContainsDisplayMetadata()throws Exception{
-        GkdSpec base=parse(source(new JSONObject(),rule())).rules.get(0).gkd;
-        assertFalse(base.compound);
+        GkdSpec legacy=parse(source(new JSONObject(),rule())).rules.get(0).gkd;
+        assertFalse(legacy.reference);
+        GkdSpec base=new GkdSpec(legacy.json().put("engine","gkd-reference-v1"));
+        assertTrue(base.reference);assertFalse(base.compound);
         GkdSpec named=new GkdSpec(new JSONObject().put("engine","gkd-reference-v9").put("base",base.json())
                 .put("versionName",new JSONArray().put(new JSONObject().put("versionNames","原文 v1")).put(new JSONObject())));
         assertFalse(named.compound);assertEquals(base.expression(),named.expression());

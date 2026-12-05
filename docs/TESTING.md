@@ -655,3 +655,10 @@ compound). A separate read-only `description()` now includes the original name J
 `expression()` remains the original executable selector. A 14th JVM regression test
 covers this supported wrapper, selector validation and separate version gating.
 The next SHA still requires the full matrix; these failures are not erased by a later green.
+
+Run2e4cf4d /47492747832 compiled and ran14 version JVM tests, with the new wrapper
+regression fixture rejected before its assertions: simple import deliberately stays in
+legacy SDK format when possible. The test now explicitly marks its detached base as
+`gkd-reference-v1`, and checks reference=true/compound=false, instead of assuming that
+using the compiler callback alone forces migration. Production schema rejection is
+unchanged; the13 earlier tests passed, and the device matrix did not run for that SHA.
