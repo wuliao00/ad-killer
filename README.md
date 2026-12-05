@@ -38,6 +38,14 @@
 - 高对比系统字体、原生触点 Ripple、按下轻缩放/松开回弹、180ms 克制换页；遵循系统关闭动画设置。不打包 San Francisco 字体，不用重模糊装饰遮挡内容。
 - [UI 设计与测试说明](docs/UI_DESIGN.md)，[B 站/GitHub 交叉证据](docs/BILIBILI_EVIDENCE.md)。证据区分用户反馈、社区测试、同源快照及本项目未验证事项；没有把品牌宣传或教程播放量当作有效性证明。
 
+### GKD现代整数版本代码（v10开发增量）
+
+支持组/规则的 `versionCode:{minimum,maximum,include,exclude}`：边界包含，排除优先，
+规则整个matcher覆盖组，空include禁止全部。仅0–2147483647整数、每列表最多100项；
+未知/超范围或动作前metadata改变拒绝，共享组条件须一致。为保留历史语义，不与旧
+versionCodes/excludeVersionCodes混用；旧v1–v9不迁移。这不是完整GKD调度/上下文。
+当前增量须同SHA完整CI，不把上一SHA绿色当作已验收或已发布。
+
 ### GKD精确版本名称约束（v9开发增量）
 
 扩展导入支持组/规则的versionNames/excludeVersionNames，以及versionName的精确include/exclude；

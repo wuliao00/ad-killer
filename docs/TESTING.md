@@ -694,3 +694,31 @@ timing while deliberately throwing from the observer, still with zero actions an
 three original scans. The last-eight fixture ledger includes refusal summaries if
 an ordered assertion fails. All previous strict assertions and production budgets
 remain. This is diagnosis, not a claimed reliability fix; current-SHA CI required.
+
+## v10 modern integer version-code applicability
+
+Prior SHA5c990b5 /47505768722 passed build/JVM/Lint/core/source/manifest and
+API26/34/35, each22 PASS/0 FAIL, including the new refusal observer exception isolation.
+That run did not reproduce the historical ordered first-pass failure and is not a root-cause fix.
+Its results do not validate the following v10 increment, which still needs current-SHA CI.
+
+GkdVersionCodeTest adds14 JVM cases: inclusive bounds/include/exclude, empty-vs-absent/unknown/Int
+limits/reversed intervals, whole matcher override/explicit clearing, shadowed invalid types/fields,
+two layers/100-item budgets, explicit disabled v10 and SDK-free refusal, mixed-format rejection at
+all layers and unchanged historical intersections/empty lists, code/name/activity/time conjunction,
+defensive wire/paused backup, downgrade/nesting/legacy-context tampering, atomic sharing/runtime
+signature conflicts and all-disabled v8 groups, signature set normalization,300 seeded independent
+set/range oracle iterations and raw reference-v1 executable selector/display separation.
+
+CascadeProbe adds9 actual fixture-window scenarios: whole rule clears an impossible group interval,
+empty include, exclusion, unavailable metadata, inclusive single-code interval with name unavailable,
+version change before action, input-bearing complete-tree refusal, installed code beyond Int range,
+and conjunction with v9 name. Exact clicks, zero ordinary-tree buffer, strict first-hit-one/otherwise
+three passes, fresh-metadata read counts and duplicate-event no-rearm/no-reread checks remain.
+No fresh package or coordinate mock bypasses the real window/tree and action gates; metadata
+loss/change/large-code observations are explicit environment injections, not real package upgrades.
+
+Four actual app locales open/cancel a v10/v9/v7/v6/v8 read-only imported shared detail. They check
+localized bounded-code disclosure and untranslated1234567/2345678, original names/selector,
+with all private preferences/revision/DNS recovery unchanged. These are not complete human/OEM
+translation, real-ad, power, Shizuku daemon or signing-upgrade acceptance.

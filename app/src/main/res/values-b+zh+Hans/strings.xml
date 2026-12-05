@@ -573,4 +573,5 @@
     <string name="scan_metrics_unknown">"未知"</string>
     <string name="scan_metrics_not_measured">"自动视觉链：未接入；视觉触发率：未测；电池消耗：未测。"</string>
     <string name="rules_version_name_hint">"\n版本名称：仅按原文精确包含/排除，规则整体覆盖组条件；空包含列表禁止执行。版本未知、过长或动作前代码/名称改变时拒绝。暂不支持 pattern 正则、应用层版本名称或跨组调度；共享组必须具有一致的有效版本名称条件。"</string>
+    <string name="rules_version_code_hint">\n现代版本代码条件：规则整个 matcher 覆盖组，最小/最大值包含边界，排除优先，空 include 禁止全部。仅支持 0–2147483647 的整数，每列表最多 100 项；未知或动作前版本变化拒绝。不与旧 versionCodes/excludeVersionCodes 混用；这不是完整 GKD 上下文或调度器。以下条件原文不翻译。</string>
 </resources>

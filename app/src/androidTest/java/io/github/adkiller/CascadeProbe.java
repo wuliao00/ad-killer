@@ -345,6 +345,38 @@ final class CascadeProbe {
                 SystemClock.sleep(500);on(handler,()->{});
                 check(metadataReads.get()==reads && attempts.get()==before+(hit?1:0),"Duplicate event re-read versions or rearmed action");
             }
+            // v10 modern integer matchers use the same installed PackageInfo observation.
+            check(fixtureVersion.code>=0 && fixtureVersion.code<Integer.MAX_VALUE,"Fixture code out of v10 range");
+            for(int codeCase=0;codeCase<9;codeCase++){
+                final int scenario=codeCase;
+                int codeWindow=launchFixture(test,automation,ACTIVITY,false,scenario==6);
+                org.json.JSONObject condition=new org.json.JSONObject().put("minimum",fixtureVersion.code).put("maximum",fixtureVersion.code);
+                org.json.JSONObject group=new org.json.JSONObject().put("versionCode",condition);
+                org.json.JSONObject definition=new org.json.JSONObject().put("matches","[id='"+PKG+":id/skip']");
+                if(scenario==0){condition.put("minimum",fixtureVersion.code+1);definition.put("versionCode",new org.json.JSONObject());}
+                if(scenario==1)condition.put("include",new org.json.JSONArray());
+                if(scenario==2)condition.put("exclude",fixtureVersion.code);
+                if(scenario==8)group.put("versionNames",fixtureVersion.name);
+                Rule codeRule=referenceSpec(definition,group);final int before=attempts.get();
+                check(codeRule.gkd.versionCode!=null,"Modern version-code fixture lost v10 condition");
+                on(handler,()->{
+                    metadata.set(scenario==3?AppVersion.UNKNOWN:scenario==7?new AppVersion((long)Integer.MAX_VALUE+1,fixtureVersion.name)
+                            :scenario==4?new AppVersion(fixtureVersion.code,null):fixtureVersion);
+                    changeMetadata.set(scenario==5);metadataReads.set(0);
+                    config.rules.clear();config.rules.add(codeRule);config.localRevision++;
+                    engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,codeWindow,0);
+                });
+                SystemClock.sleep(2400);on(handler,()->{});boolean hit=scenario==0 || scenario==4 || scenario==8;
+                check(attempts.get()==before+(hit?1:0),"Modern code/unknown/update/input gate failed in "+scenario+": "+stats.json());
+                check(stats.json().getInt("samples")== (hit?1:3),"Modern code changed first-hit/three-pass cap in "+scenario+": "+stats.json());
+                assertClicks(automation,hit?1:0);assertNoMainBuffer(stats,"modern code "+scenario);
+                int reads=metadataReads.get();
+                if(hit || scenario==5)check(reads>=2,"Modern code was not re-read before action authorization");
+                if(scenario==1 || scenario==2 || scenario==3 || scenario==7)check(reads==1,"Ineligible modern code repeatedly queried metadata");
+                on(handler,()->{for(int i=0;i<100;i++)engine.event(WindowGate.STATE,PKG,ACTIVITY,codeWindow,0);});
+                SystemClock.sleep(500);on(handler,()->{});
+                check(metadataReads.get()==reads && attempts.get()==before+(hit?1:0),"Modern code duplicate event re-read metadata or rearmed action");
+            }
         }finally{
             on(handler,engine::reset);thread.quitSafely();thread.join(3000);
         }

@@ -9,6 +9,7 @@ public final class GkdSpec {
     public final GkdOrder order;
     public final GkdQueryScope queryScope;
     public final GkdVersionName versionName;
+    public final GkdVersionCode versionCode;
     private final NodeSelector selector;
     private final JSONArray contexts;
     public final long windowMs;
@@ -20,6 +21,13 @@ public final class GkdSpec {
     public GkdSpec(JSONObject input) throws JSONException {
         wire=new JSONObject(input.toString());
         JSONObject payload=wire;
+        if("gkd-reference-v10".equals(payload.opt("engine"))){
+            if(!keys(payload,"engine","base","versionCode"))throw new IllegalArgumentException("未知版本代码包装条件");
+            versionCode=new GkdVersionCode(payload.getJSONArray("versionCode"));
+            payload=payload.getJSONObject("base");
+            if(!knownBase(payload,true) && !"gkd-reference-v7".equals(payload.opt("engine")) && !"gkd-reference-v9".equals(payload.opt("engine")))
+                throw new IllegalArgumentException("版本代码包装必须为已知引用引擎且不可嵌套");
+        }else versionCode=null;
         if("gkd-reference-v9".equals(payload.opt("engine"))){
             if(!keys(payload,"engine","base","versionName"))throw new IllegalArgumentException("未知版本名称包装条件");
             versionName=new GkdVersionName(payload.getJSONArray("versionName"));
@@ -72,6 +80,8 @@ public final class GkdSpec {
         windowMs=((Number)time).longValue();if(windowMs<1||windowMs>10000||((Number)time).doubleValue()!=windowMs)throw new IllegalArgumentException("开屏时间无效");
         for(int i=0;i<contexts.length();i++) {
             JSONObject layer=contexts.getJSONObject(i);
+            if(versionCode!=null && (layer.has("versionCodes") || layer.has("excludeVersionCodes")))
+                throw new IllegalArgumentException("现代版本代码不能混合历史版本代码条件");
             if(!keys(layer,"activityIds","excludeActivityIds","versionCodes","excludeVersionCodes"))throw new IllegalArgumentException("未知上下文");
             Iterator<String> it=layer.keys();while(it.hasNext()){
                 String key=it.next();JSONArray list=layer.getJSONArray(key);if(list.length()>100)throw new IllegalArgumentException("上下文列表过大");
@@ -101,7 +111,7 @@ public final class GkdSpec {
     }
     public JSONObject json() throws JSONException {return new JSONObject(wire.toString());}
     public String expression(){return expression;}
-    public String description(){return expression+(versionName==null?"":"\nversionName (group, rule; exact): "+versionName.expression());}
+    public String description(){return expression+(versionName==null?"":"\nversionName (group, rule; exact): "+versionName.expression())+(versionCode==null?"":"\nversionCode (group, rule; integer): "+versionCode.expression());}
     public boolean matches(NodeSelector.Node node,String pkg,String activity,long version,long elapsed){
         return !reference && contextMatches(pkg,activity,version,elapsed) && selector.matches(node);
     }
@@ -109,7 +119,7 @@ public final class GkdSpec {
         return contextMatches(pkg,activity,version,null,elapsed);
     }
     public boolean contextMatches(String pkg,String activity,long version,String installedName,long elapsed){
-        if(elapsed<0||elapsed>windowMs || versionName!=null && !versionName.matches(installedName))return false;
+        if(elapsed<0||elapsed>windowMs || versionName!=null && !versionName.matches(installedName) || versionCode!=null && !versionCode.matches(version))return false;
         for(int i=0;i<contexts.length();i++){
             JSONObject c=contexts.optJSONObject(i);
             for(String key:new String[]{"activityIds","excludeActivityIds","versionCodes","excludeVersionCodes"}){

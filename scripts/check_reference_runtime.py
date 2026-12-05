@@ -137,3 +137,21 @@ assert 'referencePhase=ReferencePhase.NONE;referenceFailure=null;' in engine
 assert 'referenceFailure=new ReferenceFailure(referencePhase,stale)' in engine
 assert 'refused '+ '"+failure' in Path('app/src/androidTest/java/io/github/adkiller/CascadeProbe.java').read_text()
 print('PASS: original operation-first selector checkpoint and post-clock anonymous phase-only refusal callback (source checks only)')
+
+code=(base/'core/GkdVersionCode.java').read_text()
+for token in ('input.length()!=2','"versionCode"','"minimum","maximum","include","exclude"','GkdOrder.integer(value)',
+              'code<0','values.length()>100','code<=Integer.MAX_VALUE','exclude.contains((int)code)','include.contains((int)code)',
+              'code>=minimum','code<=maximum','if(!present)'):
+    assert token in code,token
+for forbidden in ('android.', 'SystemClock', 'performAction', 'FileOutputStream', 'HttpURLConnection', 'java.util.regex'):
+    assert forbidden not in code,forbidden
+assert '"gkd-reference-v10".equals(payload.opt("engine"))' in spec
+assert 'versionCode!=null && !versionCode.matches(version)' in spec
+assert 'layer.has("versionCodes") || layer.has("excludeVersionCodes")' in spec
+assert 'versionCoded(versionNamed(queryScoped(ordered(' in importer
+assert '共享组版本代码条件必须一致' in importer and '!Objects.equals(codeSignature(group.get(0)),codeSignature(rule))' in sharing
+assert 'if(valid && (rule.gkd.versionName!=null || rule.gkd.versionCode!=null))' in engine
+for token in ('codeCase<9','Modern code was not re-read before action authorization',
+              'Modern code duplicate event re-read metadata or rearmed action','Modern code changed first-hit/three-pass cap'):
+    assert token in probe,token
+print('PASS: explicit v10 modern integer-code bounds, no legacy mixing/migration, complete shared applicability and pre-action metadata refresh (source checks only)')

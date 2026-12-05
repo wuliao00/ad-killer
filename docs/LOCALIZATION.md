@@ -149,3 +149,9 @@ NULL/数值、nearest-rank 与英文机器标记不变。环仍256条，record/c
 v9精确版本名称约束在只读详情新增中英日边界说明；原始组/规则条件以versionName JSON显示原文，
 不翻译、trim或大小写归一化。原四语言共享规则详情fixture升级为v9/v7/v6/v8组合，同时核对名称原文、
 原选择器与新提示及全部偏好/DNS不变。规则启用、导入报告原始拒绝文本、外部权限与签名门禁不变。
+
+Modern version-code v10 rule details add default/explicit Simplified Chinese, English and Japanese
+read-only limits (0..2147483647,100/list,no legacy mixing,unknown/update refusal). The raw matcher
+JSON and numeric endpoints are never locale-transformed into executable selectors. Four app locale
+probe variants read/cancel v10/v9/v7/v6/v8 details without preferences or DNS writes. Whole-app
+human translation/layout and OEM validation remain incomplete.

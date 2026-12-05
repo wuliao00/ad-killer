@@ -66,3 +66,16 @@ null fields and app-layer name conditions rather than coercing or erasing them; 
 metadata more strictly than upstream's missing-AppInfo early return. Historical code/activity contexts are
 not reinterpreted as upstream. No extra regex library, model or third-party rule distribution was introduced.
 See CASCADE.md for same-graph version uniformity and final metadata revalidation limits.
+
+### v10 modern integer version-code matcher
+
+Re-read pinned301e7e0 `subscription/RawSubscription.kt:151–164`, `RawSubscriptionParser.kt:169–182,
+200–213,249–264` and `rule/RuleScopePolicy.kt:appVersionMatches`. IntegerMatcher uses Int bounds/list
+values, excludes first, then includes and inclusive minimum/maximum; code and name are independent
+conjunctions. A rule replaces the whole group matcher. Scalar lists are accepted by getIntIArray.
+The parser prefers modern versionCode and otherwise maps the old arrays; local historical rules instead
+use intersections, so the new v10 adapter deliberately rejects mixed modern/legacy code fields rather than
+silently adopting upstream precedence or changing persisted rules. It only accepts parsed nonnegative
+Int-range integer values and refuses unknown/too-large installed codes; upstream missing AppInfo allows
+matching, which is deliberately not adopted. This is a bounded safety subset, not complete compatibility.
+No new source vendoring, dependency or permission; GPL and fixed source provenance unchanged.

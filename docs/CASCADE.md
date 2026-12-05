@@ -325,3 +325,31 @@ GkdVersionNameTest新增13项JVM，含300组独立集合oracle、精确/空/覆�
 
 完整versionName.pattern、modern versionCode区间、上游所有活动/版本继承、全局组/preKeys/scopeKeys/
 动态调度、自动视觉链及真机/功耗/正式签名升级仍未完成。无新增权限、模型、事件、轮询、坐标或重试。
+
+## 现代整数版本代码条件（gkd-reference-v10）
+
+在固定上游301e7e0的RawSubscription.IntegerMatcher与RuleScopePolicy中，include/exclude与
+minimum/maximum共同收窄，边界包含，exclude优先；规则整个versionCode matcher覆盖组。
+本地新增显式v10外包装，规范顺序只能v10→可选v9→可选v7→可选v6→base(v1–v5/v8)。
+各层严格字段/类型/预算检查，即使组被规则覆盖也校验；原条件JSON防御性保存。描述文字不进入
+可执行选择器。新导入仍禁用，备份导入仍暂停；旧v1–v9不迁移或重解释。
+
+有意更严格的边界：
+
+- 仅支持组/规则的现代versionCode:{minimum,maximum,include,exclude}，各列表最多100个
+  已解析非负signed-Int范围整数（0..2147483647），include/exclude可为单值或数组。
+- 空include拒绝所有；缺少include不限制集合；显式{}清除组限制，但仍要求已知、范围内版本代码。
+  minimum>maximum合法但无任何版本可命中；不修正/交换端点。
+- 不将旧versionCodes/excludeVersionCodes的历史逐层交集改成上游整体覆盖。任何现代代码
+  matcher和任意app/组/规则层的旧代码字段混合时整条拒绝（即使旧数组为空）；持久化v10的base
+  contexts中也禁止旧代码字段。仅旧格式的规则完全保留原语义，包括旧空数组的解释。
+- app层现代代码、负数/分数/字符串/null/未知字段或超预算不接受；设备代码未知或超过Int范围时
+  不执行受v10约束的规则，不做截断/溢出转Int。没有名称条件时不要求versionName可用。
+- 共享组的有效现代代码条件签名必须全员一致（不只校验名称），导入原子拒绝，运行时编辑/备份
+  缺失/冲突也拒绝状态绑定；不实现提供者版本不适用后的动态fallback。
+- v10复用同一PackageInfo admission stamp和v9的动作前读取位置；完整树复核后、最终配置/授权/
+  时钟门之前再读并比较code/name。未知/改变拒绝，不改变现有150/600/1500ms三轮、重复事件去重、
+  一会话一次尝试、120ms完整树、10ms选择器、250ms外预算。不是与安装事务原子化的保证。
+
+14项新增JVM测试含300固定种子oracle，9个实际fixture窗口情景与四locale原始边界详情检查；
+源码检查不能代替当前SHA JVM/Android26/34/35矩阵。仍非完整GKD依赖/全局组/调度或自动视觉层。

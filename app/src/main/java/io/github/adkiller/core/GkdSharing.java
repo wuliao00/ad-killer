@@ -106,12 +106,14 @@ public final class GkdSharing {
                 GkdSharing first=group.get(0).gkd.sharing;Set<Integer> found=new HashSet<>();boolean valid=true;
                 String versionSignature=versionSignature(group.get(0));
                 for(Rule rule:group){GkdSharing s=rule.gkd.sharing;if(!s.signature.equals(first.signature) || !found.add(s.key) || s.sourceOrdered && !rule.enabled
-                        || !Objects.equals(versionSignature,versionSignature(rule)))valid=false;}
+                        || !Objects.equals(versionSignature,versionSignature(rule))
+                        || !Objects.equals(codeSignature(group.get(0)),codeSignature(rule)))valid=false;}
                 if(!valid || !found.equals(first.members.keySet()))continue;
                 Group state=new Group(first);for(Rule rule:group)rules.put(rule,state);
             }
         }
         private static String versionSignature(Rule rule){return rule.gkd.versionName==null?null:rule.gkd.versionName.signature;}
+        private static String codeSignature(Rule rule){return rule.gkd.versionCode==null?null:rule.gkd.versionCode.signature;}
         public GkdTiming.State state(Rule rule,long elapsed,long now){
             Group group=rules.get(rule);
             if(group==null || !group.advance(elapsed,now))return null;

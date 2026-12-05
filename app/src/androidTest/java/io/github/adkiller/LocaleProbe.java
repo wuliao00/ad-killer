@@ -281,7 +281,7 @@ final class LocaleProbe {
     private static void exerciseSourceSharingDetails(UiSmokeInstrumentation test,Activity activity)throws Exception{
         SharedPreferences prefs=test.getTargetContext().getSharedPreferences("local",0);Map<String,?> before=prefs.getAll();
         String dns=new PrivateDnsJournal(test.getTargetContext()).read();
-        String source="{apps:[{id:'com.example.video',groups:[{versionNames:['原文 v1'],order:-5,matchRoot:true,rules:["
+        String source="{apps:[{id:'com.example.video',groups:[{versionCode:{minimum:1234567,maximum:2345678},versionNames:['原文 v1'],order:-5,matchRoot:true,rules:["
                 +"{key:0,matches:\"[text='跳过广告']\",actionMaximumKey:1},{key:1,matches:\"[text='跳过广告']\",actionMaximumKey:0}]}]}]}";
         RuleImport.Report report=RuleImport.parseForApps(source,java.util.Collections.emptyList(),null,io.github.adkiller.selector.SnapshotSelectors::validate);
         check(report.rules.size()==2,"Source-order detail fixture rejected");Rule rule=report.rules.get(0);
@@ -295,6 +295,8 @@ final class LocaleProbe {
             check(containsSubstring(view,"跳过广告"),"Source-order detail translated selector data");
             check(containsSubstring(view,activity.getString(R.string.rules_version_name_hint)),"Missing localized exact version-name disclosure");
             check(containsSubstring(view,"原文 v1"),"Version-name detail changed source metadata");
+            check(containsSubstring(view,activity.getString(R.string.rules_version_code_hint)),"Missing localized modern version-code disclosure");
+            check(containsSubstring(view,"1234567") && containsSubstring(view,"2345678"),"Version-code detail changed original integer bounds");
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
         });}finally{onMain(test,dialog::dismiss);}
         check(before.equals(prefs.getAll()) && Objects.equals(dns,new PrivateDnsJournal(test.getTargetContext()).read()),"Reading source-order detail mutated private preferences or DNS recovery");

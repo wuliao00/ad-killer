@@ -349,7 +349,7 @@ public final class NodeEngine {
                                     || !rule.gkd.contextMatches(pkg,currentActivity,appVersion,appMetadata.name,SystemClock.elapsedRealtime()-foregroundSince))return false;
                             if(initial[0]){initial[0]=false;return n.equals(node);}
                             boolean valid=referenceStillMatches(rule,n,pkg,ordered);
-                            if(valid && rule.gkd.versionName!=null){
+                            if(valid && (rule.gkd.versionName!=null || rule.gkd.versionCode!=null)){
                                 // Metadata IPC is BEFORE the final lock/config/clock-only gates.
                                 // A package update is never allowed to reuse an earlier admission.
                                 AppVersion fresh=readVersion(pkg);
