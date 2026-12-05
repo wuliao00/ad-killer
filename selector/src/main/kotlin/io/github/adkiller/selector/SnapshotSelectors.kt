@@ -107,7 +107,13 @@ object SnapshotSelectors {
                 }
             }
         }
-        private fun tick() { if (++operations > maxOperations || now() - started > timeoutNanos) throw Limit() }
+        private fun tick() {
+            // Preserve the original operation-first short circuit and exactly one existing clock
+            // read on the time branch. Diagnostics never sample again or recharge the budget.
+            if (++operations > maxOperations) throw Limit(LimitReason.OPERATIONS, operations, -1)
+            val elapsed = now() - started
+            if (elapsed > timeoutNanos) throw Limit(LimitReason.TIME, operations, elapsed)
+        }
         fun checkComplete() { tick() }
         private val adapter = object : NodeAdapter<Ref>() {
             override fun getAttr(target: Any, name: String): Any? {
@@ -150,5 +156,8 @@ object SnapshotSelectors {
         }
     }
     private class Ref(val index: Int)
-    private class Limit : IllegalStateException("Incomplete selector evaluation")
+    enum class LimitReason { OPERATIONS, TIME }
+    /** Anonymous values from the original refusal checkpoint; no nodes, program or clock retained. */
+    class Limit internal constructor(val reason: LimitReason, val operations: Int, val elapsedNanos: Long) :
+        IllegalStateException("Incomplete selector evaluation")
 }

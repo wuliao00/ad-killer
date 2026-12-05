@@ -37,7 +37,9 @@ final class CascadeProbe {
         Config config=new Config();config.master=true;config.builtin=false;config.enabledApps.add(PKG);
         PerformanceWindow stats=new PerformanceWindow();AtomicInteger attempts=new AtomicInteger(),rootReads=new AtomicInteger();
         AtomicLong authorizationTime=new AtomicLong(),traceEpoch=new AtomicLong();
-        AtomicInteger authorizationChecks=new AtomicInteger();
+        AtomicInteger authorizationChecks=new AtomicInteger(),refusalCallbacks=new AtomicInteger();
+        java.util.concurrent.atomic.AtomicReference<NodeEngine.ReferenceFailure> lastRefusal=new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicBoolean throwRefusalObserver=new java.util.concurrent.atomic.AtomicBoolean();
         java.util.concurrent.atomic.AtomicReference<AppVersion> metadata=new java.util.concurrent.atomic.AtomicReference<>(new AppVersion(1,null));
         AtomicInteger metadataReads=new AtomicInteger();java.util.concurrent.atomic.AtomicBoolean changeMetadata=new java.util.concurrent.atomic.AtomicBoolean();
         java.util.ArrayDeque<String> orderedTrace=new java.util.ArrayDeque<>();
@@ -60,10 +62,18 @@ final class CascadeProbe {
                 int read=metadataReads.incrementAndGet();AppVersion value=metadata.get();
                 return changeMetadata.get() && read>1?new AppVersion(value.code+1,value.name+"-changed"):value;
             }
+            public void referenceRefused(NodeEngine.ReferenceFailure failure){
+                refusalCallbacks.incrementAndGet();lastRefusal.set(failure);
+                if(traceEpoch.get()>0)synchronized(orderedTrace){
+                    if(orderedTrace.size()==8)orderedTrace.removeFirst();
+                    orderedTrace.addLast("refused "+failure);
+                }
+                if(throwRefusalObserver.get())throw new IllegalStateException("Fixture diagnostic observer failure");
+            }
             public void performance(long cpu,long wall,int tier,int nodes,int queries,long events,long rejected,boolean memoHit){
                 stats.record(cpu,wall,tier,nodes,queries,events,rejected,memoHit);
                 // Fixture-only ledger AFTER the engine has sampled its clocks. No node reads,
-                // production callback/schema change, prewarming or deadline/attempt authority.
+                // raw production logs, prewarming or deadline/attempt authority.
                 if(traceEpoch.get()>0)synchronized(orderedTrace){
                     if(orderedTrace.size()==8)orderedTrace.removeFirst();
                     orderedTrace.addLast("elapsedMs="+(SystemClock.elapsedRealtime()-traceEpoch.get())
@@ -249,11 +259,16 @@ final class CascadeProbe {
             }
             on(handler,()->traceEpoch.set(0));
             int orderedInput=launchFixture(test,automation,ACTIVITY,true,true);
-            java.util.List<Rule> mixed=orderRules(1);final int beforeInput=attempts.get();
-            on(handler,()->{config.rules.clear();config.rules.addAll(mixed);config.localRevision++;
+            java.util.List<Rule> mixed=orderRules(1);final int beforeInput=attempts.get(),beforeRefusals=refusalCallbacks.get();
+            on(handler,()->{throwRefusalObserver.set(true);config.rules.clear();config.rules.addAll(mixed);config.localRevision++;
                 engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,orderedInput,0);});
             SystemClock.sleep(2400);on(handler,()->{});
             check(attempts.get()==beforeInput && stats.json().getInt("samples")==3,"Ordered mixed legacy path bypassed complete-tree rejection");
+            NodeEngine.ReferenceFailure refusal=lastRefusal.get();
+            check(refusalCallbacks.get()==beforeRefusals+3 && refusal!=null
+                    && refusal.phase==NodeEngine.ReferencePhase.CAPTURE && refusal.reason==NodeEngine.ReferenceReason.INVALID_OR_STALE
+                    && refusal.operations==-1 && refusal.elapsedNs==-1,"Incomplete-tree refusal checkpoint missing or invented timing");
+            on(handler,()->throwRefusalObserver.set(false));
             assertClicks(automation,0);assertSecondClicks(automation,0);
 
             // matchRoot is a query START, not root-only matching. Descendant controls remain targets.

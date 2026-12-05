@@ -24,6 +24,26 @@ import io.github.adkiller.core.RuleMemo;
 /** The same fail-closed engine is used in the app UID and in the authorized Shizuku UID. */
 public final class NodeEngine {
     private static final String OWN_PACKAGE = "io.github.adkiller";
+    public enum ReferencePhase { NONE, CAPTURE, SELECT, TARGET, REVALIDATE_CAPTURE, REVALIDATE_SELECT }
+    public enum ReferenceReason { SELECTOR_OPERATIONS, SELECTOR_TIME, INVALID_OR_STALE }
+    /** At most one anonymous refusal per pass, delivered after the existing performance clocks.
+     * No rule/package/node/selector/exception/absolute clock, storage or action authority. */
+    public static final class ReferenceFailure {
+        public final ReferencePhase phase;
+        public final ReferenceReason reason;
+        public final int operations;
+        public final long elapsedNs;
+        private ReferenceFailure(ReferencePhase phase,RuntimeException failure){
+            this.phase=phase;
+            if(failure instanceof io.github.adkiller.selector.SnapshotSelectors.Limit){
+                io.github.adkiller.selector.SnapshotSelectors.Limit limit=(io.github.adkiller.selector.SnapshotSelectors.Limit)failure;
+                reason=limit.getReason()==io.github.adkiller.selector.SnapshotSelectors.LimitReason.TIME
+                        ?ReferenceReason.SELECTOR_TIME:ReferenceReason.SELECTOR_OPERATIONS;
+                operations=limit.getOperations();elapsedNs=limit.getElapsedNanos();
+            }else{reason=ReferenceReason.INVALID_OR_STALE;operations=-1;elapsedNs=-1;}
+        }
+        @Override public String toString(){return "phase="+phase+" reason="+reason+" operations="+operations+" elapsedNs="+elapsedNs;}
+    }
     public interface Environment {
         Config config();
         boolean consented();
@@ -33,6 +53,7 @@ public final class NodeEngine {
         boolean mayClick(String pkg, Config candidate);
         void windowEvents();
         default void performance(long cpu,long wall,int tier,int nodes,int queries,long events,long rejected,boolean memoHit){}
+        default void referenceRefused(ReferenceFailure failure){}
         default boolean back() { return false; }
         default long versionCode(String pkg) { return -1; }
         default AppVersion installedVersion(String pkg) { return new AppVersion(versionCode(pkg),null); }
@@ -53,6 +74,8 @@ public final class NodeEngine {
     private int activeWindow=-1,passIndex,passTier,passNodes,passQueries;
     private long windowStarted,eventCount,rejectedEvents;
     private boolean passMemoHit,passAttempted;
+    private ReferencePhase referencePhase=ReferencePhase.NONE;
+    private ReferenceFailure referenceFailure;
     private RuleIndex index;
     private String indexedPackage;
     private long indexedRevision;
@@ -80,6 +103,7 @@ public final class NodeEngine {
         handler.removeCallbacks(scanTask);
         handler.removeCallbacks(expireTask);
 
+        referencePhase=ReferencePhase.NONE;referenceFailure=null;
         foreground = null; appVersion=-1;appMetadata=AppVersion.UNKNOWN; currentActivity = null; activitySince=-1; startupOpen = false;
         pauseGate.leave(); videoGate.leave();
         gate.reset();
@@ -205,6 +229,7 @@ public final class NodeEngine {
         if(startup && !budget.tryScan(lastScan)){finishWindowScans();return;}
         long cpu=android.os.Debug.threadCpuTimeNanos(),wall=SystemClock.elapsedRealtimeNanos();
         passTier=1;passNodes=passQueries=0;passMemoHit=passAttempted=false;
+        referencePhase=ReferencePhase.NONE;referenceFailure=null;
         AccessibilityNodeInfo root=null;
         List<AccessibilityNodeInfo> tree=new ArrayList<>();ArrayDeque<AccessibilityNodeInfo> queue=new ArrayDeque<>();
         try {
@@ -242,8 +267,10 @@ public final class NodeEngine {
                     for(AccessibilityNodeInfo node:tree)if(tryNode(node,pkg,window,config,false,2))return;
                 // Never reuse the permissive L1 buffer as evidence of absence or relationship safety.
                 if(plan.referenceL2 && tryReferences(pkg,config))return;
+                referencePhase=ReferencePhase.NONE;
             }
         }catch(RuntimeException stale){
+            if(referencePhase!=ReferencePhase.NONE)referenceFailure=new ReferenceFailure(referencePhase,stale);
             clearPendingTiming();
             /* Closed, incomplete or replaced windows never produce coordinate fallback. */
         }
@@ -251,6 +278,8 @@ public final class NodeEngine {
             for(AccessibilityNodeInfo node:tree)node.recycle();while(!queue.isEmpty())queue.removeFirst().recycle();if(root!=null)root.recycle();
             try{environment.performance(Math.max(0,android.os.Debug.threadCpuTimeNanos()-cpu),Math.max(0,SystemClock.elapsedRealtimeNanos()-wall),
                     passTier,passNodes,passQueries,eventCount,rejectedEvents,passMemoHit);}catch(RuntimeException ignored){}
+            ReferenceFailure refused=referenceFailure;referenceFailure=null;referencePhase=ReferencePhase.NONE;
+            if(refused!=null)try{environment.referenceRefused(refused);}catch(RuntimeException ignored){}
         }
     }
     private long timingElapsed(io.github.adkiller.core.GkdTiming timing,long now){
@@ -282,6 +311,7 @@ public final class NodeEngine {
         references.removeIf(rule->!rule.gkd.contextMatches(pkg,currentActivity,appVersion,appMetadata.name,eligibleAt-foregroundSince)
                 || !timingEligible(rule,eligibleAt));
         if(references.isEmpty())return false;
+        referencePhase=ReferencePhase.CAPTURE;
         long started=SystemClock.elapsedRealtime();int evaluated=0,candidates=0;
         AccessibilityNodeInfo root=environment.root();if(root==null){clearPendingTiming();return false;}
         try{
@@ -297,7 +327,9 @@ public final class NodeEngine {
                     io.github.adkiller.core.GkdTiming.State timing=timingState(rule,observed);
                     if(rule.gkd.timing!=null && timing==null)continue;
                     if(timing!=null && !timing.eligible(rule.gkd.timing,timingElapsed(rule.gkd.timing,observed),observed))continue;
+                    referencePhase=ReferencePhase.SELECT;
                     int[] matches=referenceTargets(rule.gkd,snapshot,pkg,ordered);
+                    referencePhase=ReferencePhase.TARGET;
                     if(timing!=null){
                         if(matches.length==0){timing.missing();continue;}
                         observed=SystemClock.elapsedRealtime();
@@ -368,10 +400,12 @@ public final class NodeEngine {
         return target<0?new int[0]:new int[]{target};
     }
     private boolean referenceStillMatches(Rule rule,AccessibilityNodeInfo target,String pkg,boolean ordered){
+        referencePhase=ReferencePhase.REVALIDATE_CAPTURE;
         AccessibilityNodeInfo root=environment.root();if(root==null)return false;
         try{
             if(root.getWindowId()!=target.getWindowId())return false;
             try(GkdTree fresh=GkdTree.capture(root,pkg,ordered)){
+                referencePhase=ReferencePhase.REVALIDATE_SELECT;
                 for(int index:referenceTargets(rule.gkd,fresh,pkg,ordered))
                     if(target.equals(fresh.nodes.get(index)))return true;
             }
@@ -490,6 +524,7 @@ public final class NodeEngine {
         if (text.isEmpty() && node.getContentDescription() != null) text = node.getContentDescription().toString().trim();
         // Relation revalidation may perform bounded IPC; do it BEFORE the final lock/config/time gates.
         if(reference!=null && !reference.matches(node,environment.config()))return false;
+        if(reference!=null)referencePhase=ReferencePhase.TARGET;
         // Revalidate latest configuration immediately before any side effect.
         Config latest = environment.config();
         long now = SystemClock.elapsedRealtime();

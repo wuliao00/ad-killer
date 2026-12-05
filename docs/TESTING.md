@@ -662,3 +662,35 @@ legacy SDK format when possible. The test now explicitly marks its detached base
 `gkd-reference-v1`, and checks reference=true/compound=false, instead of assuming that
 using the compiler callback alone forces migration. Production schema rejection is
 unchanged; the13 earlier tests passed, and the device matrix did not run for that SHA.
+
+## Reference refusal checkpoints (next increment after a2e93bb)
+
+The preceding a2e93bb /47493045834 run passed build/JVM/Lint/core and API26/34
+(22 PASS/0 FAIL each), but API35 stopped at ordered scenario0: first pass had
+zero authorizations, second pass one. This was not a proven post-hit rearm or
+root-cause fix. Prior summaries are preserved; no release or merge followed.
+
+Add a bounded phase/reason-only refusal callback to NodeEngine.Environment (default
+no-op in both production engines). It is delivered after existing performance clock
+samples and recycling, contains no package/rule/selector/node/exception/absolute time,
+and is not saved/logged/uploaded. A pass keeps at most one immutable diagnostic,
+cleared at reset/start/delivery; callback failure cannot replace safe refusal or
+stop the existing schedule. Capture, selection, target checks and revalidation are
+separate phases. Non-selector runtime failures remain INVALID_OR_STALE, with unknown
+operation/time values; no exception strings or speculative causes are exposed.
+
+Selector budget refusal keeps its original operation-first short circuit, strict
+`elapsed > timeout`, original clock reads and budgets. Its exception additionally
+carries the exact rejected operation count and, only when the existing time branch
+sampled it, elapsed nanoseconds. Diagnostics do not re-read clocks, retain programs,
+retry, warm up, change thread priority or recharge time/operations. The legacy find
+path still discards incomplete matches; ordered/compound paths still throw and abort.
+
+Five deterministic JVM tests check the original time observation/read count,
+operation-first/no-invented-clock branch, exact deadline/zero time, final scalar/enum
+payload fields, and legacy-vs-complete failure behavior. Existing real-tree input
+rejection now also verifies three CAPTURE/INVALID_OR_STALE callbacks with unknown
+timing while deliberately throwing from the observer, still with zero actions and
+three original scans. The last-eight fixture ledger includes refusal summaries if
+an ordered assertion fails. All previous strict assertions and production budgets
+remain. This is diagnosis, not a claimed reliability fix; current-SHA CI required.

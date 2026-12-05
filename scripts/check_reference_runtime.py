@@ -21,7 +21,8 @@ assert 'selector=reference?null:new NodeSelector(expression)' in (base / 'core/G
 assert 'return !reference && contextMatches' in (base / 'core/GkdSpec.java').read_text()
 assert 'SnapshotSelectors.matchRule' in engine and 'spec.excludeMatches,spec.excludeAllMatches' in engine
 assert 'fun matchRule(' in bridge and 'evaluation.checkComplete()' in bridge
-assert 'throw Limit()' in bridge
+assert 'throw Limit(LimitReason.OPERATIONS, operations, -1)' in bridge
+assert 'throw Limit(LimitReason.TIME, operations, elapsed)' in bridge
 assert 'input, maxOperations, timeoutNanos, System::nanoTime)' in bridge
 assert 'reference.ready(now)' in engine and engine.index('!reference.ready(now)') > engine.index('// Revalidate latest configuration immediately before any side effect.')
 assert engine.index('reference.attempted(now)') < engine.index('boolean success = node.performAction')
@@ -129,3 +130,10 @@ for token in ('versionCase<7','Installed fixture version name unavailable','Dupl
     assert token in probe,token
 assert 'rules_version_name_hint' in main
 print('PASS: explicit bounded exact-name v9, whole-matcher override, unknown/update refusal before final gates, uniform shared graph conditions, no regex or scheduler expansion (source checks only)')
+
+# Refusal diagnostics do not retain or log raw selectors, trees, exceptions or package identity.
+assert engine.index('environment.referenceRefused(refused)') > engine.index('environment.performance(Math.max')
+assert 'referencePhase=ReferencePhase.NONE;referenceFailure=null;' in engine
+assert 'referenceFailure=new ReferenceFailure(referencePhase,stale)' in engine
+assert 'refused '+ '"+failure' in Path('app/src/androidTest/java/io/github/adkiller/CascadeProbe.java').read_text()
+print('PASS: original operation-first selector checkpoint and post-clock anonymous phase-only refusal callback (source checks only)')
