@@ -34,3 +34,29 @@ GitHub 仓库 Settings → Secrets and variables → Actions（或 `formal-relea
 已有 Debug 测试版与正式证书一般不同，Android 不允许直接覆盖安装。先导出规则备份，再卸载旧测试版、安装正式版并重新授权。不得宣称用户数据能无损覆盖升级。
 
 本地正式构建：在可信环境设置 `ANDROID_KEYSTORE_PATH`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD` 后运行 `./gradlew assembleRelease`。不要将密码写进 shell 历史或命令行参数。
+
+
+## 显式测试候选（不解除稳定版门禁）
+
+用户要求发版测试后，新增独立的Prerelease路径。`docs/releases/TEST_CANDIDATE.json`声明
+`channel=prerelease`、`complete=false`，只接受与源码完全一致的 `alpha.N/beta.N/rc.N`版本与versionCode，
+要求包含已实现/未完成/风险/安装签名/手动测试步骤的完整说明。无稳定版本、无自动勾选验收清单。
+
+- 普通push不签名/发布。仅当前分支的**明确包含 `[test-release]` 标记的push提交**，或手动Android
+  workflow输入精确`test_release_version`才启动。复用稳定工作流时不触发此路径。不得通过反复改标记掩盖失败。
+- 先完成同SHA编译/JVM/Lint/189安全断言/源码与合并manifest/API26/34/35全矩阵，再进入同一个
+  `formal-release` Environment（所需审核仍有效）。签名Secrets与前文相同；缺失/不符立即失败，无Debug回退。
+- 使用正式密钥构建非debuggable release APK，严格核对包名、版本号/code、min26/target35、单一预期
+  证书和v2签名；绝不生成新密钥。密钥仅该签名step环境可见，退出trap与always清理双重删除临时文件。
+- 在同runner重签**仅用于测试**的instrumentation APK（非debuggable目标需要相同证书），签名后立即删除
+  密钥，再在API35重跑同一完整smoke脚本。测试APK仅临时runner使用，不作为Actions产物或Release附件，
+  结束/失败均删除；fixture仍单独测试包，不随Release分发。Debug全矩阵不冒充签名APK的API26/34测试。
+- 对签名APK在设备测试前后核对同一SHA256，不在测试后重建。成功才打包同SHA源码、GPL/第三方声明、
+  兼容性元数据、证书报告、`test-evidence.json`、说明和所有附件SHA256；不分发无授权原始订阅。
+- 发布job仅下载该成功产物，重新核对checksums与SHA/run/version/Prerelease证据。原子创建指向被测
+  SHA的新tag（已存在即失败），先创建draft+Prerelease并上传所有附件，再公开。禁止clobber/覆盖资产，
+  不标Latest，不改旧Release/稳定门禁。失败可能留下tag或draft，不会自动覆盖/删除后重试。
+
+若Secrets缺少/Environment待审核/签名APK回归失败，只有候选源码，**不能称为已经发版**。具体结论以
+当前SHA运行及Release证据为准。此路径只是让未完成功能可公开测试，不是“全部完成”或正式版许可；
+PR继续保留，真机Shizuku/功耗/奖励返回/签名升级等未测项必须继续列明。

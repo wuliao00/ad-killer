@@ -532,3 +532,31 @@ failed test compilation at three calls: Android JSONObject exposes neither `simi
 even though the JVM implementation has them. Tests now use the shared `keys()` iterator and exact
 empty-schema serialization equality. No production behavior, expected field/value, deadline or
 assertion is removed. Device matrix was skipped for that SHA; corrected SHA needs a new run.
+
+
+## Signed prerelease installation candidate
+
+Preceding `b75357ce207dd47b358bfc4645e915e454eb93d6` passed
+[47484707648](https://github.com/wuliao00/ad-killer/actions/runs/47484707648) attempt 1:
+all build/JVM/Lint/safety/source/manifest checks and API26/34/35 each 22 PASS, 0 FAIL
+(checks 145565776892/145566861164/145566651138). This is previous-SHA evidence only.
+
+The test-release path requires the unchanged full Debug checks first, an explicit opt-in commit marker
+or dispatch input, the existing formal signing environment/secrets, strict release APK metadata and
+certificate verification, and the SAME full smoke script on the signed non-debuggable APK at API35.
+The temporary instrumentation package must share the signer but is never uploaded/published. APK
+SHA256 is checked before/after all probes; no rebuild follows acceptance. A separate publish job verifies
+all artifact hashes, source SHA/run/version and incomplete/prerelease evidence, atomically creates a new
+exact-SHA tag (existing tags refuse), uploads to a draft, and only then publishes with latest=false.
+The stable workflow/checklist is unchanged and blocked. No claim of signed-variant API26/34 testing,
+physical/OEM Shizuku/upgrade, rewards, power or full requirements completion is made.
+
+`check_test_release.py` exercises the actual stdlib candidate/signature/evidence policy and shared UI
+reporter offline. It rejects stable/malformed versions and codes, extra fields/complete flag, missing
+notes/disclosures, source/version mismatch, PR/tag refs, wrong app/SDK/debuggable build, absent/wrong/
+multiple/debug signer, invalid fingerprint, mismatched/failed/non-release device evidence and invalid
+SHA/run. The shared reporter is tested for success on26/34/35, each missing/refused required probe,
+extra/missing layout and wrong API capture marker. These are synthetic negative tests, not device or
+signing evidence. Workflow source checks preserve explicit opt-in, environment, prerequisites, exact
+binary hash, no-clobber draft publication, cleanup and separate stable gate. All workflow shell blocks
+are syntax-checked locally. Current-SHA hosted results are required; no publication is claimed by docs.

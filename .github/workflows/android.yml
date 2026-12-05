@@ -2,6 +2,11 @@ name: Android checks & APK
 on:
   push:
   workflow_dispatch:
+    inputs:
+      test_release_version:
+        description: 'Optional alpha/beta/rc candidate to sign, test and publish (not stable)'
+        required: false
+        type: string
   workflow_call:
 permissions:
   contents: read
@@ -58,6 +63,7 @@ jobs:
       - name: Verify merged manifest privacy invariants
         run: |
           python3 scripts/check_ci_diagnostics.py
+          python3 scripts/check_test_release.py
           python3 scripts/check_manifest.py
           python3 scripts/check_design.py
           python3 scripts/check_selector_inventory.py
@@ -160,41 +166,181 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           API_LEVEL: ${{ matrix.api }}
         run: |
-          python3 - <<'PY'
-          import json, os, pathlib, io, base64
-          logs = [p for p in pathlib.Path('.test-screenshots').glob('*.txt') if p.name not in ('learning-capture.txt', 'cascade.txt', 'private-dns.txt', 'locales.txt')]
-          setup = pathlib.Path('.test-screenshots/emulator-setup.log')
-          setup_text = setup.read_text(errors='replace')[-10000:] if setup.exists() else 'Emulator script did not start'
-          capture = pathlib.Path('.test-screenshots/learning-capture.txt')
-          text = setup_text + '\n' + (capture.read_text(errors='replace') if capture.exists() else 'Screenshot handshake did not run') + '\n' + '\n'.join(p.name + '\n' + p.read_text(errors='replace') for p in logs)
-          capture_marker = 'PASS: real window screenshot' if int(os.environ['API_LEVEL']) >= 34 else 'PASS: legacy ordinary service connects'
-          cascade = pathlib.Path('.test-screenshots/cascade.txt')
-          cascade_ok = cascade.exists() and 'PASS: bounded cascade' in cascade.read_text() and 'FAIL:' not in cascade.read_text()
-          text += '\n' + (cascade.read_text(errors='replace') if cascade.exists() else 'Cascade probe did not run')
-          dns = pathlib.Path('.test-screenshots/private-dns.txt')
-          dns_ok = dns.exists() and 'PASS: private DNS UID guard' in dns.read_text() and 'FAIL:' not in dns.read_text()
-          text += '\n' + (dns.read_text(errors='replace') if dns.exists() else 'Private DNS probe did not run')
-          locales = pathlib.Path('.test-screenshots/locales.txt')
-          locales_ok = locales.exists() and 'PASS: actual app locales' in locales.read_text() and 'FAIL:' not in locales.read_text()
-          text += '\n' + (locales.read_text(errors='replace') if locales.exists() else 'App locale probe did not run')
-          locale_crash = pathlib.Path('.test-screenshots/locales-crash.log')
-          if not locales_ok and locale_crash.exists(): text += '\n' + locale_crash.read_text(errors='replace')[-12000:]
-          ok = dns_ok and cascade_ok and locales_ok and capture.exists() and capture_marker in capture.read_text() and 'FAIL:' not in capture.read_text() and len(logs) == 7 and all('PASS: launcher/icon' in p.read_text() and 'FAIL:' not in p.read_text() for p in logs)
-          payload = {'name':'Emulator UI diagnostics API '+os.environ['API_LEVEL'], 'head_sha':os.environ['GITHUB_SHA'], 'status':'completed', 'conclusion':'success' if ok else 'failure', 'output':{'title':'Android API '+os.environ['API_LEVEL']+' UI smoke results', 'summary':text[-45000:] or 'Emulator did not reach instrumentation; inspect setup step.'}}
-          previews = {}
-          try:
-              from PIL import Image
-              for name in ['default-learningDialog.png', 'default-videoDialog.png', 'dark-page-3.png', 'compact-large-page-2.png']:
-                  files = list(pathlib.Path('.test-screenshots').rglob(name))
-                  if files:
-                      image = Image.open(files[0]).convert('RGB')
-                      image.thumbnail((240, 640))
-                      data = io.BytesIO(); image.save(data, 'JPEG', quality=42, optimize=True)
-                      previews[name] = base64.b64encode(data.getvalue()).decode()
-              text_data = json.dumps(previews)
-              if len(text_data) < 60000: payload['output']['text'] = text_data
-          except (ImportError, OSError): pass
-          pathlib.Path('/tmp/ui-check.json').write_text(json.dumps(payload))
-          PY
+          python3 scripts/ui_diagnostics.py
           gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" --input /tmp/ui-check.json
           python3 -c "import json; assert json.load(open('/tmp/ui-check.json'))['conclusion'] == 'success'"
+
+  test-candidate:
+    # Deliberate opt-in only; ordinary pushes and the stable reusable workflow do not publish.
+    if: >-
+      (github.event_name == 'push' && contains(github.event.head_commit.message, '[test-release]')) ||
+      (github.event_name == 'workflow_dispatch' && inputs.test_release_version != '')
+    needs: [build, ui-smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: formal-release
+    permissions:
+      contents: read
+      checks: write
+    concurrency:
+      group: signed-test-candidate
+      cancel-in-progress: false
+    outputs:
+      version: ${{ steps.candidate.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Validate incomplete prerelease policy
+        id: candidate
+        env:
+          REQUESTED_TEST_VERSION: ${{ inputs.test_release_version }}
+        run: |
+          set -euo pipefail
+          version=$(python3 scripts/test_release_policy.py version)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: ui-test-apks
+          path: app/build/outputs/apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: gkd-compatibility-evidence
+          path: release-output
+      - name: Build and verify release APK with existing key; sign ephemeral test runner
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          CERT_SHA256: ${{ secrets.ANDROID_SIGNING_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_B64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD CERT_SHA256; do
+            test -n "${!name}" || { echo "Missing required signing secret: $name"; exit 1; }
+          done
+          umask 077
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/test-candidate.jks"
+          trap 'rm -f "$ANDROID_KEYSTORE_PATH"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+          test -s "$ANDROID_KEYSTORE_PATH"
+          printf '%s' "$CERT_SHA256" > "$RUNNER_TEMP/candidate-cert"
+          ./gradlew assembleRelease --stacktrace
+          sdk_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          apk=app/build/outputs/apk/release/app-release.apk
+          "$sdk_tools/apksigner" verify --verbose --print-certs --min-sdk-version 26 "$apk" > release-output/signature.txt
+          "$sdk_tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/candidate-badging"
+          python3 scripts/test_release_policy.py verify-apk --badging "$RUNNER_TEMP/candidate-badging" \
+            --signature release-output/signature.txt --cert-file "$RUNNER_TEMP/candidate-cert"
+          cp "$apk" "release-output/jingqi-$VERSION.apk"
+          # A matching signer is required to instrument a non-debuggable target. This test-only APK
+          # stays on this runner, is never a public artifact/asset, and is destroyed even after failure.
+          "$sdk_tools/apksigner" sign --ks "$ANDROID_KEYSTORE_PATH" --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
+            --out "$RUNNER_TEMP/signed-test.apk" app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          "$sdk_tools/apksigner" verify --verbose --print-certs "$RUNNER_TEMP/signed-test.apk" > "$RUNNER_TEMP/test-signature"
+          app_cert=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' release-output/signature.txt)
+          test_cert=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/test-signature")
+          test -n "$app_cert" && test "$app_cert" = "$test_cert"
+          sha256sum "release-output/jingqi-$VERSION.apk" > "$RUNNER_TEMP/candidate-apk.sha256"
+      - name: Enable KVM
+        run: sudo chmod 666 /dev/kvm
+      - name: Test the exact signed release APK on Android 15
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          APP_APK: release-output/jingqi-${{ steps.candidate.outputs.version }}.apk
+          TEST_APK: ${{ runner.temp }}/signed-test.apk
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          profile: pixel_2
+          ram-size: 2048M
+          heap-size: 256M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: ./scripts/emulator_smoke.sh
+      - name: Report signed variant results
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          API_LEVEL: '35'
+          CHECK_PREFIX: 'Signed release UI diagnostics API '
+        run: |
+          set -euo pipefail
+          python3 scripts/ui_diagnostics.py
+          gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" --input /tmp/ui-check.json
+          python3 -c "import json; assert json.load(open('/tmp/ui-check.json'))['conclusion'] == 'success'"
+      - name: Package the tested binary, corresponding GPL source and evidence (no rebuild)
+        run: |
+          set -euo pipefail
+          sha256sum -c "$RUNNER_TEMP/candidate-apk.sha256"
+          python3 scripts/test_release_policy.py evidence --report /tmp/ui-check.json \
+            --cert-file "$RUNNER_TEMP/candidate-cert" --output release-output/test-evidence.json
+          git archive --format=tar.gz --prefix="ad-killer-$VERSION/" HEAD > "release-output/ad-killer-$VERSION-source.tar.gz"
+          cp LICENSE THIRD_PARTY_NOTICES.md release-output/
+          cp "docs/releases/$VERSION.md" release-output/RELEASE_NOTES.md
+          printf '\n\n测试源码：`%s`；[同 SHA 检查与签名 APK 测试](https://github.com/%s/actions/runs/%s)。\n' \
+            "$GITHUB_SHA" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> release-output/RELEASE_NOTES.md
+          (cd release-output && sha256sum *.apk *.tar.gz *.json *.md signature.txt LICENSE > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-test-candidate
+          path: release-output/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: signed-release-ui-api35
+          include-hidden-files: true
+          path: .test-screenshots/
+      - name: Destroy signing material and ephemeral instrumentation
+        if: always()
+        run: rm -f "$RUNNER_TEMP/test-candidate.jks" "$RUNNER_TEMP/signed-test.apk" "$RUNNER_TEMP/signed-test.apk.idsig" "$RUNNER_TEMP/candidate-cert" "$RUNNER_TEMP/test-signature"
+  publish-test:
+    needs: test-candidate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-test-candidate
+      cancel-in-progress: false
+    env:
+      VERSION: ${{ needs.test-candidate.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-test-candidate
+          path: release-output
+      - name: Verify evidence and checksums before creating any release
+        run: |
+          set -euo pipefail
+          test "$VERSION" = "$(python3 scripts/test_release_policy.py version)"
+          (cd release-output && sha256sum -c SHA256SUMS.txt)
+          python3 - <<'PY'
+          import json, os, pathlib
+          evidence=json.loads(pathlib.Path('release-output/test-evidence.json').read_text())
+          assert evidence['sourceCommit']==os.environ['GITHUB_SHA']
+          assert evidence['workflowRun']==int(os.environ['GITHUB_RUN_ID'])
+          assert evidence['version']==os.environ['VERSION']
+          assert evidence['channel']=='prerelease' and evidence['complete'] is False
+          assert evidence['signedReleaseTestApis']==[35] and evidence['debugTestApis']==[26,34,35]
+          PY
+      - name: Create a NEW prerelease draft, upload assets, then publish (never stable or overwrite)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Atomic ref creation fails if ANY tag with this exact name already exists. Never reuse
+          # a pre-existing tag that could point elsewhere, and never replace a release asset.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f ref="refs/tags/v$VERSION" -f sha="$GITHUB_SHA"
+          gh release create "v$VERSION" release-output/* --verify-tag --draft --prerelease --latest=false \
+            --target "$GITHUB_SHA" --title "净启 v$VERSION · 有界引擎与私有学习测试版" \
+            --notes-file release-output/RELEASE_NOTES.md
+          gh release edit "v$VERSION" --draft=false --prerelease --latest=false

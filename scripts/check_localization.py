@@ -78,7 +78,9 @@ assert 'ExitAdActivity.pending(owner)' in notifications and 'AppLanguage.wrap(co
 assert 'NotificationUi.ordinary(this,config.manualExit)' in Path('app/src/main/java/io/github/adkiller/service/AdAccessibilityService.java').read_text()
 assert 'NotificationUi.privileged(this,status,store.load().manualExit)' in Path('app/src/main/java/io/github/adkiller/service/EngineHostService.java').read_text()
 workflow=Path('.github/workflows/android.yml').read_text()
-assert 'and locales_ok' in workflow and 'len(logs) == 7' in workflow
+assert 'python3 scripts/ui_diagnostics.py' in workflow
+reporter=Path('scripts/ui_diagnostics.py').read_text()
+assert 'and locales_ok' in reporter and 'len(logs) == 7' in reporter
 print('PASS: isolated locale configuration, three-way extracted-resource/format parity, localized preview; whole-app coverage still incomplete')
 
 # Display-only status/history adapters cannot be used by execution or permission gates.

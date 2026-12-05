@@ -34,7 +34,9 @@ for locale in ('values','values-en','values-ja'):
     sets.append({node.get('name') for node in resources})
 assert sets[0]==sets[1]==sets[2]
 workflow=Path('.github/workflows/android.yml').read_text()
-assert "'cascade.txt', 'private-dns.txt'" in workflow
-assert 'ok = dns_ok and cascade_ok' in workflow
-assert 'len(logs) == 7' in workflow
+assert 'python3 scripts/ui_diagnostics.py' in workflow
+reporter=Path('scripts/ui_diagnostics.py').read_text()
+assert "'cascade.txt', 'private-dns.txt'" in reporter
+assert 'ok = dns_ok and cascade_ok' in reporter
+assert 'len(logs) == 7' in reporter
 print('PASS: optional private DNS narrow UID-gated IPC, durable recovery before write, no shell/network/component disabling; source checks only')

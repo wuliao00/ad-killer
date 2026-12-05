@@ -2,8 +2,8 @@
 set -euo pipefail
 mkdir -p .test-screenshots
 exec > >(tee .test-screenshots/emulator-setup.log) 2>&1
-adb install -r "$(find app/build/outputs/apk -name app-debug.apk -print -quit)"
-adb install -r "$(find app/build/outputs/apk -name app-debug-androidTest.apk -print -quit)"
+adb install -r "${APP_APK:-$(find app/build/outputs/apk -name app-debug.apk -print -quit)}"
+adb install -r "${TEST_APK:-$(find app/build/outputs/apk -name app-debug-androidTest.apk -print -quit)}"
 adb install -r "$(find app/build/outputs/apk -name fixture-debug.apk -print -quit)"
 run_case() {
   adb shell am instrument -w -e scenario "$1" io.github.adkiller.test/io.github.adkiller.UiSmokeInstrumentation | tee ".test-screenshots/$1.txt"
