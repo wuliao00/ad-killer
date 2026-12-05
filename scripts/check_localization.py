@@ -181,3 +181,35 @@ for folder in ('service','privileged','learning','data'):
 for key in ('report_notice','report_counts','report_unreadable','report_reason_unknown','report_raw_notice','report_raw_too_large'):
     assert all(key in values for values in resources),key
 print('PASS: localized bounded read-only import report, 14 categories/15 exact current+historical diagnostics + unknown, raw view separate from disabled-rule append (source checks only)')
+
+# Scan summaries remain typed, detached diagnostics; localized labels never control work.
+scan_ui=(base/'ScanPerformanceUi.java').read_text()
+scan_window=Path('app/src/main/java/io/github/adkiller/core/PerformanceWindow.java').read_text()
+assert 'public synchronized Snapshot snapshot()' in scan_window
+assert 'return snapshot().json()' in scan_window
+assert 'Collections.unmodifiableList(new ArrayList<>(paths))' in scan_window
+assert 'count==0?null:' in scan_window
+for forbidden in ('new Store', '.record(', '.clear(', 'SystemClock', 'System.nanoTime', 'performAction', 'Intent(', 'FileOutputStream', 'HttpURLConnection', 'io.github.adkiller.service.'):
+    assert forbidden not in scan_ui,forbidden
+for token in ('getIntegerInstance(context.getResources().getConfiguration().getLocales().get(0))',
+              'getNumberInstance(context.getResources().getConfiguration().getLocales().get(0))',
+              'R.string.scan_metrics_unavailable','R.string.scan_metrics_unknown','R.string.scan_metrics_not_measured'):
+    assert token in scan_ui,token
+for values in resources:
+    for token in ('256','L1–L6','Binder','CPU','P50/P95','nearest-rank','Shizuku'):
+        assert token in values['scan_metrics_notice'],token
+for service in ('AdAccessibilityService','EngineHostService'):
+    code=Path(f'app/src/main/java/io/github/adkiller/service/{service}.java').read_text()
+    assert 'PerformanceWindow.Snapshot performanceSnapshot(){return performance.snapshot();}' in code
+    assert 'performanceReport(){try{return performance.json().toString(2);}' in code
+panel=main[main.index('    private AlertDialog scanPerformanceDialog()'):main.index('    private AlertDialog componentPerformanceDialog()')]
+assert 'ScanPerformanceUi.text(this,AdAccessibilityService.performanceSnapshot(),' in panel
+assert 'EngineHostService.performanceSnapshot()' in panel
+for forbidden in ('performanceReport()', 'clearPerformance()', 'store.', 'setMaster', 'startService'):
+    assert forbidden not in panel,forbidden
+assert 'this::scanPerformanceDialog' in main and 'ScanMetricsProbe.run(test,main)' in probe
+scan_probe=Path('app/src/androidTest/java/io/github/adkiller/ScanMetricsProbe.java').read_text()
+for token in ('Lifetime counts confused with retained timings','Actual scan dialog not localized',
+              'Viewing/cancelling scan statistics changed real engine windows','Viewing scan statistics changed DNS journal'):
+    assert token in scan_probe,token
+print('PASS: typed immutable scan summaries, localized independent engine windows, ring/lifetime disclosures and unknown timings, no diagnostic action authority (source checks only)')

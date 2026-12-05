@@ -494,3 +494,34 @@ The report display accepts both old and new exact sharing-refusal diagnostics in
 old stored reports are not rewritten. No new raw subscription is bundled. No deadline/budget/assertion
 relaxation, permission, polling, screenshot, coordinate/parent fallback or extra action is introduced.
 The increment needs its own current-SHA build/JVM/manifest/source/API26/34/35 results.
+
+
+## Read-only scan summaries and localized diagnostics
+
+The preceding source-order-sharing commit `b3abd767266fa9526a7c51f1f287063372bbb010` passed
+[47478984354](https://github.com/wuliao00/ad-killer/actions/runs/47478984354) attempt 1:
+build/Lint/all JVM/189 safety assertions/source and manifest checks; API26/34/35 each 22 PASS,
+0 FAIL (checks 145547766104/145548651443/145548488834). API35 components completed at
+wallNs=3868590/threadCpuNs=3753357 with LAST_ACCEPTED elapsedNs=3788661. This does not
+establish a root-cause fix for intermittent TIME, power consumption or real-ad accuracy.
+
+`PerformanceSnapshotTest` adds ten JVM tests for the new detached typed snapshot: six null empty
+groups, independently sorted nearest-rank CPU/wall values (including valid zero and CPU>wall),
+256/257 eviction with lifetime-counter retention, all invalid-record fields rejected without partial
+mutation, clear with old snapshots intact, unmodifiable paths and fresh JSON, exact historical machine
+schema/scope markers, event high-water marks across producer restarts, 1200 deterministic record/clear
+steps against an independent rolling-list oracle, and simultaneous record/clear/snapshot consistency.
+Only diagnostic snapshot creation/serialization changes; record/clear semantics and ring capacity do not.
+
+`ScanMetricsProbe` runs within each of the four real app-locale requests. Synthetic independent local
+windows, not real service observations, verify exact counts/percentiles/empty/unavailable display,
+separate engine and last-tier groups, 257 cumulative counts vs 256 retained timings, localized numeric
+formatting, and explicit scope/privacy/unmeasured disclosures. It then opens/cancels the real
+MainActivity panel and compares its body with both service snapshots. Viewing must leave ordinary,
+Shizuku and manual-component windows, private preferences/revision/consent and DNS recovery unchanged.
+It does not start services, record into actual engine windows, clear them, grant permissions or send actions.
+Source guards retain a separate explicit clear control and diagnostic/action isolation. No permission,
+event, deadline, query/attempt cap, model or automatic visual path is introduced.
+
+This increment requires its own current-SHA hosted build/JVM/Lint/manifest and API26/34/35 results;
+previous-SHA green evidence above is not acceptance of these changes.

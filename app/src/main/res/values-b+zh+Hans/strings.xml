@@ -562,4 +562,14 @@
     <string name="report_raw_too_large">"原始报告超过显示上限，未截断显示；保存记录未修改。"</string>
     <string name="rules_sharing_source_mode">" · v8 共享组须全部启用"</string>
     <string name="rules_sharing_source_hint">"\n共享 v8：次数与冷却单元按来源声明次序逐条绑定，后续重绑定不会反向改写已绑定单元；不是递归合并。仅同组最多32条、相同重置模式，全部成员须显式启用；缺失、冲突或禁用任何成员时整组不执行。仍受单会话一次尝试及全部安全门禁限制，不启用 preKeys、跨组依赖、全局组或动作链。"</string>
+    <string name="scan_metrics_notice">"仅匿名内存诊断，不代表引擎正在运行或广告跳过成功。普通与 Shizuku 窗口分别读取，并非同一时刻的跨引擎事务。\n\n每个引擎保留最近 256 次已返回扫描的耗时，按最后到达的 L1–L6 分组；包含该次前置工作，不是独立层或模型延迟。CPU 仅执行线程，不含系统 Binder 服务 CPU；墙钟包含等待。P50/P95 为 nearest-rank，按各组样本分别计算；空组显示未知，不是 0。不同组不能合并为整体分位数。\n\n节点、查询和记忆命中是清除后的累计值，可超过当前保留窗口；节点/查询不含完整引用树、场景辅助与动作复核的全部访问，不能当作全部 Binder 调用。事件和拒绝值是最近扫描时观察到的高水位，后续事件可能尚未反映。\n\n不保存包名、节点、文字、图片或绝对时间，不上传；清除/服务重建会重置。查看不启动服务、不清除、不改变预算或动作；清除不取消进行中的扫描，也不阻止后续统计。视觉触发率、电池消耗和真实广告准确率均未测，不能据此声称性能目标达标。"</string>
+    <string name="scan_metrics_ordinary">"普通引擎（不代表已连接）"</string>
+    <string name="scan_metrics_privileged">"Shizuku 引擎（不代表已连接或授权）"</string>
+    <string name="scan_metrics_unavailable">"统计不可用；不等于 0 次扫描或引擎已暂停。"</string>
+    <string name="scan_metrics_samples">"保留耗时样本：%1$s / %2$s"</string>
+    <string name="scan_metrics_counters">"清除后累计：主级联节点 %1$s；查询 %2$s；记忆命中 %3$s"</string>
+    <string name="scan_metrics_events">"最近扫描时高水位：窗口事件 %1$s；拒绝 %2$s"</string>
+    <string name="scan_metrics_path">"最后到达 L%1$s：%2$s 次整次扫描\n墙钟 P50 / P95：%3$s / %4$s ms\n线程 CPU P50 / P95：%5$s / %6$s ms"</string>
+    <string name="scan_metrics_unknown">"未知"</string>
+    <string name="scan_metrics_not_measured">"自动视觉链：未接入；视觉触发率：未测；电池消耗：未测。"</string>
 </resources>

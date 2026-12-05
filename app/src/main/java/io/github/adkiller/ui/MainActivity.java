@@ -942,7 +942,7 @@ public final class MainActivity extends LocalizedActivity {
                     c.enabledApps.size(),c.whitelist.size(),c.rules.size(),c.videoApps.size(),String.valueOf(getSystemService(android.app.NotificationManager.class).areNotificationsEnabled())));
         });
         divider(body);
-        action(body,"i",getString(R.string.tools_performance),getString(R.string.tools_performance_hint),getString(R.string.common_view),()->message(getString(R.string.tools_performance_title), getString(R.string.tools_performance_notice)+AdAccessibilityService.performanceReport()+getString(R.string.tools_performance_shizuku)+io.github.adkiller.service.EngineHostService.performanceReport()));
+        action(body,"i",getString(R.string.tools_performance),getString(R.string.tools_performance_hint),getString(R.string.common_view),this::scanPerformanceDialog);
         action(body,"i",getString(R.string.component_metrics_title),getString(R.string.component_metrics_hint),getString(R.string.common_view),this::componentPerformanceDialog);
         action(body,"×",getString(R.string.tools_performance_clear),getString(R.string.tools_performance_clear_hint),getString(R.string.common_clear),()->{AdAccessibilityService.clearPerformance();io.github.adkiller.service.EngineHostService.clearPerformance();toast(getString(R.string.tools_performance_cleared));});
         divider(body);
@@ -959,6 +959,13 @@ public final class MainActivity extends LocalizedActivity {
         action(body,"×",getString(R.string.tools_clear),getString(R.string.tools_clear_hint),getString(R.string.common_clear),()->{AdAccessibilityService.clearLearningCapture();local().edit().remove("structureSnapshot").remove("windowEvents").remove("lastImportReport").apply();toast(getString(R.string.history_cleared));});
         marginAdd(body,text(getString(R.string.tools_incomplete),13,MUTED,false),20);
         return new AlertDialog.Builder(this).setTitle(getString(R.string.tools_title)).setView(dialogBody(body)).setPositiveButton(getString(R.string.common_done),null).show();
+    }
+
+    private AlertDialog scanPerformanceDialog(){
+        return new AlertDialog.Builder(this).setTitle(getString(R.string.tools_performance_title))
+                .setMessage(ScanPerformanceUi.text(this,AdAccessibilityService.performanceSnapshot(),
+                        io.github.adkiller.service.EngineHostService.performanceSnapshot()))
+                .setPositiveButton(getString(R.string.common_done),null).show();
     }
 
     private AlertDialog componentPerformanceDialog(){

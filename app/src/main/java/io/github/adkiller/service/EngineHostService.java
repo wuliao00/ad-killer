@@ -26,6 +26,7 @@ public final class EngineHostService extends Service {
     private static volatile EngineHostService instance;
     private static final io.github.adkiller.core.PerformanceWindow performance=new io.github.adkiller.core.PerformanceWindow();
     public static String performanceReport(){try{return performance.json().toString(2);}catch(org.json.JSONException invalid){return "诊断不可用";}}
+    public static io.github.adkiller.core.PerformanceWindow.Snapshot performanceSnapshot(){return performance.snapshot();}
     public static void clearPerformance(){performance.clear();}
     public static void requestBack() {
         EngineHostService host = instance;
