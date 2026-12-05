@@ -50,7 +50,7 @@ public class PerformanceSnapshotTest {
     @Test public void clearResetsEveryFieldButNotAnEarlierSnapshot()throws Exception{
         PerformanceWindow w=new PerformanceWindow();w.record(Long.MAX_VALUE,Long.MAX_VALUE,6,42,7,99,33,true);
         PerformanceWindow.Snapshot before=w.snapshot();String raw=before.json().toString();w.clear();
-        assertTrue(new PerformanceWindow().json().similar(w.json()));assertEquals(raw,before.json().toString());
+        assertEquals(new PerformanceWindow().json().toString(),w.json().toString());assertEquals(raw,before.json().toString());
         w.record(1,2,2,1,1,1,1);assertEquals(1,w.snapshot().samples);assertEquals(raw,before.json().toString());
         assertTrue(Double.isFinite(before.paths.get(5).wallP95Ms));
     }
@@ -66,13 +66,13 @@ public class PerformanceSnapshotTest {
     @Test public void machineSchemaAndExistingMetadataRemainExact()throws Exception{
         PerformanceWindow w=new PerformanceWindow();w.record(1250000,200500000,2,11,5,100,20,true);
         JSONObject j=w.json();
-        assertEquals(new HashSet<>(Arrays.asList("capacity","samples","eventCountAtLastPass","rejectedAtLastPass","nodesObserved","queries","memoHits", "timingScope","counterScope","paths","visualStatus","batteryStatus")),j.keySet());
+        assertEquals(new HashSet<>(Arrays.asList("capacity","samples","eventCountAtLastPass","rejectedAtLastPass","nodesObserved","queries","memoHits", "timingScope","counterScope","paths","visualStatus","batteryStatus")),keys(j));
         assertEquals(256,j.getInt("capacity"));assertEquals("whole-pass-grouped-by-last-tier",j.getString("timingScope"));
         assertEquals("main-cascade-excludes-reference-trees-scene-helpers-and-revalidation",j.getString("counterScope"));
         assertEquals("not-connected",j.getString("visualStatus"));assertEquals("not-measured",j.getString("batteryStatus"));
         for(int i=0;i<6;i++){
             JSONObject p=j.getJSONArray("paths").getJSONObject(i);
-            assertEquals(new HashSet<>(Arrays.asList("tier","samples","cpuP50Ms","cpuP95Ms","wallP50Ms","wallP95Ms")),p.keySet());
+            assertEquals(new HashSet<>(Arrays.asList("tier","samples","cpuP50Ms","cpuP95Ms","wallP50Ms","wallP95Ms")),keys(p));
             assertEquals(i+1,p.getInt("tier"));
             if(i==1){assertEquals(1.25,p.getDouble("cpuP50Ms"),0);assertEquals(200.5,p.getDouble("wallP95Ms"),0);}
             else{assertTrue(p.isNull("cpuP50Ms"));assertTrue(p.isNull("wallP95Ms"));}
@@ -101,6 +101,9 @@ public class PerformanceSnapshotTest {
                 assertEquals(oracle(t,.5),p.wallP50Ms);assertEquals(oracle(t,.95),p.wallP95Ms);
             }
         }
+    }
+    private static Set<String> keys(JSONObject object){
+        Set<String> keys=new HashSet<>();for(Iterator<String> it=object.keys();it.hasNext();)keys.add(it.next());return keys;
     }
     private static Double oracle(List<Long> sorted,double fraction){return sorted.isEmpty()?null:sorted.get((int)Math.ceil(sorted.size()*fraction)-1)/1000000.0;}
     @Test public void concurrentReadsAreCoherentDetachedSnapshots()throws Exception{

@@ -525,3 +525,10 @@ event, deadline, query/attempt cap, model or automatic visual path is introduced
 
 This increment requires its own current-SHA hosted build/JVM/Lint/manifest and API26/34/35 results;
 previous-SHA green evidence above is not acceptance of these changes.
+
+
+First scan-summary build `d988286` / [47484539672](https://github.com/wuliao00/ad-killer/actions/runs/47484539672)
+failed test compilation at three calls: Android JSONObject exposes neither `similar` nor `keySet`,
+even though the JVM implementation has them. Tests now use the shared `keys()` iterator and exact
+empty-schema serialization equality. No production behavior, expected field/value, deadline or
+assertion is removed. Device matrix was skipped for that SHA; corrected SHA needs a new run.
