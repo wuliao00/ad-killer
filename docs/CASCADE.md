@@ -353,3 +353,11 @@ minimum/maximum共同收窄，边界包含，exclude优先；规则整个version
 
 14项新增JVM测试含300固定种子oracle，9个实际fixture窗口情景与四locale原始边界详情检查；
 源码检查不能代替当前SHA JVM/Android26/34/35矩阵。仍非完整GKD依赖/全局组/调度或自动视觉层。
+
+### 完整树失败诊断边界
+
+完整树原120ms循环/末尾检查使用原来的时钟样本区分TREE_TIME，输入/密码/inputType拒绝标记
+TREE_INPUT且时间未知。保持原短路次序和时钟读取位置，不增加refresh/child读取、时间预算或
+部分树输出；其他失效继续标为INVALID_OR_STALE，不凭墙钟差猜测。仅现有post-performance
+匿名回调接收enum/相对数值，两个正式环境默认不记录/保存/上传。测试ledger另覆盖每个v9/v10
+场景并携带metadata读取次数，失败才可用于查明哪轮未授权/哪阶段异常；不是已修复偶发问题。

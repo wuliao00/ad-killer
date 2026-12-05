@@ -78,7 +78,7 @@ final class CascadeProbe {
                     if(orderedTrace.size()==8)orderedTrace.removeFirst();
                     orderedTrace.addLast("elapsedMs="+(SystemClock.elapsedRealtime()-traceEpoch.get())
                             +" tier="+tier+" cpuNs="+cpu+" wallNs="+wall+" rootReads="+rootReads.get()
-                            +" authorizationChecks="+authorizationChecks.get()+" outcomeCallbacks="+attempts.get());
+                            +" authorizationChecks="+authorizationChecks.get()+" outcomeCallbacks="+attempts.get()+" metadataReads="+metadataReads.get());
                 }
             }
         });
@@ -241,16 +241,14 @@ final class CascadeProbe {
                 int orderedWindow=launchFixture(test,automation,ACTIVITY,true,false);
                 java.util.List<Rule> orderedRules=orderRules(scenario);final int before=attempts.get();
                 on(handler,()->{config.rules.clear();config.rules.addAll(orderedRules);config.localRevision++;
-                    engine.reset();stats.clear();synchronized(orderedTrace){orderedTrace.clear();}
-                    authorizationChecks.set(0);traceEpoch.set(SystemClock.elapsedRealtime());
+                    engine.reset();stats.clear();beginTrace(orderedTrace,authorizationChecks,traceEpoch);
                     engine.event(WindowGate.STATE,PKG,ACTIVITY,orderedWindow,0);});
                 SystemClock.sleep(2400);on(handler,()->{});
                 check(attempts.get()==before+1,"Ordered L2 did not make one attempt in scenario "+scenario+": "+stats.json());
                 assertClicks(automation,scenario==2 || scenario==5?1:0);assertSecondClicks(automation,scenario==2 || scenario==5?0:1);
                 if(stats.json().getInt("samples")!=1){
-                    String trace;synchronized(orderedTrace){trace=orderedTrace.toString();}
                     throw new AssertionError("Ordered hit left follow-up scans active; scenario="+scenario
-                            +"; "+stats.json()+"; fixturePassLedger="+trace+"; "+fixtureState(automation));
+                            +"; "+stats.json()+"; fixturePassLedger="+trace(orderedTrace)+"; "+fixtureState(automation));
                 }
                 if(scenario!=5)assertNoMainBuffer(stats,"ordered subscription-only hit "+scenario);
                 else check(stats.json().getLong("queries")>=1,"Mixed ordered rules elided the native L1 query");
@@ -266,7 +264,7 @@ final class CascadeProbe {
             check(attempts.get()==beforeInput && stats.json().getInt("samples")==3,"Ordered mixed legacy path bypassed complete-tree rejection");
             NodeEngine.ReferenceFailure refusal=lastRefusal.get();
             check(refusalCallbacks.get()==beforeRefusals+3 && refusal!=null
-                    && refusal.phase==NodeEngine.ReferencePhase.CAPTURE && refusal.reason==NodeEngine.ReferenceReason.INVALID_OR_STALE
+                    && refusal.phase==NodeEngine.ReferencePhase.CAPTURE && refusal.reason==NodeEngine.ReferenceReason.TREE_INPUT
                     && refusal.operations==-1 && refusal.elapsedNs==-1,"Incomplete-tree refusal checkpoint missing or invented timing");
             on(handler,()->throwRefusalObserver.set(false));
             assertClicks(automation,0);assertSecondClicks(automation,0);
@@ -332,11 +330,12 @@ final class CascadeProbe {
                 on(handler,()->{
                     metadata.set(scenario==3?AppVersion.UNKNOWN:fixtureVersion);changeMetadata.set(scenario==5);metadataReads.set(0);
                     config.rules.clear();config.rules.add(versionRule);config.localRevision++;
-                    engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,versionWindow,0);
+                    engine.reset();stats.clear();beginTrace(orderedTrace,authorizationChecks,traceEpoch);
+                    engine.event(WindowGate.STATE,PKG,ACTIVITY,versionWindow,0);
                 });
                 SystemClock.sleep(2400);on(handler,()->{});boolean hit=scenario==0 || scenario==4;
-                check(attempts.get()==before+(hit?1:0),"Version-name/unknown/update/input gate failed in "+scenario+": "+stats.json());
-                check(stats.json().getInt("samples")==(hit?1:3),"Version-name changed first-hit/three-pass cap in "+scenario+": "+stats.json());
+                check(attempts.get()==before+(hit?1:0),"Version-name/unknown/update/input gate failed in "+scenario+": "+stats.json()+"; fixturePassLedger="+trace(orderedTrace));
+                check(stats.json().getInt("samples")==(hit?1:3),"Version-name changed first-hit/three-pass cap in "+scenario+": "+stats.json()+"; fixturePassLedger="+trace(orderedTrace));
                 assertClicks(automation,hit?1:0);assertNoMainBuffer(stats,"version-name "+scenario);
                 int reads=metadataReads.get();
                 if(scenario==5 || hit)check(reads>=2,"Version name was not re-read before action authorization");
@@ -364,11 +363,12 @@ final class CascadeProbe {
                             :scenario==4?new AppVersion(fixtureVersion.code,null):fixtureVersion);
                     changeMetadata.set(scenario==5);metadataReads.set(0);
                     config.rules.clear();config.rules.add(codeRule);config.localRevision++;
-                    engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,codeWindow,0);
+                    engine.reset();stats.clear();beginTrace(orderedTrace,authorizationChecks,traceEpoch);
+                    engine.event(WindowGate.STATE,PKG,ACTIVITY,codeWindow,0);
                 });
                 SystemClock.sleep(2400);on(handler,()->{});boolean hit=scenario==0 || scenario==4 || scenario==8;
-                check(attempts.get()==before+(hit?1:0),"Modern code/unknown/update/input gate failed in "+scenario+": "+stats.json());
-                check(stats.json().getInt("samples")== (hit?1:3),"Modern code changed first-hit/three-pass cap in "+scenario+": "+stats.json());
+                check(attempts.get()==before+(hit?1:0),"Modern code/unknown/update/input gate failed in "+scenario+": "+stats.json()+"; fixturePassLedger="+trace(orderedTrace));
+                check(stats.json().getInt("samples")== (hit?1:3),"Modern code changed first-hit/three-pass cap in "+scenario+": "+stats.json()+"; fixturePassLedger="+trace(orderedTrace));
                 assertClicks(automation,hit?1:0);assertNoMainBuffer(stats,"modern code "+scenario);
                 int reads=metadataReads.get();
                 if(hit || scenario==5)check(reads>=2,"Modern code was not re-read before action authorization");
@@ -381,6 +381,10 @@ final class CascadeProbe {
             on(handler,engine::reset);thread.quitSafely();thread.join(3000);
         }
     }
+    private static void beginTrace(java.util.ArrayDeque<String> ledger,AtomicInteger checks,AtomicLong epoch){
+        synchronized(ledger){ledger.clear();}checks.set(0);epoch.set(SystemClock.elapsedRealtime());
+    }
+    private static String trace(java.util.ArrayDeque<String> ledger){synchronized(ledger){return ledger.toString();}}
     private static Rule referenceRule(String expectedCounter) throws Exception {
         return referenceExpression("@Button[text='跳过广告' && parent.getChild(0).text='"+expectedCounter+"'] <n FrameLayout[childCount=2]");
     }

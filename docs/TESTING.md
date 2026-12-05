@@ -731,3 +731,41 @@ factories are detached, and existing defensive-roundtrip cases assert no input-l
 No assertion is removed or weakened, and no production code changes in this follow-up.
 The first v10 run1bba023 /47571694863 is preserved independently; its result must not
 be substituted for the follow-up SHA with these stricter fixtures.
+
+## Complete-tree refusal detail and version-scene ledgers
+
+Prior latest SHA dce305f /47571774458 passed build/JVM/Lint/core/source/manifest and
+API26/34/35 (each22 PASS/0 FAIL). Its stricter detached test factories did not change
+production code. Preserve the preceding1bba023 /47571694863 failure: API26/34 passed,
+API35 stopped in modern-code scene0 after one correct action but two scan samples.
+The two scan CPU observations were0.6003/2.199546ms and wall56.563346/162.193691ms.
+That scene had no per-pass ledger, so it does not show which pass attempted the action,
+which guard refused, or establish that a deadline was exceeded inside the capture.
+A later green is not a root-cause fix and does not erase that failure.
+
+This increment keeps the exact complete-tree check order and three source clock-read
+sites (origin, loop checkpoint, final checkpoint). Existing `elapsed>120` guards now
+attach only that original elapsed-ms observation to a typed TIME refusal; editable/
+password/inputType rejects have typed INPUT with unknown time. No successful capture
+gets another clock read, no check moves after live-node access, no refresh/child call
+is added, and partial nodes are still discarded/recycled. Capture300-node/32-depth/
+120ms, selector10ms, outer250ms, scan scheduling and action gates are unchanged.
+Other invalid/stale capture failures remain generic, not guessed to be TIME or INPUT.
+
+ReferenceCaptureFailure has only final enum/scalar declared payload fields and a fixed
+message; the engine copies those values to its existing anonymous post-performance
+callback, not the exception/cause/stack/nodes/rule/package. Conversion to nanoseconds
+is overflow-safe, with unknown=-1. Five JVM tests check exact supplied observation,
+unknown input timing, conversion boundaries, fixed messages/observation independence
+and final enum/scalar field shape. They test payload construction, not Android Binder
+failure or the live deadline condition. Actual input-tree rejection checks now require
+TREE_INPUT instead of generic INVALID_OR_STALE while retaining three callbacks,
+unknown timing, zero actions, three scans and a deliberately throwing observer.
+
+The existing fixture-only last-eight ledger is now reset/enabled separately for each
+v9 name/v10 code scene, as well as ordered scenes. It adds metadata-read counts to the
+existing post-clock CPU/wall/root/auth/outcome counts and refusal phase/reason. Failed
+action-count or sample-count assertions include it. It does not read a tree or change
+permissions, budgets, priority, prewarming, retries or strict one/three-pass expectations.
+All prior tests remain. This closes an evidence gap, not a claimed reliability fix;
+current-SHA full JVM/Android matrix remains required.

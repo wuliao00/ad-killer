@@ -155,3 +155,20 @@ for token in ('codeCase<9','Modern code was not re-read before action authorizat
               'Modern code duplicate event re-read metadata or rearmed action','Modern code changed first-hit/three-pass cap'):
     assert token in probe,token
 print('PASS: explicit v10 modern integer-code bounds, no legacy mixing/migration, complete shared applicability and pre-action metadata refresh (source checks only)')
+
+capture_failure=(base/'core/ReferenceCaptureFailure.java').read_text()
+for token in ('final class ReferenceCaptureFailure extends IllegalArgumentException','enum Reason { TIME, INPUT }',
+              'public final Reason reason','public final long elapsedNs','observedElapsedMs>Long.MAX_VALUE/1000000L',
+              'new ReferenceCaptureFailure(Reason.INPUT,-1)'):
+    assert token in capture_failure,token
+for forbidden in ('SystemClock','System.nanoTime','AccessibilityNodeInfo','FileOutputStream','HttpURLConnection','Handler','Clock '):
+    assert forbidden not in capture_failure,forbidden
+assert tree.count('SystemClock.elapsedRealtime()')==3,'Capture clock sampling must not expand'
+assert tree.count('if(elapsed>120)throw ReferenceCaptureFailure.time(elapsed)')==2
+assert tree.index('tree.nodes.size()>300 || p.depth>32') < tree.index('long elapsed=SystemClock.elapsedRealtime()-started') < tree.index('!node.refresh()')
+assert 'if(node.isEditable() || node.isPassword() || node.getInputType()!=0)throw ReferenceCaptureFailure.input()' in tree
+assert 'TREE_TIME, TREE_INPUT' in engine and 'operations=-1;elapsedNs=capture.elapsedNs' in engine
+assert probe.count('beginTrace(orderedTrace,authorizationChecks,traceEpoch)')==3
+assert probe.count('fixturePassLedger=')==5 and 'metadataReads=' in probe
+assert 'refusal.reason==NodeEngine.ReferenceReason.TREE_INPUT' in probe
+print('PASS: typed original capture TIME/INPUT checkpoints, unchanged clock-read/short-circuit budgets, v9/v10 fixture ledgers without assertion relaxation (source checks only)')

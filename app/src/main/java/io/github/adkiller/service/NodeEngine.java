@@ -20,12 +20,13 @@ import io.github.adkiller.core.WindowGate;
 import io.github.adkiller.core.NodeScanPlan;
 import io.github.adkiller.core.RuleIndex;
 import io.github.adkiller.core.RuleMemo;
+import io.github.adkiller.core.ReferenceCaptureFailure;
 
 /** The same fail-closed engine is used in the app UID and in the authorized Shizuku UID. */
 public final class NodeEngine {
     private static final String OWN_PACKAGE = "io.github.adkiller";
     public enum ReferencePhase { NONE, CAPTURE, SELECT, TARGET, REVALIDATE_CAPTURE, REVALIDATE_SELECT }
-    public enum ReferenceReason { SELECTOR_OPERATIONS, SELECTOR_TIME, INVALID_OR_STALE }
+    public enum ReferenceReason { SELECTOR_OPERATIONS, SELECTOR_TIME, TREE_TIME, TREE_INPUT, INVALID_OR_STALE }
     /** At most one anonymous refusal per pass, delivered after the existing performance clocks.
      * No rule/package/node/selector/exception/absolute clock, storage or action authority. */
     public static final class ReferenceFailure {
@@ -40,6 +41,10 @@ public final class NodeEngine {
                 reason=limit.getReason()==io.github.adkiller.selector.SnapshotSelectors.LimitReason.TIME
                         ?ReferenceReason.SELECTOR_TIME:ReferenceReason.SELECTOR_OPERATIONS;
                 operations=limit.getOperations();elapsedNs=limit.getElapsedNanos();
+            }else if(failure instanceof ReferenceCaptureFailure){
+                ReferenceCaptureFailure capture=(ReferenceCaptureFailure)failure;
+                reason=capture.reason==ReferenceCaptureFailure.Reason.TIME?ReferenceReason.TREE_TIME:ReferenceReason.TREE_INPUT;
+                operations=-1;elapsedNs=capture.elapsedNs;
             }else{reason=ReferenceReason.INVALID_OR_STALE;operations=-1;elapsedNs=-1;}
         }
         @Override public String toString(){return "phase="+phase+" reason="+reason+" operations="+operations+" elapsedNs="+elapsedNs;}

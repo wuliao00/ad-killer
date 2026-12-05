@@ -4,6 +4,7 @@ import android.graphics.Rect;
 import android.os.SystemClock;
 import android.view.accessibility.AccessibilityNodeInfo;
 import io.github.adkiller.selector.SnapshotSelectors;
+import io.github.adkiller.core.ReferenceCaptureFailure;
 import java.util.*;
 
 /** Complete accessibility graph or nothing. No partial tree can satisfy negative/ancestor predicates. */
@@ -23,10 +24,14 @@ final class GkdTree implements AutoCloseable {
         try{
             while(!queue.isEmpty()){
                 Pending p=queue.removeFirst();AccessibilityNodeInfo node=p.node;tree.nodes.add(node);
-                if(tree.nodes.size()>300 || p.depth>32 || SystemClock.elapsedRealtime()-started>120
-                        || !node.refresh() || node.getWindowId()!=root.getWindowId() || node.getPackageName()==null
-                        || !pkg.contentEquals(node.getPackageName()) || !seen.add(node) || node.isEditable() || node.isPassword() || node.getInputType()!=0)
+                if(tree.nodes.size()>300 || p.depth>32)throw new IllegalArgumentException("Unsafe or incomplete reference tree");
+                // Same short-circuit order and original single clock observation. Keep it only on refusal.
+                long elapsed=SystemClock.elapsedRealtime()-started;
+                if(elapsed>120)throw ReferenceCaptureFailure.time(elapsed);
+                if(!node.refresh() || node.getWindowId()!=root.getWindowId() || node.getPackageName()==null
+                        || !pkg.contentEquals(node.getPackageName()) || !seen.add(node))
                     throw new IllegalArgumentException("Unsafe or incomplete reference tree");
+                if(node.isEditable() || node.isPassword() || node.getInputType()!=0)throw ReferenceCaptureFailure.input();
                 Map<String,Object> a=new HashMap<>();
                 a.put("id",text(node.getViewIdResourceName()));String id=(String)a.get("id");
                 a.put("vid",id==null || !id.startsWith(pkg+":id/")?null:id.substring(pkg.length()+4));
@@ -51,7 +56,8 @@ final class GkdTree implements AutoCloseable {
                     queue.addLast(new Pending(child,index,p.depth+1));
                 }
             }
-            if(SystemClock.elapsedRealtime()-started>120)throw new IllegalArgumentException("Reference capture deadline");
+            long elapsed=SystemClock.elapsedRealtime()-started;
+            if(elapsed>120)throw ReferenceCaptureFailure.time(elapsed);
             return tree;
         }catch(RuntimeException | Error failure){tree.close();throw failure;}
         finally{while(!queue.isEmpty())queue.removeFirst().node.recycle();}
