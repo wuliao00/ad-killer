@@ -164,6 +164,7 @@ public final class LearningActivity extends LocalizedActivity {
                     visualTask=null;visualBusy=false;refreshReferenceControls();
                     io.github.adkiller.core.RoiComponents.Result report=inspection==null?null:inspection.result;
                     visualStatus.setTag(R.id.learning_components_timing,inspection==null?null:inspection.timing);
+                    visualStatus.setTag(R.id.learning_components_checkpoint,report==null?null:report.checkpoint);
                     visualStatus.setTag(report==null?"UNAVAILABLE":report.failure.name());
                     visualStatus.setTag(R.id.learning_components,report==null?"UNAVAILABLE":report.stage.name());
                     visualStatus.setText(report!=null && report.complete()
@@ -238,6 +239,7 @@ public final class LearningActivity extends LocalizedActivity {
         if(visualStatus!=null){
             visualStatus.setTag(null);visualStatus.setTag(R.id.learning_components,null);
             visualStatus.setTag(R.id.learning_components_timing,null);
+            visualStatus.setTag(R.id.learning_components_checkpoint,null);
             visualStatus.setText(getString(R.string.learn_visual_idle));
         }
     }

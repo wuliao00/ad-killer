@@ -8,17 +8,18 @@ public final class RoiComponents {
     /** Counts refer to the sampled grid, NOT screen pixels. No boxes or action coordinates escape. */
     public static final class Result {
         public final Failure failure;
+        public final RoiTemplate.Checkpoint checkpoint;
         public final Stage stage;
         public final int sampledWidth,sampledHeight,darkCount,lightCount,foregroundCells,largestCells;
-        private Result(Failure failure,Stage stage,int width,int height,int dark,int light,int foreground,int largest){
-            this.failure=failure;this.stage=stage;sampledWidth=width;sampledHeight=height;darkCount=dark;lightCount=light;
+        private Result(Failure failure,Stage stage,int width,int height,int dark,int light,int foreground,int largest,RoiTemplate.Checkpoint checkpoint){
+            this.failure=failure;this.stage=stage;this.checkpoint=checkpoint;sampledWidth=width;sampledHeight=height;darkCount=dark;lightCount=light;
             foregroundCells=foreground;largestCells=largest;
         }
         public boolean complete(){return failure==Failure.NONE;}
     }
     private RoiComponents(){}
     private static final class Capacity extends RuntimeException {}
-    private static Result failed(Failure failure,Stage stage){return new Result(failure,stage,0,0,0,0,0,0);}
+    private static Result failed(Failure failure,Stage stage,RoiTemplate.Checkpoint checkpoint){return new Result(failure,stage,0,0,0,0,0,0,checkpoint);}
     /** One caller-owned budget covers pixel reads, thresholding and both polarities, without retry. */
     public static Result analyze(RoiTemplate.Pixels pixels,RoiTemplate.Roi roi,RoiTemplate.Budget budget){
         Stage stage=Stage.VALIDATE;
@@ -75,9 +76,9 @@ public final class RoiComponents {
                     foreground+=area;largest=Math.max(largest,area);
                 }
             }
-            budget.tick(1);return new Result(Failure.NONE,Stage.COMPLETE,width,height,dark,light,foreground,largest);
+            budget.tick(1);return new Result(Failure.NONE,Stage.COMPLETE,width,height,dark,light,foreground,largest,budget.checkpoint());
         }catch(RuntimeException unavailable){
-            return failed(unavailable instanceof Capacity?Failure.CAPACITY:Failure.valueOf(RoiTemplate.failureOf(unavailable).name()),stage);
+            return failed(unavailable instanceof Capacity?Failure.CAPACITY:Failure.valueOf(RoiTemplate.failureOf(unavailable).name()),stage,RoiTemplate.checkpointOf(unavailable,budget));
         }
     }
     /** Max 64 cells per row. Precharge both directional scans, fill and queue bookkeeping. */

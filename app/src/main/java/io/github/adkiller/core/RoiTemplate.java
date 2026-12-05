@@ -45,29 +45,64 @@ public final class RoiTemplate {
     private RoiTemplate(byte[] gray,long hash,double contrast,double edge,int width,int height){
         this.gray=gray;this.hash=hash;this.contrast=contrast;this.edge=edge;this.width=width;this.height=height;
     }
+    /** Anonymous observations of an EXISTING budget clock read, never another clock or authority.
+     * REFUSED_CHECK measures the gap since the last accepted check (or constructor baseline), not
+     * thread suspension, GC, a phase duration, or time exclusively spent computing. Negative is unknown.
+     * LAST_ACCEPTED/START deliberately do not pretend to measure a later read/capacity failure. */
+    public static final class Checkpoint {
+        public enum Basis { START, LAST_ACCEPTED, REFUSED_CHECK }
+        public final Basis basis;
+        public final long observedElapsedNanos,gapSinceAcceptedNanos;
+        public final int chargedOperations,requestedOperations;
+        private Checkpoint(Basis basis,long elapsed,long gap,int charged,int requested){
+            this.basis=basis;observedElapsedNanos=elapsed;gapSinceAcceptedNanos=gap;
+            chargedOperations=charged;requestedOperations=requested;
+        }
+        public String diagnostic(){
+            return "checkpoint="+basis+" observedElapsedNs="+observedElapsedNanos+" gapSinceAcceptedNs="+gapSinceAcceptedNanos
+                    +" chargedOps="+chargedOperations+" requestedOps="+requestedOperations;
+        }
+    }
     /** One budget spans sampling, descriptors and all candidates, including injected pixel reads. */
     public static final class Budget {
         private final LongSupplier clock;
         private final long started,timeout;
+        private final int initialOperations;
         private int remaining;
         private long previous;
         public Budget(int operations,long timeoutNanos){this(operations,timeoutNanos,System::nanoTime);}
         public Budget(int operations,long timeoutNanos,LongSupplier clock){
             if(operations<1 || operations>2000000 || timeoutNanos<1 || timeoutNanos>150000000L || clock==null)throw new IllegalArgumentException("Invalid image budget");
-            this.clock=clock;started=previous=clock.getAsLong();timeout=timeoutNanos;remaining=operations;
+            this.clock=clock;started=previous=clock.getAsLong();timeout=timeoutNanos;initialOperations=remaining=operations;
         }
         void tick(int operations){
             long now=clock.getAsLong();
-            if(Thread.currentThread().isInterrupted())throw new Exhausted(Failure.INTERRUPTED);
-            if(now<previous || now-started<0)throw new Exhausted(Failure.CLOCK);
-            if(now-started>=timeout)throw new Exhausted(Failure.TIME);
-            if(operations<1 || remaining<operations)throw new Exhausted(Failure.OPERATIONS);
+            if(Thread.currentThread().isInterrupted())throw exhausted(Failure.INTERRUPTED,now,operations);
+            if(now<previous || now-started<0)throw exhausted(Failure.CLOCK,now,operations);
+            if(now-started>=timeout)throw exhausted(Failure.TIME,now,operations);
+            if(operations<1 || remaining<operations)throw exhausted(Failure.OPERATIONS,now,operations);
             remaining-=operations;previous=now;
+        }
+        // Invoked only AFTER the original rejection condition. No extra clock reads, successful-tick
+        // bookkeeping, retained samples, or changes to the budget's remaining/previous state.
+        private Exhausted exhausted(Failure reason,long now,int requested){
+            long elapsed=now-started,gap=now-previous;
+            boolean valid=now>=previous && elapsed>=0 && gap>=0;
+            return new Exhausted(reason,new Checkpoint(Checkpoint.Basis.REFUSED_CHECK,valid?elapsed:-1,valid?gap:-1,
+                    initialOperations-remaining,requested));
+        }
+        Checkpoint checkpoint(){
+            return new Checkpoint(remaining==initialOperations?Checkpoint.Basis.START:Checkpoint.Basis.LAST_ACCEPTED,
+                    previous-started,-1,initialOperations-remaining,0);
         }
     }
     private static final class Exhausted extends RuntimeException {
         final Failure reason;
-        Exhausted(Failure reason){this.reason=reason;}
+        final Checkpoint checkpoint;
+        Exhausted(Failure reason,Checkpoint checkpoint){this.reason=reason;this.checkpoint=checkpoint;}
+    }
+    static Checkpoint checkpointOf(RuntimeException failure,Budget budget){
+        return failure instanceof Exhausted?((Exhausted)failure).checkpoint:budget==null?null:budget.checkpoint();
     }
     static Failure failureOf(RuntimeException failure){
         return failure instanceof Exhausted?((Exhausted)failure).reason:Failure.READ;

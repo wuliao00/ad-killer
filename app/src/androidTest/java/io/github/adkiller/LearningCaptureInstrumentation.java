@@ -136,10 +136,17 @@ public class LearningCaptureInstrumentation extends Instrumentation {
             String componentTiming=components[0]==null?"timing=UNAVAILABLE":components[0].timing.diagnostic();
             String componentPhase=components[0]==null || components[0].result==null?"UNAVAILABLE":components[0].result.stage.name();
             String componentOutcome=components[0]==null || components[0].result==null?"UNAVAILABLE":components[0].result.failure.name();
-            Bundle metrics=new Bundle();metrics.putString("stream","INFO: captured component worker "+componentTiming+" phase="+componentPhase+" outcome="+componentOutcome+"\n");sendStatus(0,metrics);
+            String componentCheckpoint=components[0]==null || components[0].result==null || components[0].result.checkpoint==null
+                    ?"checkpoint=UNAVAILABLE":components[0].result.checkpoint.diagnostic();
+            Bundle metrics=new Bundle();metrics.putString("stream","INFO: captured component worker "+componentTiming+" phase="+componentPhase
+                    +" outcome="+componentOutcome+" "+componentCheckpoint+"\n");sendStatus(0,metrics);
             check(components[0]!=null && components[0].result!=null && components[0].result.complete(),
-                    "Actual screenshot did not produce a complete structural report: "+componentOutcome+" phase="+componentPhase+" "+componentTiming);
+                    "Actual screenshot did not produce a complete structural report: "+componentOutcome+" phase="+componentPhase+" "+componentTiming+" "+componentCheckpoint);
             check(components[0].timing.wallNanos>=0 && components[0].timing.cpuNanos>=0,"Actual component worker clocks unavailable");
+            check(components[0].result.checkpoint!=null
+                    && components[0].result.checkpoint.basis==io.github.adkiller.core.RoiTemplate.Checkpoint.Basis.LAST_ACCEPTED
+                    && components[0].result.checkpoint.observedElapsedNanos>=0
+                    && components[0].result.checkpoint.gapSinceAcceptedNanos==-1,"Actual budget checkpoint unavailable: "+componentCheckpoint);
             check(io.github.adkiller.learning.LearningPerformance.components().all.samples==1
                     && io.github.adkiller.learning.LearningPerformance.components().complete.samples==1,"Actual complete worker did not enter manual metrics");
             java.util.concurrent.Future<?> revokedComponents=io.github.adkiller.learning.LearningVisual.components(captured[0].bitmap,captured[0].frame,

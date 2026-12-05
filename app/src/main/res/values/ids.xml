@@ -16,4 +16,5 @@
     <item name="learning_ref_clear" type="id" />
     <item name="learning_components" type="id" />
     <item name="learning_components_timing" type="id" />
+    <item name="learning_components_checkpoint" type="id" />
 </resources>

@@ -60,7 +60,7 @@ for forbidden in ('android.', 'FileOutputStream','MediaStore','openOutputStream'
 assert 'SIDE=64,MAX_COMPONENTS=256' in components
 assert 'new byte[size]' in components and 'new int[size]' in components
 assert 'budget.tick(' in components and 'RoiTemplate.failureOf(unavailable)' in components
-assert 'new Result(failure,stage,0,0,0,0,0,0)' in components
+assert 'new Result(failure,stage,0,0,0,0,0,0,checkpoint)' in components
 assert 'java.util.Arrays.fill(labels,left,right+1,(byte)0)' in components
 assert 'budget.tick(3*width+1)' in components and 'queue[slot]=(left<<12)|right' in components
 assert 'direction=-1;direction<=1;direction+=2' in components
@@ -97,3 +97,27 @@ for folder in ('service','privileged'):
     for file in (base/folder).glob('*.java'):
         assert 'LearningPerformance' not in file.read_text() and 'ComponentPerformanceWindow' not in file.read_text(),file
 print('PASS: anonymous 128-sample manual-only ring includes incomplete/revoked work, per-clock quantiles, no automatic engine/action/deadline dependency (source checks only)')
+
+# Checkpoint diagnostics reuse the SAME clock sample and the original accepted budget state.
+checkpoint=core.split('public static final class Checkpoint {',1)[1].split('/** One budget spans',1)[0]
+budget=core.split('public static final class Budget {',1)[1].split('private static final class Exhausted',1)[0]
+tick=budget.split('void tick(int operations){',1)[1].split('// Invoked only AFTER',1)[0]
+assert budget.count('clock.getAsLong()')==2  # Constructor baseline + original per-tick read, no extras.
+for condition in ('Thread.currentThread().isInterrupted()', 'now<previous || now-started<0',
+                  'now-started>=timeout', 'operations<1 || remaining<operations'):
+    assert condition in tick, condition
+assert tick.index('Failure.INTERRUPTED') < tick.index('Failure.CLOCK') < tick.index('Failure.TIME') < tick.index('Failure.OPERATIONS')
+assert 'remaining-=operations;previous=now;' in tick
+assert 'initialOperations-remaining' in budget and 'valid?elapsed:-1,valid?gap:-1' in budget
+assert 'RoiTemplate.checkpointOf(unavailable,budget)' in components
+assert 'budget.checkpoint()' in components
+assert 'setTag(R.id.learning_components_checkpoint,report==null?null:report.checkpoint)' in preview
+assert 'setTag(R.id.learning_components_checkpoint,null)' in preview
+assert '.checkpoint' not in metrics and '.checkpoint' not in collector  # No new retention in 128-ring.
+for source in (checkpoint,):
+    for forbidden in ('Pixels', 'Bitmap', 'Roi ', 'LongSupplier', 'System.nanoTime', 'clock.getAsLong', 'Throwable', 'Exception', 'String label', 'String pkg'):
+        assert forbidden not in source, forbidden
+for folder in ('service','privileged'):
+    for file in (base/folder).glob('*.java'):
+        assert 'RoiTemplate.Checkpoint' not in file.read_text(),file
+print('PASS: immutable anonymous checkpoint at original budget sample, no extra clock reads/recharging/retention or action authority (source checks only)')

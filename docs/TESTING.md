@@ -392,3 +392,44 @@ input-tree rejection, reset-clock and order-target assertions remain. These coun
 exclude complete reference trees; zero main-buffer nodes is not zero Binder reads. Scene/video buffer
 selection is covered by JVM flags/source guards, not a new real video-ad/OEM fixture. Current-SHA hosted
 compilation, JVM and API26/34/35 results must be evaluated before calling this optimization a fix.
+
+## Component budget rejection checkpoints (not a latency fix)
+
+The first node-elision commit `5571e42e966b07fb5f960671559f72a262c57bd2`, run
+[47456041617](https://github.com/wuliao00/ad-killer/actions/runs/47456041617) attempt 1, passed
+build/Lint/all JVM/189 safety assertions/guards and API26 + API34 (22 PASS each, checks
+145472649294 and 145474048437). API35 (check 145472757147) passed actual capture, the complete
+CascadeProbe including the previous reset=app assertion and new work-elision assertions, and DNS.
+It subsequently failed the strict locale component fixture: `TIME phase=COMPONENTS wallNs=159350152
+threadCpuNs=7027459`; a preceding worker completed at wallNs=118399367/threadCpuNs=5456095.
+The whole matrix FAILED. Passing the cascade once is not proof of its previous failure's cause or
+long-term stability. No unchanged rerun or budget/assertion relaxation was used.
+
+`BudgetCheckpointTest` adds ten deterministic JVM tests for read-free immutable snapshots, the exact
+timeout boundary, accumulated work vs a single long check gap, no charge/state advancement on operation
+refusal, unchanged interruption/clock/time/operations precedence, negative clock origins and clock
+reversal/overflow, a failed pixel read, final-check timeout discarding ALL counts, missing-budget/early
+validation, and a scalar-only private-constructor schema. Checkpoint diagnostics use the existing
+budget clock read and original accepted state: no additional clock reads or bookkeeping on successful
+ticks; the existing rejection conditions and their order are unchanged. One extra integer in the budget
+remembers its original operation allowance, not image data. The failed tick's requested operations are
+not charged. This is diagnostic evidence, not a performance optimization or a fix for TIME.
+
+A component result can carry one immutable checkpoint (five primitive/enum fields):
+
+- START: constructor baseline, no accepted operation check yet.
+- LAST_ACCEPTED: elapsed time at the last accepted check. The gap is unknown (-1), NOT zero. A READ or
+  CAPACITY failure after that check does not get a fabricated new timestamp.
+- REFUSED_CHECK: elapsed time and interval since the preceding accepted check (or baseline), using the
+  exact clock sample that rejected interruption/clock/time/operations. Reversed/overflowing clocks
+  report unknown (-1) rather than fast work. The interval can include computation, pixel/JNI reads,
+  GC and scheduling delays; it cannot distinguish them or identify a phase's exclusive CPU/wall time.
+
+The counts are conservative charged budget operations, not measured machine instructions or pixel
+count. No absolute timestamps, images, ROI/box coordinates, package IDs, arbitrary exception messages
+or callback/clock references escape. The object is not persisted, sent over IPC, or added to the 128-ring.
+The secure preview holds it only in the existing generation-scoped result tag, clears it on selection,
+cancellation and discard, and rejects late completions. No new UI text or automatic vision path is added.
+The screenshot and locale component probes emit it in controlled instrumentation output BEFORE the
+unchanged strict success assertion, and assert its presence/clear-on-selection behavior. Instrumentation
+logging is not added to production. Current-SHA hosted compilation/device regression remains required.
