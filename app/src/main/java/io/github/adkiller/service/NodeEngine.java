@@ -16,6 +16,7 @@ import io.github.adkiller.core.SessionGate;
 import io.github.adkiller.data.Config;
 import java.util.*;
 import io.github.adkiller.core.WindowGate;
+import io.github.adkiller.core.NodeScanPlan;
 import io.github.adkiller.core.RuleIndex;
 import io.github.adkiller.core.RuleMemo;
 
@@ -199,12 +200,16 @@ public final class NodeEngine {
         AccessibilityNodeInfo root=null;
         List<AccessibilityNodeInfo> tree=new ArrayList<>();ArrayDeque<AccessibilityNodeInfo> queue=new ArrayDeque<>();
         try {
+            RuleIndex scoped=index(config,pkg);
+            NodeScanPlan plan=new NodeScanPlan(scoped,startup,config.builtin,scene,videoScan);
+            // A disabled/empty plan consumes its scheduled observation, but reads no Android tree.
+            if(!plan.needsRoot)return;
             root=environment.root();
             if(root==null || root.getWindowId()!=activeWindow || root.getPackageName()==null || !pkg.contentEquals(root.getPackageName()))return;
             Rect window=new Rect();root.getBoundsInScreen(window);
             // L1 completes before L2: cheap indexed node lookups, then a single bounded tree buffer.
-            if(startup && tryFast(root,window,pkg,config))return;
-            queue.add(AccessibilityNodeInfo.obtain(root));
+            if(plan.nativeL1 && tryFast(root,window,pkg,config))return;
+            if(plan.needsMainTree)queue.add(AccessibilityNodeInfo.obtain(root));
             while(!queue.isEmpty() && tree.size()<300){
                 AccessibilityNodeInfo node=queue.removeFirst();
                 if(node.isPassword() || node.isEditable() || !node.isVisibleToUser() || node.getPackageName()==null || !pkg.contentEquals(node.getPackageName())){node.recycle();continue;}
@@ -213,7 +218,7 @@ public final class NodeEngine {
                     AccessibilityNodeInfo child=node.getChild(i);if(child!=null)queue.addLast(child);
                 }
             }
-            if(startup)for(AccessibilityNodeInfo node:tree)if(tryNode(node,pkg,window,config,false,1))return;
+            if(plan.nativeL1)for(AccessibilityNodeInfo node:tree)if(tryNode(node,pkg,window,config,false,1))return;
             if(scene && tryPause(root,window,pkg,config))return;
             boolean videoPresent=false;
             if(videoScan)for(AccessibilityNodeInfo node:tree){
@@ -225,9 +230,10 @@ public final class NodeEngine {
             if(videoScan && queue.isEmpty() && tree.size()<300)videoGate.observed(videoPresent,lastScan);
             if(startup && !index(config,pkg).subscriptionRules.isEmpty()){
                 passTier=2;
-                if(!index(config,pkg).orderedSubscriptions)
+                if(plan.legacyL2)
                     for(AccessibilityNodeInfo node:tree)if(tryNode(node,pkg,window,config,false,2))return;
-                if(tryReferences(pkg,config))return;
+                // Never reuse the permissive L1 buffer as evidence of absence or relationship safety.
+                if(plan.referenceL2 && tryReferences(pkg,config))return;
             }
         }catch(RuntimeException stale){
             clearPendingTiming();

@@ -22,3 +22,26 @@ assert 'safeLineage(node,root,pkg)' in engine
 assert 'memos.remember(memo)' in engine and 'confirmed && memo!=null' in engine
 assert 'nodeRule(node, pkg, latest,tier)' in engine and 'environment.mayClick(pkg, latest)' in engine
 print('PASS: window-only subscriptions, 150ms debounce, bounded node-query cascade, no coordinate/screenshot fallback (source checks only)')
+
+plan=(base/'core/NodeScanPlan.java').read_text()
+assert 'NodeScanPlan plan=new NodeScanPlan(scoped,startup,config.builtin,scene,videoScan)' in engine
+scan=engine.split('private void scan(String pkg)',1)[1].split('private long timingElapsed',1)[0]
+assert scan.index('if(!plan.needsRoot)return') < scan.index('root=environment.root()')
+assert 'if(plan.nativeL1 && tryFast(' in scan
+assert 'if(plan.needsMainTree)queue.add' in scan
+assert 'if(plan.nativeL1)for' in scan and 'if(plan.legacyL2)' in scan
+assert 'if(plan.referenceL2 && tryReferences(pkg,config))' in scan
+assert scan.index('if(plan.nativeL1)for') < scan.index('if(plan.referenceL2 && tryReferences')
+for literal in ('nativeL1=startup && (builtin || !index.nativeRules.isEmpty())',
+                'legacyL2=startup && !index.orderedSubscriptions',
+                'rule->!rule.gkd.reference', 'rule->rule.gkd.reference || index.orderedSubscriptions',
+                'needsMainTree=nativeL1 || legacyL2 || video',
+                'needsRoot=needsMainTree || scene || referenceL2'):
+    assert literal in plan, literal
+for forbidden in ('android.', 'performAction', 'mayClick', 'SystemClock', 'System.nanoTime', 'FileOutputStream', 'SnapshotSelectors'):
+    assert forbidden not in plan, forbidden
+probe=Path('app/src/androidTest/java/io/github/adkiller/CascadeProbe.java').read_text()
+assert 'rootReads.get()==1' in probe
+assert 'assertNoMainBuffer(stats,"reference-only hit")' in probe
+assert 'if(scenario!=5)assertNoMainBuffer' in probe
+print('PASS: scoped work-elision plan retains L1/legacy/video buffers, scene root and independent complete reference path (source checks only)')

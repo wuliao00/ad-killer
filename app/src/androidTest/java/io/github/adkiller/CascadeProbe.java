@@ -64,6 +64,8 @@ final class CascadeProbe {
             on(handler,()->engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0));SystemClock.sleep(650);
             check(stats.json().getInt("samples")==3,"Duplicate event restarted exhausted window");
             check(attempts.get()==0,"Disabled rules caused an action");assertClicks(automation,0);
+            check(rootReads.get()==1,"Empty plans read a root after the required L0 foreground check");
+            assertNoMainBuffer(stats,"empty plan");
             on(handler,()->{config.rules.add(new Rule("fixture",PKG,"跳过广告",PKG+":id/skip",true,true));
                 config.localRevision++;engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,id,0);});
             SystemClock.sleep(2400);on(handler,()->{});
@@ -91,6 +93,7 @@ final class CascadeProbe {
             SystemClock.sleep(2600);on(handler,()->{});
             check(attempts.get()==2,"Reference runtime did not execute exactly one authorized action: "+stats.json());assertClicks(automation,2);
             check(stats.json().getJSONArray("paths").getJSONObject(1).getInt("samples")>=1,"Reference action bypassed L2");
+            assertNoMainBuffer(stats,"reference-only hit");
             long passes=stats.json().getInt("samples");SystemClock.sleep(650);
             check(stats.json().getInt("samples")==passes,"Reference hit left scanning tasks active");assertClicks(automation,2);
             String marker="[text='fixture-click-count:2']",skip="[text='跳过广告']",missing="[text='never-present']";
@@ -217,6 +220,8 @@ final class CascadeProbe {
                 check(attempts.get()==before+1,"Ordered L2 did not make one attempt in scenario "+scenario+": "+stats.json());
                 assertClicks(automation,scenario==2 || scenario==5?1:0);assertSecondClicks(automation,scenario==2 || scenario==5?0:1);
                 check(stats.json().getInt("samples")==1,"Ordered hit left follow-up scans active");
+                if(scenario!=5)assertNoMainBuffer(stats,"ordered subscription-only hit "+scenario);
+                else check(stats.json().getLong("queries")>=1,"Mixed ordered rules elided the native L1 query");
                 on(handler,()->{for(int i=0;i<100;i++)engine.event(WindowGate.STATE,PKG,ACTIVITY,orderedWindow,0);});
                 SystemClock.sleep(500);on(handler,()->{});check(attempts.get()==before+1,"Order rearmed the once-per-session cap");
             }
@@ -297,6 +302,12 @@ final class CascadeProbe {
         if(scenario==1 || scenario==2)check(!result.get(0).gkd.reference,"Legacy fixture was silently migrated");
         if(scenario==5)result.add(new Rule("ordered-local",PKG,"跳过广告",PKG+":id/skip",true,true));
         return result;
+    }
+    // Counts exclude the separate complete reference trees and pre-action safety reads by design.
+    private static void assertNoMainBuffer(PerformanceWindow stats,String scenario)throws Exception{
+        org.json.JSONObject result=stats.json();
+        check(result.getLong("nodesObserved")==0 && result.getLong("queries")==0,
+                "Unused permissive main buffer/query in "+scenario+": "+result);
     }
     private static void assertSecondClicks(UiAutomation automation,int count){
         AccessibilityNodeInfo root=automation.getRootInActiveWindow();check(root!=null,"Ordered fixture root missing");

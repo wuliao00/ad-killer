@@ -364,3 +364,31 @@ capture tests still read the original diagnostics and use the original screensho
 The generic rule-save exception no longer echoes raw messages; capacity remains separately localized.
 A current source guard prevents using the display decoder as capture authority and detects added raw
 producer statuses that would need display mapping. Current-SHA build/device regression remains required.
+
+## Scoped node work elision
+
+Localization commit `bc3a1dafbd4948106f23e90460817490de2354e5`, run
+[47449287679](https://github.com/wuliao00/ad-killer/actions/runs/47449287679) attempt 1, passed
+build/Lint/JVM/189 safety assertions/source guards and all 22 scenarios on each of API26 and API34.
+API35 passed the actual screenshot component worker (`COMPLETE wallNs=3458212 threadCpuNs=3423092`)
+and capture revocation checks, then failed the existing CascadeProbe reset=app assertion:
+expected one scan, observed two, with exactly one expected action. The two whole-pass L2 samples had
+wall P95 243.513253ms and current-thread CPU P95 11.693012ms; these are not independent phase timings,
+and do not prove the reason the first pass did not act. API35 did not reach locale/layout checks.
+This remains a failed matrix, not superseded by earlier green runs, and was not rerun unchanged.
+
+Inspection found that even reference-only subscriptions traversed the permissive main tree first,
+although only their later independent complete snapshot could match them. `NodeScanPlanTest` adds ten
+JVM cases for empty/disabled/other-package, native/builtin, reference-only, legacy-only, unordered mixed,
+ordered mixed with/without native, scene/video without startup, exhausted startup, a 96-combination flag
+matrix, and immutable read-only behavior. The ordered-mixed case retains strict complete-tree matching
+for historical predicates rather than reinstating a permissive fallback. No deadlines, selector budgets,
+complete-tree rejection, action authority, first-hit assertions or scheduling limits are relaxed.
+
+CascadeProbe additionally asserts that empty plans make only the original L0 root read, reference-only
+hits and ordered subscription-only hits do not traverse/query the unused main buffer, and a local rule
+mixed with ordered subscriptions still performs its L1 query. All existing strict action/scan-count,
+input-tree rejection, reset-clock and order-target assertions remain. These counters deliberately
+exclude complete reference trees; zero main-buffer nodes is not zero Binder reads. Scene/video buffer
+selection is covered by JVM flags/source guards, not a new real video-ad/OEM fixture. Current-SHA hosted
+compilation, JVM and API26/34/35 results must be evaluated before calling this optimization a fix.

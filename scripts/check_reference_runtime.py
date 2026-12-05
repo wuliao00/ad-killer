@@ -57,7 +57,8 @@ assert 'new JSONObject(wire.toString())' in spec
 assert 'Integer.MIN_VALUE' in order and 'Integer.MAX_VALUE' in order
 assert 'rule.has("order")?integer' in order
 assert 'remote.sort(Comparator.comparingInt' in index
-assert 'if(!index(config,pkg).orderedSubscriptions)' in engine
+assert 'if(plan.legacyL2)' in engine
+assert '!index.orderedSubscriptions' in (base/'core/NodeScanPlan.java').read_text()
 assert 'rule.gkd.reference || ordered' in engine
 assert 'SnapshotSelectors.findComplete' in engine and 'spec.matches(snapshot.legacy.get(i)' in engine
 assert 'fun findComplete(' in bridge
