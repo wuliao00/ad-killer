@@ -36,7 +36,9 @@ final class CascadeProbe {
         final int id=waitWindow(automation,PKG);
         Config config=new Config();config.master=true;config.builtin=false;config.enabledApps.add(PKG);
         PerformanceWindow stats=new PerformanceWindow();AtomicInteger attempts=new AtomicInteger(),rootReads=new AtomicInteger();
-        AtomicLong authorizationTime=new AtomicLong();
+        AtomicLong authorizationTime=new AtomicLong(),traceEpoch=new AtomicLong();
+        AtomicInteger authorizationChecks=new AtomicInteger();
+        java.util.ArrayDeque<String> orderedTrace=new java.util.ArrayDeque<>();
         HandlerThread thread=new HandlerThread("cascade-test");thread.start();Handler handler=new Handler(thread.getLooper());
         NodeEngine engine=new NodeEngine(handler,new NodeEngine.Environment(){
             public Config config(){return config;}
@@ -48,12 +50,20 @@ final class CascadeProbe {
                 if(rootReads.getAndIncrement()==0)SystemClock.sleep(700);
                 return automation.getRootInActiveWindow();
             }
-            public boolean mayClick(String pkg,Config candidate){authorizationTime.set(SystemClock.elapsedRealtime());return config.master && PKG.equals(pkg);}
+            public boolean mayClick(String pkg,Config candidate){authorizationChecks.incrementAndGet();authorizationTime.set(SystemClock.elapsedRealtime());return config.master && PKG.equals(pkg);}
             public void onAttempt(String pkg,boolean success){attempts.incrementAndGet();}
             public void windowEvents(){}
             public long versionCode(String pkg){return 1;}
             public void performance(long cpu,long wall,int tier,int nodes,int queries,long events,long rejected,boolean memoHit){
                 stats.record(cpu,wall,tier,nodes,queries,events,rejected,memoHit);
+                // Fixture-only ledger AFTER the engine has sampled its clocks. No node reads,
+                // production callback/schema change, prewarming or deadline/attempt authority.
+                if(traceEpoch.get()>0)synchronized(orderedTrace){
+                    if(orderedTrace.size()==8)orderedTrace.removeFirst();
+                    orderedTrace.addLast("elapsedMs="+(SystemClock.elapsedRealtime()-traceEpoch.get())
+                            +" tier="+tier+" cpuNs="+cpu+" wallNs="+wall+" rootReads="+rootReads.get()
+                            +" authorizationChecks="+authorizationChecks.get()+" outcomeCallbacks="+attempts.get());
+                }
             }
         });
         try{
@@ -215,16 +225,23 @@ final class CascadeProbe {
                 int orderedWindow=launchFixture(test,automation,ACTIVITY,true,false);
                 java.util.List<Rule> orderedRules=orderRules(scenario);final int before=attempts.get();
                 on(handler,()->{config.rules.clear();config.rules.addAll(orderedRules);config.localRevision++;
-                    engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,orderedWindow,0);});
+                    engine.reset();stats.clear();synchronized(orderedTrace){orderedTrace.clear();}
+                    authorizationChecks.set(0);traceEpoch.set(SystemClock.elapsedRealtime());
+                    engine.event(WindowGate.STATE,PKG,ACTIVITY,orderedWindow,0);});
                 SystemClock.sleep(2400);on(handler,()->{});
                 check(attempts.get()==before+1,"Ordered L2 did not make one attempt in scenario "+scenario+": "+stats.json());
                 assertClicks(automation,scenario==2 || scenario==5?1:0);assertSecondClicks(automation,scenario==2 || scenario==5?0:1);
-                check(stats.json().getInt("samples")==1,"Ordered hit left follow-up scans active");
+                if(stats.json().getInt("samples")!=1){
+                    String trace;synchronized(orderedTrace){trace=orderedTrace.toString();}
+                    throw new AssertionError("Ordered hit left follow-up scans active; scenario="+scenario
+                            +"; "+stats.json()+"; fixturePassLedger="+trace+"; "+fixtureState(automation));
+                }
                 if(scenario!=5)assertNoMainBuffer(stats,"ordered subscription-only hit "+scenario);
                 else check(stats.json().getLong("queries")>=1,"Mixed ordered rules elided the native L1 query");
                 on(handler,()->{for(int i=0;i<100;i++)engine.event(WindowGate.STATE,PKG,ACTIVITY,orderedWindow,0);});
                 SystemClock.sleep(500);on(handler,()->{});check(attempts.get()==before+1,"Order rearmed the once-per-session cap");
             }
+            on(handler,()->traceEpoch.set(0));
             int orderedInput=launchFixture(test,automation,ACTIVITY,true,true);
             java.util.List<Rule> mixed=orderRules(1);final int beforeInput=attempts.get();
             on(handler,()->{config.rules.clear();config.rules.addAll(mixed);config.localRevision++;

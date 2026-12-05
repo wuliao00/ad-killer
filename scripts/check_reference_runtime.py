@@ -98,3 +98,8 @@ assert 'sourceSharedRules()' in probe and 'scenario==0 && i==1' in probe and 'sc
 assert 'Source-order sharing changed bounded scan counts' in probe
 assert 'exerciseSourceSharingDetails(test,main)' in Path('app/src/androidTest/java/io/github/adkiller/LocaleProbe.java').read_text()
 print('PASS: versioned source-order same-group count/CD copies, signed keys, old v5 retained, all-enabled complete graph required, no scheduler/action expansion (source checks only)')
+
+# Fixture diagnostics must not relax the existing strict ordered-first-pass invariant.
+assert 'if(stats.json().getInt("samples")!=1)' in probe
+assert 'fixturePassLedger=' in probe and 'orderedTrace.size()==8' in probe
+assert 'authorizationChecks=' in probe and 'outcomeCallbacks=' in probe

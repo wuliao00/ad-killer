@@ -581,3 +581,22 @@ repository Secrets-name API returns403; neither proves which input is absent or 
 A follow-up adds explicit missing-name annotations plus a strictly opt-in presence-only environment
 job. It never prints/decodes/stores keys, signs, builds or publishes; all-normal-CI prerequisites and
 no-Debug-fallback remain unchanged. These facts are not a claim that 0.6 was published.
+
+
+The follow-up presence-only run `ef7aacc` / 47488889754 reports ALL FIVE documented signing names
+unavailable in `formal-release` (job145576828893). This is an availability/scope/name result only,
+not proof that the owner never stored a key. Do not request values or bypass certificate checking.
+Its build passed, but API35 check145578499283 failed the existing strict ordered-case samples==1
+assertion (one correct target/action had passed the preceding assertions). The failure had no scenario,
+actual sample count or per-pass durations, so it does NOT establish post-hit rearming rather than an
+initial refusal followed by a valid later hit. Capture components completed at wall3806394/CPU3674879ns;
+this is NOT another reproduced component TIME. DNS/locales/layouts were not reached on that API35 run.
+
+A diagnostic-only follow-up preserves the exact samples==1 condition and every device budget, adds
+scenario/stats on failure, and a last-eight fixture-only per-pass ledger: relative completion time,
+CPU/wall/tier/root-read count/authorization-check count/outcome-callback count. It records only inside
+the TEST Environment after production clock sampling, with no extra tree reads, production API/schema,
+model warm-up or action authority. Authorization checks are explicitly not claimed as dispatches;
+outcome callbacks can occur later during verification. No sleeps/retries/priority/budgets are changed.
+The ledger is disabled outside the existing ordered cases and only emitted on failure. A later green
+run is not a root-cause fix. Release remains blocked by configuration AND unresolved acceptance.
