@@ -108,7 +108,7 @@ class CheckpointObserverTest {
                     "width" to random.nextInt(200)))
             })
             val source = listOf("Button[text='Skip' || clickable=true]", "[width>100 && !(text='Other')]",
-                "[text='Skip'] || [clickable=false]", "@Button <n Root[childCount=8]")[iteration % 4]
+                "([text='Skip']) || ([clickable=false])", "@Button <n Root[childCount=8]")[iteration % 4]
             assertEquals(trace(source, root, false), trace(source, root, true), "seed iteration=$iteration")
         }
     }

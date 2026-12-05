@@ -797,3 +797,11 @@ Detailed-vs-checkpoint tests compare target identities, exact adapter-read/check
 checkpoint counts and where a charged budget aborts. Existing deterministic original-clock tests
 still apply. These are semantic/operation-work checks, not measured speedup or proof that arbitrary
 scheduler stalls can no longer exceed10ms. Current-SHA Android26/34/35 CI remains required.
+
+
+Optimization run8ecd1d4 /47579449995 compiled the selector/app and ran114 selector tests;
+one new seeded fixture failed syntax validation because selector-level `||` requires
+parenthesized selector operands. It is now `([text='Skip']) || ([clickable=false])`.
+The remaining113 selector tests passed, including the other six new observer cases and
+all original upstream tests. No matcher logic, budget or assertion changed in this fix;
+app unit/remaining build gates and the device matrix were not completed for that SHA.
