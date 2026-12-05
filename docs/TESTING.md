@@ -569,3 +569,15 @@ a temporary candidate fixture for its negative tests, so a future stable version
 the real source-version comparison remains mandatory in the explicit publishing job. Production APK,
 recorded expectations, all device assertions/deadlines and the stable checklist are unchanged. This
 is a changed-source follow-up, not an unchanged retry to hide an intermittent device failure.
+
+
+Candidate `59b40e8` / [47487526265](https://github.com/wuliao00/ad-killer/actions/runs/47487526265)
+passed build/JVM/Lint/189 safety assertions/source+manifest and all Debug device checks:
+API26 check145574966056, API34 check145576254006, API35 check145575897731, each 22 PASS/0 FAIL.
+The signing preparation job145576263369 failed BEFORE the signed-APK emulator step. No candidate
+bundle/tag/Release was created, publish was skipped, and signed-device check145576318349 correctly
+reported missing probes, NOT acceptance. Job log download is blocked in this workspace and the
+repository Secrets-name API returns403; neither proves which input is absent or that Secrets are empty.
+A follow-up adds explicit missing-name annotations plus a strictly opt-in presence-only environment
+job. It never prints/decodes/stores keys, signs, builds or publishes; all-normal-CI prerequisites and
+no-Debug-fallback remain unchanged. These facts are not a claim that 0.6 was published.

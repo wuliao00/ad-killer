@@ -156,4 +156,10 @@ check('name: signed-test-candidate\n          path: release-output/' in workflow
 check('path: ${{ runner.temp }}' not in workflow and 'name: Destroy signing material and ephemeral instrumentation' in workflow)
 check('sign --ks "$ANDROID_KEYSTORE_PATH"' in workflow and 'trap \'rm -f "$ANDROID_KEYSTORE_PATH"\' EXIT' in workflow)
 check('Stable acceptance checklist is incomplete' in (ROOT / '.github/workflows/release.yml').read_text())
+presence = workflow.split('  signing-presence:', 1)[1]
+check("'[signing-check]'" in presence and 'environment: formal-release' in presence)
+for forbidden in ('base64 --decode', 'printf', 'keytool', 'gradlew', 'gh ', 'upload-artifact', 'path:', 'echo "${!name}"'):
+    check(forbidden not in presence)
+check('::error::Required signing Secret unavailable' in presence)
+
 print(f'PASS: {count} prerelease policy/signature/version/evidence/UI negative assertions; no stable-gate bypass or credential/GitHub access')

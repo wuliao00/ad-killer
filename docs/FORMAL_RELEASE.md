@@ -60,3 +60,11 @@ GitHub 仓库 Settings → Secrets and variables → Actions（或 `formal-relea
 若Secrets缺少/Environment待审核/签名APK回归失败，只有候选源码，**不能称为已经发版**。具体结论以
 当前SHA运行及Release证据为准。此路径只是让未完成功能可公开测试，不是“全部完成”或正式版许可；
 PR继续保留，真机Shizuku/功耗/奖励返回/签名升级等未测项必须继续列明。
+
+
+### 配置可用性诊断（仅名称）
+
+若签名准备失败但当前GitHub集成不能列举Secrets，可在同一分支提交显式`[signing-check]`标记，
+只运行独立的Environment内可用性诊断。它仅报告上述5个名称哪些为空/不可用，不显示、解码、
+保存或校验任何值，不构建、不签名、不发版；通过也不能证明密钥/密码/指纹正确。没有`[test-release]`
+标记就不会触发测试发布。不要把密钥/密码发给Agent或聊天；请仅在GitHub设置内修正名称/Environment权限。
