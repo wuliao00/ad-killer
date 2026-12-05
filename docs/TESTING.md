@@ -1,0 +1,696 @@
+# 验证记录与真机验收
+
+## 当前开发版（未正式发布）
+
+- 新增独立 `locales` 模拟器场景：实际应用语言切换、四页/规则编辑/预览资源、拒绝/接受披露门禁及配置隔离。新增每语言下的应用三选项/白名单优先、拒绝敏感规则和跨包 ID、保存原始中文禁用规则测试；并检查工具/视频/导入入口取消无副作用，实际导入确认的取消/追加禁用/原生导入关闭敏感场景及原始规则文字保持。范围与失败记录见 [界面语言](LOCALIZATION.md)，不是全应用翻译完成或真机验收。
+
+- 增加固定 GKD 参考编译器的上游测试套件、JVM 兼容改写和受限 RE2/J 回归测试，不把语法通过当作订阅可执行。
+- Android 实际运行关系表达式/RE2/J 编译路径；UI 扩展到 Android 8/14/15 各七配置 ×（四页 + 七对话框）= **每个 API 77 张，共 231 张截图**，包含语法工具、667 下载确认页及单次截图学习披露页。
+- 外部接口只允许精确的暂停/管理页 Action；增加未知操作、URI 拒绝单测，以及公开控制/私有 BACK Activity 的 Manifest 和 Android PackageManager 断言。
+- CI 增加**缺签名 Secrets 的 Release 构建必须失败**的负向测试，及 48 份固定来源源码/测试文件的本地修改哈希检查。
+- 新增坐标/候选/禁用草稿/授权门禁/超时纯 Java 测试；实际 Android 使用合成图片运行安全预览、候选选择、保存禁用规则和清除流程。另有仅模拟器运行的独立测试 APK/真实无障碍截图 API 握手：普通窗口成功、输入/安全窗口拒绝、点击计数为零；仍不等于物理设备或真实广告实测。见 [学习工具验证边界](LEARNING.md)。
+- API 26 模拟器另验证普通无障碍服务能连接，且截图学习明确拒绝，不加载新系统截图类型或做整屏回退。API 26 的平板沿用 Pixel 2 原生竖屏帧缓冲并改为 160dpi，获得真正超过 600dp 的竖屏平板视口；当前旧镜像在运行时改成横屏虚拟帧缓冲出现空截图/设备离线，不将其当作应用测试通过，也不以空图补数。API 34/35 仍用 2560×1600 / 320dpi 横屏平板。均保留真实平板断点与截图数量，不用空图占位。
+- 本地没有完整 JDK/SDK，编译、Lint、单元测试与模拟器结果以当前 SHA 的 hosted Actions 为准。实机/功耗仍未执行，正式验收清单不得提前勾选。
+
+## 0.5 大订阅与执行结果（已发布版本的历史记录）
+
+新增第 10 组 JUnit：JSON5 数据、选择器编译、上下文、结果证据。CI 另用固定 SHA-256 的完整 667/v652 样本验证 1019 个应用条目与 4038 条应用规则的兼容性报告。原始订阅不进入仓库或发布包，只发布分类计数。SDK-free 步骤显式 pipefail，断言失败不能被 tee 掩盖。
+
+Android 模拟器同样运行真实系统 org.json 的 JSON5→规则编译→原生备份回读回归，并保留七配置/56 张 UI 截图。最终通过状态以本次 SHA 的 Actions 为准。控件消失确认逻辑与选择器单元测试不是真实广告 SDK 或奖励流程测试。
+
+
+## 0.4 外部规则与工具
+
+新增第 9 组 JUnit（外部格式适配）、纯 Java 断言总数扩展到 161：包括 GKD 不剥离活动/版本约束、不扩展 text 到 description、拒绝奖励点击、李跳跳哈希碰撞/未解析拒绝，以及导入关闭持续场景与手动退出。
+
+模拟器扩展到七种配置：默认、深色、深色动态配色、1.6 倍字体、320dp 窄屏大字体、关闭动画、平板。每种四页与四个设置对话框，共 56 张截图；脚本断言截图数。对话框打开/截图/关闭检查不是全部控件交互验收。实际视频广告、手动返回、奖励保留、OEM 常驻、结构采集与功耗仍需实机验证，不能以模拟器布局通过替代。
+
+
+## 0.3 界面、图标与暂停场景阶段
+
+新增源级图标/对比度检查、B 站暂停语义与防重复动作纯 Java 断言，以及 Android 15 原生 Instrumentation UI 检查。模拟器覆盖默认、1.6 倍字体、320dp 窄屏大字体、关闭动画与平板尺寸，每种四页并截图。检查 Launcher、图标非透明/单色资源、导航触控尺寸、正文宽度与结构不重叠。**尚未完成的检查不能描述为已通过**，以本次 SHA 的 Actions `build` / `ui-smoke` 为准；截图不等于人工视觉复核。
+
+B 站真实版本测试仍待完成，参见 [BILIBILI_EVIDENCE.md](BILIBILI_EVIDENCE.md)。自动化策略合成测试不是实机广告适配结论。
+
+## 0.2 特权引擎阶段
+
+Shizuku 特权引擎、共享节点执行器与事件预算已提交 [PR #1](https://github.com/wuliao00/ad-killer/pull/1)。提交 `33032eb` 的 [完整 CI](https://github.com/wuliao00/ad-killer/actions/runs/47034727071) 已通过单元测试、Lint、Debug APK 打包和源/合并清单检查。之后补强了点击前的实时权限/私有配置版本复核，最终测试版必须再次通过完整 CI 才允许上传 APK；以 Release tag 对应 SHA 的 Actions 结果为准。历史 0.1 桩检查不是 0.2 的真机结论。
+
+新增核心测试覆盖：20 次会话查询上限、350ms 间隔、时钟回退、会话重置、特权选择的本地持久化、导入后强制普通模式、旧文件兼容、私有配置 revision 不导出/不从规则文件恢复。
+
+### 新增特权与生命周期真机检查（尚未执行）
+
+- [ ] 主用户中，Shizuku 授权后仅选择特权引擎，不开启普通无障碍，也能在受控测试应用中点击一次明确跳过按钮。
+- [ ] 同时开启普通无障碍时，不会双引擎/重复点击；选择特权后普通服务事件掩码为 0。
+- [ ] 不影响 TalkBack 等既有无障碍服务（连接标志必须为 1，不能使用 connect(0)）。
+- [ ] Android 8 初始化回调有独立 Looper，不因 connect 阻塞同一 Looper 而死锁；新系统/厂商 ROM 同样验收。
+- [ ] adb uiautomator/Appium 已占用时，连接失败可观察、暂停且不反复重连；切回普通模式后能手动开启。
+- [ ] 特权进程只接受所属 app UID 的配置与停止请求，未授权 UID 无法操作；App 回调只接受 shell/root UID。
+- [ ] 配置旧 revision 在暂停、白名单变化、客户端 Binder 死亡后不再点击；正在连接时暂停也不会稍后悄悄启动。
+- [ ] 停止 Shizuku、撤销授权、杀掉客户端/特权进程后，停止自动操作并显示暂停/失效状态；不无限重连。
+- [ ] Android 14/15 上前台服务类型与通知正确；点通知暂停或快捷磁贴后断开 UiAutomation、销毁 UserService，无遗留后台操作。
+- [ ] 工作资料/非主用户拒绝启动特权模式；切换系统用户时没有越用户匹配。
+- [ ] 两套引擎始终不订阅内容变化；窗口元数据去重后最多在约 150/600/1500ms 扫描三次，命中/暂停/切走后取消排程，晚到任务放弃；没有持续周期性查屏。参见 CASCADE.md 与新增 CascadeProbe。
+- [ ] 强停、划掉任务、熄屏、长时间闲置后的行为符合说明，没有隐藏复活/唤醒锁；厂商杀进程后可手动恢复。
+
+### 功耗验收（尚未测量，不能声称已经更省电）
+
+同一测试机、ROM、亮度、电池条件与版本，分别测量“关闭/普通/特权”三组：30 分钟熄屏闲置、30 分钟非目标应用、重复 50 次目标应用开屏。每组至少重复三次并交错顺序，记录温度与充电状态。使用系统电池统计/Perfetto/Android Studio Profiler 观察 CPU 时间、Binder 事务、进程 RSS、partial wakelock、唤醒次数与点击成功率；先检查测量工具是否占用了 UI Automation。不要只比较状态栏电量百分比。没有这组数据前，只能描述有限预算和事件驱动设计，不能给出省电百分比或优于无障碍的承诺。
+
+
+## 0.1 源码阶段的既有本地检查（2026-12-03）
+
+- **96 项可执行 Java 安全断言通过**：精确文字/倒计时、敏感动作过滤、白名单优先、包名隔离、文字与 ID 联合匹配、禁用规则、几何边界、前台 10 秒/单次操作/跨应用冷却、配置往返、导入强制暂停、严格字段类型、重复 ID/包名、大小/嵌套深度/规则与应用数量限制。
+- **源清单隐私约束检查通过**：没有 INTERNET / QUERY_ALL_PACKAGES / 悬浮窗 / 广泛存储 / 用量读取等权限，没有 VPN 服务，禁用备份，导出的服务有系统权限保护，不允许坐标手势。所有资源 XML 可解析。
+- **Java 源码类型检查通过**：使用 Eclipse Java Compiler、Android API 35 桩；Shizuku API 与生成的 `R` 使用临时签名桩，Shizuku 方法签名另与其公开源码核对。存在旧 API 兼容代码的废弃提示。
+- Gradle Wrapper JAR 来自 Gradle v8.9.0 仓库，SHA-256：`498495120a03b9a6ab5d155f5de3c8f0d986a449153702fb80fc80e134484f17`。
+
+**未执行**：完整 Gradle/AGP 资源与依赖合并、Android Lint、D8/APK 打包、安装、UI 截图、无障碍真机点击或 Shizuku 真机测试。初始沙箱没有 Android SDK / 完整 JDK，且 Google Maven / Gradle 分发域名不在网络允许范围内。上述 Java 桩检查不是完整 Android 构建，不能证明 APK 已成功生成或服务已在真机正常工作。
+
+JUnit 入口是 `CoreSafetyTest`（现已扩展为 8 组），复用 `SafetyChecks` 中的断言。纯 Java 检查也可在具备编译器与 `org.json` 的环境执行 `SafetyChecks.main()`。不要将临时编译器、Android 桩、运行时或其下载文件提交到仓库。
+
+在已安装 JDK 17+、本地已有 JSON-java JAR 的环境，也可以不依赖 Android SDK 执行相同核心断言：
+
+```bash
+JSON_JAR=/absolute/path/json-20240303.jar ./scripts/check_core.sh
+```
+
+## 标准开发环境检查
+
+```bash
+./gradlew :selector:test testDebugUnitTest lintDebug assembleDebug
+python3 scripts/check_manifest.py
+python3 scripts/check_selector_inventory.py
+python3 scripts/check_manifest.py app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml
+```
+
+合并清单检查很重要：仅检查源文件无法发现依赖偷偷增加的权限。CI 已将它作为构建产物上传前的必要步骤。
+
+## 真机发布前必须完成
+
+至少在 Android 8/10/13/15，以及一个严格后台限制的厂商系统上测试。先用可控测试应用或非敏感应用，不要先用银行/支付应用。检查前请记录机型、Android 版本、应用版本、是否开启其他自动点击服务。
+
+### 1. 安装、界面与权限
+
+- [ ] 冷启动没有开启总开关、应用选择或日志，没有自动弹出 Shizuku 授权。
+- [ ] Android 15 下状态栏、导航栏不遮挡操作；横竖屏、窄屏、大字体下按钮仍可使用。
+- [ ] 阅读无障碍披露，拒绝后不执行操作；同意不代表系统权限自动开启。
+- [ ] 仅开启无障碍但总开关关闭时不点击任何控件；返回应用后也不会自动开总开关。
+- [ ] 选择应用与设置白名单后退出重进，配置仍正确。
+- [ ] 通知权限拒绝后不崩溃，总开关与快捷磁贴仍可暂停。
+- [ ] 运行中撤销无障碍权限/中断服务，停止操作，UI 能反映授权状态。
+- [ ] 进程重启、系统重启后不会在旧页面无限重复操作；检查厂商对服务生命周期的影响。
+
+### 2. 正向点击与反向防误触
+
+在一个**独立包名、暴露可访问控件**的测试应用中，明确选择该应用后：
+
+- [ ] 前台 10 秒内，右上小型、可见、可用、可点击的“跳过广告”控件收到一次点击请求。
+- [ ] “跳过 5”“跳过广告(3秒)”“Skip ad 5s”有限倒计时变体能匹配。
+- [ ] 同包窗口变化、内容动画不会重置 10 秒窗口；10 秒后不点击。
+- [ ] 每次会话最多尝试一次，即使 `performAction` 返回失败也不重试。
+- [ ] 快速切换两个启用应用，1.5 秒内不会连续尝试点击。
+- [ ] 目标进入白名单后，即使保留启用配置/命中内置或自定义规则也不点击。
+- [ ] 未选择的应用、净启自身、设置、System UI、安装器、权限控制器始终不点击。
+- [ ] 左上返回键、底部按钮、超大控件、不可见/禁用/输入/密码/可勾选控件不点击。
+- [ ] “跳过并下载”“不可跳过”“确认”“允许”“购买”不触发内置规则。
+- [ ] 文字节点不可点击而父容器可点击时，不点击父容器。
+- [ ] 自定义规则仅对完整包名生效；指定 ID 时文字不符或 ID 不符均不点击。
+- [ ] 扫描中目标窗口关闭、节点失效、切换应用、旋转屏幕时，不改为坐标点击、不崩溃。
+- [ ] 锁屏/熄屏时不点击；解锁后仍受窗口与会话限制。
+- [ ] 在扫描延迟期间关闭总开关或修改白名单，不继续执行旧任务。
+
+注意：Android 无障碍本身不能做到与窗口切换原子同步，任何自动点击都不能保证零误触。本版通过刷新节点、验证当前窗口和最新配置降低风险，不应将其视作适用于所有敏感业务的保证。
+
+### 3. 文件导入导出与隐私
+
+- [ ] 导出文件只包含配置，不含历史；导出的 `master` / `logging` 均为 `false`，但不改变正在使用的本地配置。
+- [ ] 合法文件预览数量正确；取消预览后原配置不变；确认替换后暂停并关闭记录。
+- [ ] 语法错误、缺字段、错误布尔/字符串类型、重复规则 ID、错误包名、错误资源 ID、敏感文字均被拒绝。
+- [ ] 超过 256 KiB、24 层嵌套、500 条规则、1000 个应用的文件被拒绝，原配置不变。
+- [ ] 云盘/文件提供器失败或权限撤销时给出错误，不把文件内容写入错误日志或 Toast。
+- [ ] 记录默认为空；开启后只保存包名、时间和点击请求结果，最多 100 条。
+- [ ] 关闭记录不增加新条目，已有记录可清除；清除操作同时清零统计。
+- [ ] 系统云备份/设备迁移不包含配置或历史；卸载后私有数据删除；导出文件仍由用户管理。
+
+### 4. 紧急暂停与 Shizuku
+
+- [ ] 通知“立即暂停”按钮关闭总开关并取消待执行任务；从其他应用伪造广播不能开启功能。
+- [ ] 添加“净启”快捷设置磁贴后点按只能暂停，不能自动开启权限或总开关。
+- [ ] 未安装/未运行/版本过旧的 Shizuku 不导致崩溃，不阻碍基础跳过。
+- [ ] 主动申请 Shizuku 授权后，拒绝/允许/撤回/服务死亡均能更新状态。
+- [ ] Shizuku 授权后由特权进程执行 UI Automation 控件操作，不执行 shell、不强停应用；自动点击不修改系统设置，另行确认的 DNS 工具见 PRIVATE_DNS.md；撤回时暂停，普通路径可手动选择。
+- [ ] “停用并重置”清除配置、历史与同意状态，并明确提示系统无障碍/Shizuku 授权仍需手动撤销。
+
+## 可选 Private DNS 回归
+
+详见 [DNS 事务、持久化、模拟器与待实机验证边界](PRIVATE_DNS.md)。自动化新增 `private-dns` 场景，只允许模拟器临时 shell 身份写 provider，必须 finally 恢复精确原值；与真实 Shizuku daemon 验收区分。该场景不输出图片，现有 UI 七配置截图数量不变。
+
+### GKD v5 bounded sharing regression
+
+`GkdSharingTest` checks atomic group import, explicit schemas, one-hop count/cooldown references, independent mutable cells,
+per-rule pending delays, eager epoch reset before lazy member access, malformed/shadowed values, package/import isolation,
+incomplete/conflicting graphs and paused backup round trips. `CascadeProbe` additionally exercises zero shared maximum,
+incomplete-graph refusal and explicit-value precedence through the production NodeEngine on a real test-only fixture tree.
+These tests retain the existing one-attempt foreground policy; they do not demonstrate multi-action/preKeys scheduling,
+real ad coverage, Shizuku daemon acceptance or physical battery use. CI results must refer to the actual tested SHA.
+
+### Recognition-only ROI kernel and private preview
+
+`RoiTemplateTest` checks independent-frame identity, scale/aspect, changed content/brightness, low-detail refusal,
+ambiguous multiple results, immutable descriptors, invalid/transparent/unreadable ROIs, discarded partial hits,
+operation/timeout/rollback/interrupt limits and bounded dimensions. Semantic tests use an injected clock; the
+production clock's 1ns refusal path is also checked. `scripts/check_visual.py` adds source guardrails only.
+Real private-preview tests exercise the localized async control, stale selection cancellation, no configuration
+change and the unchanged disabled-draft save path; actual window capture tests analyze fixture pixels without
+another screenshot or source click. None of these tests prove automatic L3 integration or real ad accuracy.
+
+### Explicit cross-frame reference lifecycle
+
+`VisualReferenceTest` adds nine SDK-free/JVM cases for independent frames, identity/scope isolation, original-capture
+TTL, no refresh on comparison, stale-worker generations, revocation/rollback and malformed sources. ROI extraction
+also has a typed incomplete result test. `VisualReferenceProbe` runs through actual private Activities in the existing
+locale and seven-layout scenarios: two-step consent/cancel, reference survival without the original preview, a second
+independent frame, explicit clearing, identical paused-policy revision changes and whitelist revocation. It never
+saves/enables automation. TIME remains refusal; deterministic synthetic fixtures may isolate later lifecycle assertions
+when a real-clock extraction times out, and the instrumentation stream records that distinction. The real window
+screenshot scenario separately requires successful production-budget descriptor extraction. No automatic screenshots,
+physical/OEM lifecycle coverage, real-ad recognition accuracy or power claim follows from these tests.
+
+### ROI components (recognition-only structural inspection)
+
+- `RoiComponentsTest`: 11 JVM cases, deterministic clock only in kernel tests: dark/light counts,
+  inclusive 24-luminance threshold, four-not-eight connectivity, discarded specks, all-components
+  capacity including specks, offset/downsample read bounds, invalid/oversized/transparent/read-failed
+  images, operation/time/rollback/interruption refusal with zero partial fields, report independence,
+  and a single caller-owned budget spanning both polarities.
+- `RoiComponentsProbe`: API34+ real private Activity and production worker, synthetic 150×60 ROI
+  split into black/white halves. Strictly requires 64×60 sampled grid, one component per polarity,
+  3840 qualifying cells, largest 1920. No TIME-success alternative or seeded lifecycle shortcut.
+  Also checks selection required, localized control/report, duplicate work disabled, cancellation
+  on reselection and unchanged automation config. Runs via existing locale/layout smoke paths.
+- `LearningCaptureInstrumentation`: actual window-only screenshot must produce a complete
+  structural report under the production budget; revoked requests must not publish callbacks.
+- No model/image classification accuracy, real ad coverage, physical battery or tap safety conclusion
+  follows from these checks. Source guards are supplementary and not runtime evidence.
+
+The first compiled component increment (`7438c8d`) failed API34's strict synthetic UI check with
+`TIME`. This is a real refusal, not a successful result. The following optimization batches sampling
+and threshold/outer-scan clock checks by rows (at most 64 reads/cells), and charges each BFS cell plus
+all four possible neighbors in one tick. Operation charges are retained/conservative, the production
+150ms deadline and assertions are unchanged, and there is no retry. Individual platform row reads
+remain non-preemptible. Fake-clock TIME tests account for the smaller number of checks rather than
+claiming a nanosecond-per-cell model. Current CI evidence belongs only to its exact SHA.
+
+
+### Localized status and typed history
+
+`EngineStatusTest` has 3 cases for all exact known diagnostics, uniqueness, unknown/prefix/suffix/
+localized-string rejection and unchanged raw values. This is display classification, NOT authority.
+`HistoryLogTest` has 8 cases for current/legacy/unknown outcomes, strict field types, order and
+immutability, capacity and bounded-parser nesting limits, corrupt/trailing documents with no partial
+records, and no mutation. Known verification is exact, not merely field presence.
+
+`StatusHistoryProbe`, called by the independent locale path, exercises actual MainActivity and
+history dialogs for Chinese/English/Japanese/system. It temporarily installs paused diagnostic/history
+fixtures and restores original raw preferences. It never authorizes Shizuku, starts an engine, clicks
+an ad, sends a PendingIntent or changes the DNS record. A stored running string must not make the
+master toggle active. Existing notification-builder tests now check localized known status and a
+neutral unknown-state message, preserving channel/action identity and immutable intents. These tests
+are not live daemon, physical notification delivery, device clock correctness or power evidence.
+
+`Json5BudgetTest` adds 3 cases for the package-only tighter history budgets, preventing larger-than-
+default/zero budgets, preserving the public subscription parser, and rejecting deeply nested input
+that includes quoted comment text. History reuses the bounded parser rather than trusting an
+independent lexical pre-scan in front of Android/JVM JSONTokener variants. Source length is checked
+before decoding; known history field types remain strict and no history input becomes an action.
+
+
+Regression `fb98c1b` again hit strict component `TIME` on API34/35, while build/Lint/JVM/core/API26
+passed. This is not a localization-test success claim. BFS clock checks are now batched at most 32
+pure-Java expansions with a conservative up-front charge of 160 operations including all possible
+neighbors; short batches are charged in full. Row sampling remains bounded, and the 150ms deadline,
+no-retry policy, strict exact two-component UI fixture and actual-window complete-report checks stay
+unchanged. TIME remains a refusal. A single green CI run is not a success-rate or latency guarantee.
+
+### GKD static L2 order (v6)
+
+- `GkdOrderTest`: 8 JVM cases for rule-over-group/default precedence with preserved layers, signed
+  extremes and stable ties, disabled/other-package isolation, invalid shadowed values, unsupported
+  priority/forced/prerequisite/action fields, timing/shared-graph preservation, disabled import and
+  envelope round trips, nested/downgraded/unknown schema rejection and immutable copies.
+- `SnapshotSelectorsTest.orderedFullSearchRefusesIncompleteEarlierRulesInsteadOfReturningAMiss`:
+  new strict full-search path distinguishes completed absence from operations/TIME refusal. Existing
+  v1 API remains unchanged; ordered evaluation never treats incomplete earlier rules as a miss.
+- `CascadeProbe`: CI-only fixture optionally shows TWO independently counted safe skip controls.
+  Exercises reverse signed order vs node order, earlier/later mixed historical SDK rules, stable ties
+  vs BFS order, a higher rule blocked by maximum zero, local L1 preceding ordered L2, no rearming from
+  event storms and complete-tree refusal with editable input. All run through production NodeEngine,
+  action revalidation and once-per-session gates. Fixture code is not part of the user APK.
+- Only the compiler-enabled import supports the v6 increment. Existing SDK-free compatibility totals
+  and old-schema behavior do not constitute ordered-runtime coverage. No dynamic priority window,
+  preKeys chain, global group, arbitrary action, Shizuku/OEM or real-ad/power claim follows.
+- Latest CI must match the changed SHA. Local source guards and whitespace checks are not a build
+  or runtime result. Historical component TIME refusals remain an independent reliability risk.
+
+
+The first v6 unit run caught a fixture mistake: the round-trip test built an already enabled rule,
+then expected native backup import to disable that per-rule flag. Native backup restoration has
+always preserved individual rule flags while forcing master/privileged/sensitive modes off; external
+GKD append produces disabled rules. The fixture now distinguishes both contracts, tests each, and
+does not change production import policy to satisfy the assertion.
+
+
+The independent locale import probe now imports a real disabled v6 rule (`order: -7`), opens its
+read-only detail in Chinese/English/Japanese/system, asserts the exact localized order disclosure
+and unchanged original selector text, then closes it without deleting. Reading must not change the
+config/revision. This does not press enable, authorize Shizuku, start an engine or send a tap.
+
+The v6 regression also observed existing component TIME at `phase=COMPONENTS` on API34/35.
+The component walk now uses bounded horizontal spans, not per-cell queue expansion: claim/clear a
+whole run before enqueue, scan only adjacent rows, preserve four-connectivity, counts and thresholds.
+The queue remains at most 4096 ints; each run precharges `3*width+1`, adjacent-row scans charge width,
+and every phase shares the unchanged 1M-operation/150ms production budget with final deadline check.
+`RoiComponentsTest` now has 12 cases, including an independent cell-BFS oracle over 240 seeded small
+images, in addition to diagonal/noise/capacity/bounds/read/cancel tests. The real strict 64x60 two-domain
+fixture and actual-window assertions are unchanged. No TIME-success branch, dimension reduction,
+production clock seam, automatic retry or budget extension was added. Algorithmic equivalence and
+a green run do not establish real-device latency/success rate or eliminate preemption risk.
+
+## Query-start metadata and current-attempt diagnostics
+
+`GkdQueryScopeTest` adds nine JVM cases for the v7 matchRoot envelope: strict boolean and rule-over-group
+resolution (including shadowed invalid values), app-layer rejection, nested v6 order/v5 timing and shared
+cells, atomic group rejection, backup master-off vs individual flags, canonical version boundaries,
+legacy/compiler fail-closed behavior, defensive copies, and full-root descendant/negative-query semantics.
+`matchRoot` means the query START, not root-only matching; the local engine already starts at a complete
+window root. No new selector evaluator/filter or subtree fallback is added. `CascadeProbe` adds four
+actual-tree cases (true descendant hit; false override plus order hit; root-only selector miss; input-tree
+refusal), checking stop/three-pass limits and no rearm. `LocaleProbe` now imports v7 with nested v6 order
+and verifies the localized query-start hint in the existing read-only, unchanged-revision flow.
+
+The previous source SHA `83cb228d3fc3d2d1912c8ee5cbd96023a7dabb25` passed workflow
+[47349165502 attempt 3](https://github.com/wuliao00/ad-killer/actions/runs/47349165502/attempts/3):
+build/Lint/JVM/189/API26/34/35, each UI diagnostic 22 PASS and zero FAIL. Attempts 1–2 failed before
+compilation with Maven Central HTTP429 for jsr305's POM. GitHub retained a supplemental build-failure
+check after the successful rerun because the workflow formerly only published that check on failure.
+The build reporter now always publishes the *current build job status*, attempt identity and exact
+attempt URL, not an aggregate UI result. Failure/cancellation logs remain available, prior checks are
+not edited/deleted, and the UI matrix gates remain independent. `check_ci_diagnostics.py` executes the
+actual embedded payload builder offline for success/failure/cancelled/unknown states with and without
+a build log; it never sends a request. A current successful check must not be treated as success for an
+old failing attempt or vice versa. Current-SHA full CI is still required; no old result transfers.
+
+The first v7 run [47356377826](https://github.com/wuliao00/ad-killer/actions/runs/47356377826)
+passed build/Lint/JVM/189 and API26/34; API35 failed the unchanged component fixture with
+`TIME phase=COMPONENTS`. The new nine v7 JVM cases and actual query-start paths had no observed
+failure, but the full run was NOT green. The always-published current-attempt build diagnostic worked
+and reported build success independently of the failed UI job.
+
+`WorkTimingTest` adds five pure-JVM cases for relative wall/thread-CPU samples, legitimate negative
+nanoTime origin, unavailable/reversed/overflowed counters, and zero/coarse CPU readings. The Android
+component worker now attaches only an immutable anonymous relative measurement to its existing
+result callback; the unchanged Budget still independently determines success/TIME. `RoiComponentsProbe`
+emits phase/outcome/wallNs/threadCpuNs via instrumentation status before its SAME strict success and
+exact area assertions, so a failure carries evidence instead of encouraging success-by-rerun. Success
+also requires readable Android counters, but does not assert a new latency bound or infer a cause.
+Selection/cancellation and a late callback must not retain metrics. The app does not log or persist
+these diagnostics; instrumentation emits controlled metadata only. No image/detector/model/power or
+real-device percentile acceptance is implied. Current-SHA CI must be evaluated separately.
+
+`2324093` initially missed the direct `LearningCaptureInstrumentation` caller when changing the
+component callback to carry timings; hosted compilation rejected `ComponentInspection` assigned to
+`Result` (run 47358679973). The capture probe now unwraps the same result explicitly and also emits
+anonymous worker timing/phase/outcome before its unchanged strict completeness assertion. Revoked
+callbacks must still emit no result. This was a test-caller migration error, not a relaxed kernel check.
+
+
+## Manual component metric window (not automatic vision acceptance)
+
+`ComponentPerformanceWindowTest` adds ten JVM cases: empty/unknown clocks; complete+TIME+unavailable
+retention; independent per-clock nearest-rank; eviction of old outliers AND their counters; immutable
+snapshots/maps/JSON; clear; zero vs unavailable clocks; phase/callback eligibility independent of kernel
+success; a fixed anonymous JSON schema; concurrent record/snapshot bounded consistency. Only 128
+primitive observations are retained, not image/node/ROI/result references. Success, failure and revoked
+at-end workers count; invalid/busy/revoked-before-start requests do not. Recording happens after the
+unchanged kernel budget and cannot affect its result. Final generation/interruption checks remain.
+
+`ComponentMetricsProbe` is invoked by the independent locale scenario for all four app-language choices.
+It seeds synthetic anonymous complete/TIME/unknown samples to verify exact localized numbers and
+ALL outcome labels, an unchanged ring after reading/cancelling, explicit clear and empty unknown state,
+with no changes to private preferences/DNS/ordinary or Shizuku performance windows. These seeded numbers
+are presentation fixtures, NOT measurements. The actual private-preview fixture checks one new worker
+observation. The real screenshot test separately checks complete work recorded, before-start revocation
+excluded, after-start revocation recorded as incomplete without a callback, invalid requests excluded,
+and explicit clear. It still strictly requires actual component success: no TIME-as-success, retries,
+size reduction, timeout increase, prewarming or priority change. Current-SHA CI must pass independently.
+
+The first manual metrics commit `d7b4f0dd69e844f8e54f85382db9b1b94c0f71ff` passed
+build/Lint/all JVM (including ten new ring tests)/189/source guards and the complete API34 matrix
+([47447093794](https://github.com/wuliao00/ad-killer/actions/runs/47447093794), check 145444256001,
+22 PASS). The full run FAILED: API26 passed capture-refusal/cascade/DNS/locales and five layouts,
+then adb went offline before reduced-motion/tablet finished. API35 retained the strict fixture failure:
+`TIME phase=COMPONENTS wallNs=158884558 threadCpuNs=5074261`. Wall/CPU differ significantly,
+but this alone does not identify scheduling, GC or platform wait as the specific cause. No unchanged
+rerun, budget increase, retry, prewarm, priority change or TIME-success branch was used to hide it.
+
+`LearningStatusTest` adds four JVM cases: 33 exact diagnostics, bounded whole-string dimensions,
+unknown/translated/prefix/suffix and malformed inputs, and unchanged raw service timing literals.
+The display-only decoder/resource adapter leaves capture status/control APIs unchanged. `LearningStatusProbe`
+checks all 35 display categories and text-only ready/Back-result builders in the actual four-language
+Activity contexts, then opens/cancels the real learning disclosure dialog and asserts unchanged raw
+status/preferences/DNS. No Toast is posted, capture armed or Back requested by this test. Actual service
+capture tests still read the original diagnostics and use the original screenshot/TTL/safety behavior.
+The generic rule-save exception no longer echoes raw messages; capacity remains separately localized.
+A current source guard prevents using the display decoder as capture authority and detects added raw
+producer statuses that would need display mapping. Current-SHA build/device regression remains required.
+
+## Scoped node work elision
+
+Localization commit `bc3a1dafbd4948106f23e90460817490de2354e5`, run
+[47449287679](https://github.com/wuliao00/ad-killer/actions/runs/47449287679) attempt 1, passed
+build/Lint/JVM/189 safety assertions/source guards and all 22 scenarios on each of API26 and API34.
+API35 passed the actual screenshot component worker (`COMPLETE wallNs=3458212 threadCpuNs=3423092`)
+and capture revocation checks, then failed the existing CascadeProbe reset=app assertion:
+expected one scan, observed two, with exactly one expected action. The two whole-pass L2 samples had
+wall P95 243.513253ms and current-thread CPU P95 11.693012ms; these are not independent phase timings,
+and do not prove the reason the first pass did not act. API35 did not reach locale/layout checks.
+This remains a failed matrix, not superseded by earlier green runs, and was not rerun unchanged.
+
+Inspection found that even reference-only subscriptions traversed the permissive main tree first,
+although only their later independent complete snapshot could match them. `NodeScanPlanTest` adds ten
+JVM cases for empty/disabled/other-package, native/builtin, reference-only, legacy-only, unordered mixed,
+ordered mixed with/without native, scene/video without startup, exhausted startup, a 96-combination flag
+matrix, and immutable read-only behavior. The ordered-mixed case retains strict complete-tree matching
+for historical predicates rather than reinstating a permissive fallback. No deadlines, selector budgets,
+complete-tree rejection, action authority, first-hit assertions or scheduling limits are relaxed.
+
+CascadeProbe additionally asserts that empty plans make only the original L0 root read, reference-only
+hits and ordered subscription-only hits do not traverse/query the unused main buffer, and a local rule
+mixed with ordered subscriptions still performs its L1 query. All existing strict action/scan-count,
+input-tree rejection, reset-clock and order-target assertions remain. These counters deliberately
+exclude complete reference trees; zero main-buffer nodes is not zero Binder reads. Scene/video buffer
+selection is covered by JVM flags/source guards, not a new real video-ad/OEM fixture. Current-SHA hosted
+compilation, JVM and API26/34/35 results must be evaluated before calling this optimization a fix.
+
+## Component budget rejection checkpoints (not a latency fix)
+
+The first node-elision commit `5571e42e966b07fb5f960671559f72a262c57bd2`, run
+[47456041617](https://github.com/wuliao00/ad-killer/actions/runs/47456041617) attempt 1, passed
+build/Lint/all JVM/189 safety assertions/guards and API26 + API34 (22 PASS each, checks
+145472649294 and 145474048437). API35 (check 145472757147) passed actual capture, the complete
+CascadeProbe including the previous reset=app assertion and new work-elision assertions, and DNS.
+It subsequently failed the strict locale component fixture: `TIME phase=COMPONENTS wallNs=159350152
+threadCpuNs=7027459`; a preceding worker completed at wallNs=118399367/threadCpuNs=5456095.
+The whole matrix FAILED. Passing the cascade once is not proof of its previous failure's cause or
+long-term stability. No unchanged rerun or budget/assertion relaxation was used.
+
+`BudgetCheckpointTest` adds ten deterministic JVM tests for read-free immutable snapshots, the exact
+timeout boundary, accumulated work vs a single long check gap, no charge/state advancement on operation
+refusal, unchanged interruption/clock/time/operations precedence, negative clock origins and clock
+reversal/overflow, a failed pixel read, final-check timeout discarding ALL counts, missing-budget/early
+validation, and a scalar-only private-constructor schema. Checkpoint diagnostics use the existing
+budget clock read and original accepted state: no additional clock reads or bookkeeping on successful
+ticks; the existing rejection conditions and their order are unchanged. One extra integer in the budget
+remembers its original operation allowance, not image data. The failed tick's requested operations are
+not charged. This is diagnostic evidence, not a performance optimization or a fix for TIME.
+
+A component result can carry one immutable checkpoint (five primitive/enum fields):
+
+- START: constructor baseline, no accepted operation check yet.
+- LAST_ACCEPTED: elapsed time at the last accepted check. The gap is unknown (-1), NOT zero. A READ or
+  CAPACITY failure after that check does not get a fabricated new timestamp.
+- REFUSED_CHECK: elapsed time and interval since the preceding accepted check (or baseline), using the
+  exact clock sample that rejected interruption/clock/time/operations. Reversed/overflowing clocks
+  report unknown (-1) rather than fast work. The interval can include computation, pixel/JNI reads,
+  GC and scheduling delays; it cannot distinguish them or identify a phase's exclusive CPU/wall time.
+
+The counts are conservative charged budget operations, not measured machine instructions or pixel
+count. No absolute timestamps, images, ROI/box coordinates, package IDs, arbitrary exception messages
+or callback/clock references escape. The object is not persisted, sent over IPC, or added to the 128-ring.
+The secure preview holds it only in the existing generation-scoped result tag, clears it on selection,
+cancellation and discard, and rejects late completions. No new UI text or automatic vision path is added.
+The screenshot and locale component probes emit it in controlled instrumentation output BEFORE the
+unchanged strict success assertion, and assert its presence/clear-on-selection behavior. Instrumentation
+logging is not added to production. Current-SHA hosted compilation/device regression remains required.
+
+## Import report display localization
+
+Checkpoint diagnostic commit `f3c168c638f7fcfd1dfe73744f34d43f3aa6c4d1` passed its current-SHA
+[47458237171](https://github.com/wuliao00/ad-killer/actions/runs/47458237171) attempt 1:
+build/Lint/all JVM/189 safety assertions/guards and API26/34/35, each 22 PASS/0 FAIL (checks
+145480308436/145481993175/145481475231). API35 actual captured components were COMPLETE,
+wallNs=3792609/threadCpuNs=3781743, LAST_ACCEPTED observedElapsedNs=3696186. No TIME occurred in
+that run; refusal checkpoint semantics were exercised with fake clocks, not an actual reproduced
+stall. One green matrix is not evidence that historical intermittent TIME is fixed.
+
+The next display increment adds 11 ImportReportDisplay JVM cases: actual producer metadata with
+non-additive global-group totals, all 14 exact diagnostic categories, unknown aggregation/overflow,
+absent vs malformed vs empty, strict format/filter enums, missing/mistyped fields without coercion,
+package validation/counts/immutable snapshots, bounded/deep/duplicate/trailing input, display-only
+control/bidi replacement, and historical LTT/native report shapes. The existing bounded Json5 parser
+is reused, not a second pre-scan with different quote/comment semantics. No raw import or selector
+producer logic is translated or modified. Unknown diagnostic text is not echoed into the summary.
+
+The four-language LocaleProbe calls ImportReportProbe to open the real latest-report dialog,
+check all reason labels and original source/package data, inspect exact raw JSON under an explicit
+untranslated notice, reject oversized raw display without partial output, distinguish absent and
+unreadable, and open/close the raw helper over an actual external confirmation without appending.
+The original confirmation remains visible. This directly tests the nested helper; the neutral-button
+listener is checked in source, not claimed as a physical tap test. Every private preference and the
+separate DNS recovery record are restored/unchanged. Existing cancel/append-disabled/pause/app-scope
+and native-import tests are retained; external confirmation also requires the localized summary.
+These are synthetic presentation fixtures, not subscription coverage, translation/OEM sign-off or
+proof of import success. The current increment needs its own hosted build/device results.
+
+## Source-order shared count/CD cells (v8)
+
+The preceding report localization commit `3218f0972566f7fb2244b028d1cf2fc0ac1a547b` passed
+[47464137448](https://github.com/wuliao00/ad-killer/actions/runs/47464137448) attempt 1:
+build/Lint/all JVM/189 safety assertions/source guards and API26/34/35, each 22 PASS (checks
+145499293691/145500835472/145500612258). API35 actual components were COMPLETE,
+wallNs=4952431/threadCpuNs=4931864, last accepted budget elapsedNs=4855762. This is previous-SHA
+evidence, not acceptance of the sharing increment or proof that intermittent TIME is fixed.
+
+GkdSourceSharingTest adds 13 JVM cases. It tests current-cell copies, a forward chain that must NOT
+be transitively merged, reverse declarations, static order vs binding order, a three-cycle, independent
+count/CD identities, immediate raw donor vs recursive value inheritance, signed extremes/strict invalid
+keys, all-enabled/complete v8 vs historical v5, explicit version/downgrade boundaries, declaration-order
+signature conflicts and immutable copies, epoch/missing/package isolation, 240 seeded graphs checked
+against independent Object identity copies, 32/33 budgets and still-unsupported/mixed-reset rejection,
+and disabled backup round trips. Existing v5 cases now distinguish newly importable v8 chains/cycles
+from genuine atomic failures; old stored v5 still rejects those graphs and signatures remain unchanged.
+The old negative-key-invalid test uses an out-of-signed-range value: valid signed keys are now a v8
+feature, not coerced into existing v5.
+
+CascadeProbe uses actual fixture windows + the same production NodeEngine for four new cases:
+disabled middle member, missing members, all-enabled v7/v6/v8 once-only hit, and input-tree rejection.
+It retains exact three-pass vs one-hit sample counts, actual click counts, zero unused permissive-buffer
+queries, and duplicate-storm no-rearm assertions. JVM simulates multiple state attempts to inspect cell
+identity; instrumentation does NOT bypass the production one-attempt session cap to manufacture an
+action chain. All existing strict tests remain. Four app-locale contexts open/cancel real read-only
+v7/v6/v8 details and verify the new all-enabled/limited-sharing notice without preference/DNS changes.
+The report display accepts both old and new exact sharing-refusal diagnostics in one generic category;
+old stored reports are not rewritten. No new raw subscription is bundled. No deadline/budget/assertion
+relaxation, permission, polling, screenshot, coordinate/parent fallback or extra action is introduced.
+The increment needs its own current-SHA build/JVM/manifest/source/API26/34/35 results.
+
+
+## Read-only scan summaries and localized diagnostics
+
+The preceding source-order-sharing commit `b3abd767266fa9526a7c51f1f287063372bbb010` passed
+[47478984354](https://github.com/wuliao00/ad-killer/actions/runs/47478984354) attempt 1:
+build/Lint/all JVM/189 safety assertions/source and manifest checks; API26/34/35 each 22 PASS,
+0 FAIL (checks 145547766104/145548651443/145548488834). API35 components completed at
+wallNs=3868590/threadCpuNs=3753357 with LAST_ACCEPTED elapsedNs=3788661. This does not
+establish a root-cause fix for intermittent TIME, power consumption or real-ad accuracy.
+
+`PerformanceSnapshotTest` adds ten JVM tests for the new detached typed snapshot: six null empty
+groups, independently sorted nearest-rank CPU/wall values (including valid zero and CPU>wall),
+256/257 eviction with lifetime-counter retention, all invalid-record fields rejected without partial
+mutation, clear with old snapshots intact, unmodifiable paths and fresh JSON, exact historical machine
+schema/scope markers, event high-water marks across producer restarts, 1200 deterministic record/clear
+steps against an independent rolling-list oracle, and simultaneous record/clear/snapshot consistency.
+Only diagnostic snapshot creation/serialization changes; record/clear semantics and ring capacity do not.
+
+`ScanMetricsProbe` runs within each of the four real app-locale requests. Synthetic independent local
+windows, not real service observations, verify exact counts/percentiles/empty/unavailable display,
+separate engine and last-tier groups, 257 cumulative counts vs 256 retained timings, localized numeric
+formatting, and explicit scope/privacy/unmeasured disclosures. It then opens/cancels the real
+MainActivity panel and compares its body with both service snapshots. Viewing must leave ordinary,
+Shizuku and manual-component windows, private preferences/revision/consent and DNS recovery unchanged.
+It does not start services, record into actual engine windows, clear them, grant permissions or send actions.
+Source guards retain a separate explicit clear control and diagnostic/action isolation. No permission,
+event, deadline, query/attempt cap, model or automatic visual path is introduced.
+
+This increment requires its own current-SHA hosted build/JVM/Lint/manifest and API26/34/35 results;
+previous-SHA green evidence above is not acceptance of these changes.
+
+
+First scan-summary build `d988286` / [47484539672](https://github.com/wuliao00/ad-killer/actions/runs/47484539672)
+failed test compilation at three calls: Android JSONObject exposes neither `similar` nor `keySet`,
+even though the JVM implementation has them. Tests now use the shared `keys()` iterator and exact
+empty-schema serialization equality. No production behavior, expected field/value, deadline or
+assertion is removed. Device matrix was skipped for that SHA; corrected SHA needs a new run.
+
+
+## Signed prerelease installation candidate
+
+Preceding `b75357ce207dd47b358bfc4645e915e454eb93d6` passed
+[47484707648](https://github.com/wuliao00/ad-killer/actions/runs/47484707648) attempt 1:
+all build/JVM/Lint/safety/source/manifest checks and API26/34/35 each 22 PASS, 0 FAIL
+(checks 145565776892/145566861164/145566651138). This is previous-SHA evidence only.
+
+The test-release path requires the unchanged full Debug checks first, an explicit opt-in commit marker
+or dispatch input, the existing formal signing environment/secrets, strict release APK metadata and
+certificate verification, and the SAME full smoke script on the signed non-debuggable APK at API35.
+The temporary instrumentation package must share the signer but is never uploaded/published. APK
+SHA256 is checked before/after all probes; no rebuild follows acceptance. A separate publish job verifies
+all artifact hashes, source SHA/run/version and incomplete/prerelease evidence, atomically creates a new
+exact-SHA tag (existing tags refuse), uploads to a draft, and only then publishes with latest=false.
+The stable workflow/checklist is unchanged and blocked. No claim of signed-variant API26/34 testing,
+physical/OEM Shizuku/upgrade, rewards, power or full requirements completion is made.
+
+`check_test_release.py` exercises the actual stdlib candidate/signature/evidence policy and shared UI
+reporter offline. It rejects stable/malformed versions and codes, extra fields/complete flag, missing
+notes/disclosures, source/version mismatch, PR/tag refs, wrong app/SDK/debuggable build, absent/wrong/
+multiple/debug signer, invalid fingerprint, mismatched/failed/non-release device evidence and invalid
+SHA/run. The shared reporter is tested for success on26/34/35, each missing/refused required probe,
+extra/missing layout and wrong API capture marker. These are synthetic negative tests, not device or
+signing evidence. Workflow source checks preserve explicit opt-in, environment, prerequisites, exact
+binary hash, no-clobber draft publication, cleanup and separate stable gate. All workflow shell blocks
+are syntax-checked locally. Current-SHA hosted results are required; no publication is claimed by docs.
+
+
+Initial candidate run `f5c459b` / 47487172796 was deliberately cancelled before signing/publication
+while reviewing future stable-version compatibility: the offline policy checker initially compared
+the live app version to the retained beta candidate on EVERY ordinary build. The checker now uses
+a temporary candidate fixture for its negative tests, so a future stable version can still run CI;
+the real source-version comparison remains mandatory in the explicit publishing job. Production APK,
+recorded expectations, all device assertions/deadlines and the stable checklist are unchanged. This
+is a changed-source follow-up, not an unchanged retry to hide an intermittent device failure.
+
+
+Candidate `59b40e8` / [47487526265](https://github.com/wuliao00/ad-killer/actions/runs/47487526265)
+passed build/JVM/Lint/189 safety assertions/source+manifest and all Debug device checks:
+API26 check145574966056, API34 check145576254006, API35 check145575897731, each 22 PASS/0 FAIL.
+The signing preparation job145576263369 failed BEFORE the signed-APK emulator step. No candidate
+bundle/tag/Release was created, publish was skipped, and signed-device check145576318349 correctly
+reported missing probes, NOT acceptance. Job log download is blocked in this workspace and the
+repository Secrets-name API returns403; neither proves which input is absent or that Secrets are empty.
+A follow-up adds explicit missing-name annotations plus a strictly opt-in presence-only environment
+job. It never prints/decodes/stores keys, signs, builds or publishes; all-normal-CI prerequisites and
+no-Debug-fallback remain unchanged. These facts are not a claim that 0.6 was published.
+
+
+The follow-up presence-only run `ef7aacc` / 47488889754 reports ALL FIVE documented signing names
+unavailable in `formal-release` (job145576828893). This is an availability/scope/name result only,
+not proof that the owner never stored a key. Do not request values or bypass certificate checking.
+Its build passed, but API35 check145578499283 failed the existing strict ordered-case samples==1
+assertion (one correct target/action had passed the preceding assertions). The failure had no scenario,
+actual sample count or per-pass durations, so it does NOT establish post-hit rearming rather than an
+initial refusal followed by a valid later hit. Capture components completed at wall3806394/CPU3674879ns;
+this is NOT another reproduced component TIME. DNS/locales/layouts were not reached on that API35 run.
+
+A diagnostic-only follow-up preserves the exact samples==1 condition and every device budget, adds
+scenario/stats on failure, and a last-eight fixture-only per-pass ledger: relative completion time,
+CPU/wall/tier/root-read count/authorization-check count/outcome-callback count. It records only inside
+the TEST Environment after production clock sampling, with no extra tree reads, production API/schema,
+model warm-up or action authority. Authorization checks are explicitly not claimed as dispatches;
+outcome callbacks can occur later during verification. No sleeps/retries/priority/budgets are changed.
+The ledger is disabled outside the existing ordered cases and only emitted on failure. A later green
+run is not a root-cause fix. Release remains blocked by configuration AND unresolved acceptance.
+
+## v9 exact version-name execution constraints
+
+Previous diagnostic commit941258b / [47489582893](https://github.com/wuliao00/ad-killer/actions/runs/47489582893)
+passed build/JVM/Lint/189 safety/124 release-policy/source+manifest and API26/34/35 each22PASS0FAIL
+(checks145581206926/145582327867/145581902210). This did NOT exercise signing or publication and did
+not reproduce/fix the preceding ordered-case intermittent failure. The five formal-release input names
+remain unavailable per separate job145576828893; no fresh key, Debug fallback, tag or release is authorized
+by that green run. This is previous-SHA evidence only, not acceptance of the following increment.
+
+GkdVersionNameTest adds13 JVM cases for legacy/modern exact inclusion/exclusion, case/whitespace/Unicode/
+empty literal preservation, whole-rule replacement (including {}), empty vs absent include, strict unknown
+metadata, all contexts intersecting, v9 schema/order/downgrade refusal, invalid shadowed/null/mixed/pattern
+fields, 100/101 &256/257 budgets, defensive JSON/paused backup, semantically uniform shared-group import
+and runtime conflicts/tampering, normalized set signatures, 300 seeded independent set-oracle graphs,
+and immutable code/name observation stamps. Existing v1–v8 and SDK-free fixtures retain expectations.
+
+CascadeProbe appends7 actual fixture-window cases using the same production NodeEngine. Positive names
+come from the actual installed fixture PackageInfo; unknown and post-admission name/code changes are
+injected by its Environment, not claimed as real package upgrades. Strict samples=1 for hits/3 for misses,
+one actual action/callback or zero, no unused permissive buffer, duplicate-storm no rearm/no new metadata
+reads remain. Successful/update cases must reach the metadata revalidation; rejected name/unknown cases
+must use admission metadata only. Existing three-pass/one-attempt/deadline/assertions unchanged. Both
+production bridges read one PackageInfo for code and name; final v9 read precedes final config/authorization/
+clock-only checks. No AIDL, new permission, extra events, polling, regex/model, coordinates or queued actions.
+
+Four real app locales open/cancel a v9→v7→v6→v8 read-only shared rule detail, verify exact untranslated
+version source and localized limitations, and assert private preferences/DNS unchanged. No configuration
+write or signing attempt is made by these details. The increment needs current-SHA hosted compilation/
+JVM/Lint/safety/source+manifest and API26/34/35 acceptance; old green results do not transfer.
+
+
+Initial v9 run39e20ed /47491670478 compiled and ran the JVM tests, then failed one of13 new tests:
+the reversed-wrapper fixture directly changed `wire.base.base` to `wire`, accidentally constructing
+an in-memory JSONObject reference cycle. JSON serialization overflowed before schema validation;
+that object cannot be represented by JSON input. The intended finite reversed-envelope case now
+uses a detached copy of the inner object before wrapping the original wire. The same rejection
+assertion and all production code/budgets remain; no device matrix ran for that SHA.
+
+v9 corrected-fixture run a4d4ab1 /47491850322: build/JVM/Lint/core/source/merged-manifest
+passed; API26 completed its full smoke script (22 PASS/0 FAIL). API35 reached v9 but
+PackageManager could not see the non-launcher fixture on target35. The fixture now has
+a MAIN/LAUNCHER intent matching the shipped app's existing narrow launcher query;
+no production query/permission was expanded, and metadata is still read via PackageInfo.
+API34 failed earlier in ordered scenario3. Its ledger showed a first pass at223ms
+(cpu10.56ms/wall70.66ms) with zero authorization checks, then the only authorization
+in pass2 at627ms. This proves there was no authorization in the first pass, not why it
+refused. The strict one-sample assertion remains; there is no claimed timing/root-cause fix.
+
+Review also found that appending raw name conditions to `expression()` would corrupt
+execution of an explicitly persisted v9/v1 single-selector wrapper (normal v9 import is
+compound). A separate read-only `description()` now includes the original name JSON;
+`expression()` remains the original executable selector. A 14th JVM regression test
+covers this supported wrapper, selector validation and separate version gating.
+The next SHA still requires the full matrix; these failures are not erased by a later green.
+
+Run2e4cf4d /47492747832 compiled and ran14 version JVM tests, with the new wrapper
+regression fixture rejected before its assertions: simple import deliberately stays in
+legacy SDK format when possible. The test now explicitly marks its detached base as
+`gkd-reference-v1`, and checks reference=true/compound=false, instead of assuming that
+using the compiler callback alone forces migration. Production schema rejection is
+unchanged; the13 earlier tests passed, and the device matrix did not run for that SHA.
+
+## Reference refusal checkpoints (next increment after a2e93bb)
+
+The preceding a2e93bb /47493045834 run passed build/JVM/Lint/core and API26/34
+(22 PASS/0 FAIL each), but API35 stopped at ordered scenario0: first pass had
+zero authorizations, second pass one. This was not a proven post-hit rearm or
+root-cause fix. Prior summaries are preserved; no release or merge followed.
+
+Add a bounded phase/reason-only refusal callback to NodeEngine.Environment (default
+no-op in both production engines). It is delivered after existing performance clock
+samples and recycling, contains no package/rule/selector/node/exception/absolute time,
+and is not saved/logged/uploaded. A pass keeps at most one immutable diagnostic,
+cleared at reset/start/delivery; callback failure cannot replace safe refusal or
+stop the existing schedule. Capture, selection, target checks and revalidation are
+separate phases. Non-selector runtime failures remain INVALID_OR_STALE, with unknown
+operation/time values; no exception strings or speculative causes are exposed.
+
+Selector budget refusal keeps its original operation-first short circuit, strict
+`elapsed > timeout`, original clock reads and budgets. Its exception additionally
+carries the exact rejected operation count and, only when the existing time branch
+sampled it, elapsed nanoseconds. Diagnostics do not re-read clocks, retain programs,
+retry, warm up, change thread priority or recharge time/operations. The legacy find
+path still discards incomplete matches; ordered/compound paths still throw and abort.
+
+Five deterministic JVM tests check the original time observation/read count,
+operation-first/no-invented-clock branch, exact deadline/zero time, final scalar/enum
+payload fields, and legacy-vs-complete failure behavior. Existing real-tree input
+rejection now also verifies three CAPTURE/INVALID_OR_STALE callbacks with unknown
+timing while deliberately throwing from the observer, still with zero actions and
+three original scans. The last-eight fixture ledger includes refusal summaries if
+an ordered assertion fails. All previous strict assertions and production budgets
+remain. This is diagnosis, not a claimed reliability fix; current-SHA CI required.

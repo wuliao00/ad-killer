@@ -1,0 +1,13 @@
+<resources>
+    <string name="notification_accessibility">"净启 · 无障碍引擎"</string>
+    <string name="notification_privileged">"净启 · 特权后台服务"</string>
+    <string name="notification_scope">"仅处理已选应用 · 点击管理或立即暂停"</string>
+    <string name="notification_pause">"立即暂停"</string>
+    <string name="notification_exit">"退出广告（返回一次）"</string>
+    <string name="notification_channel_ordinary">"运行状态与紧急暂停"</string>
+    <string name="notification_channel_privileged">"Shizuku 特权引擎常驻与暂停"</string>
+    <string name="overlay_exit">"退出广告"</string>
+    <string name="overlay_exit_description">"退出广告，返回一次；长按立即暂停净启"</string>
+    <string name="tile_running">"净启 · 点按暂停"</string>
+    <string name="tile_paused">"净启 · 已暂停"</string>
+</resources>

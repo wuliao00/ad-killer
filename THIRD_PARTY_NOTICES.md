@@ -1,0 +1,26 @@
+# 第三方组件说明
+
+本项目自新增 GKD 参考编译器起以 GPL-3.0 发布（见 [LICENSE](LICENSE)）。业务逻辑、界面与内置安全规则为独立实现；开源调研和适配范围见 [docs/OPEN_SOURCE_RESEARCH.md](docs/OPEN_SOURCE_RESEARCH.md)。没有打包李跳跳实现、GKD 标识或第三方规则订阅；现包含下述明确授权的 GKD 选择器源码；本项目的导入适配器仅依据公开格式事实独立实现保守子集，用户导入文件的许可由其来源决定。格式调研与不支持范围见 [0.4 功能范围](docs/FEATURES_0_4.md) 与 [0.5 来源/固定版本/许可边界](docs/REFERENCES_0_5.md)。JSON5/保守执行选择器/结果确认独立实现；工具页参考编译器使用下列 GPL 源码；没有复制净屏、轻跳或 AdSkipper 的实现。
+
+## GKD 参考编译器与新增运行时
+
+- **GKD gkd-selector**，固定 `v1.13.2` / `301e7e0a2aeb6ede954dcb93dbf53e56ae45a57d`，GPL-3.0。源代码、改动说明与逐文件来源哈希保存在 [selector/NOTICE.md](selector/NOTICE.md)、`selector/upstream.json` 和 `selector/src/main/kotlin/li/gkd/selector`。仅接入诊断功能，不宣称完整订阅执行。许可：[licenses/GKD-GPL-3.0.txt](licenses/GKD-GPL-3.0.txt)。
+- **RE2/J 1.8**，BSD-3-Clause，[许可](licenses/RE2J-LICENSE.txt)，https://github.com/google/re2j 。限制回溯攻击；不支持的正则显式拒绝。
+- **Kotlin stdlib 2.1.21**，Apache-2.0，[许可](licenses/Kotlin-Apache-2.0.txt)，https://github.com/JetBrains/kotlin 。
+
+## 运行时依赖
+
+- **Shizuku API / Provider 13.1.5**：MIT，Copyright (c) 2021 RikkaW。
+  - 来源：https://github.com/RikkaApps/Shizuku-API
+  - 许可全文：[licenses/Shizuku-API-MIT.txt](licenses/Shizuku-API-MIT.txt)
+  - 用途：自愿授权的 shell/root UserService、UI Automation 特权引擎与服务生命周期管理。官方 MIT 示例的 Context 构造和保留 AIDL destroy 事务模式有适配使用，保留原许可。
+  - 传递依赖以构建时解析结果为准，发布前请生成完整依赖/许可清单。
+
+## 构建与测试工具
+
+- **Gradle Wrapper / Gradle**：Apache License 2.0（[许可全文](licenses/Gradle-Apache-2.0.txt)）；https://github.com/gradle/gradle 。仓库仅包含标准 Wrapper JAR 与启动配置，Gradle 分发包不随源码打包。
+- **Android Gradle Plugin / Android SDK**：仅用于构建，适用各自许可。
+- **JUnit 4.13.2**：EPL-1.0，测试依赖，不打入 APK；https://github.com/junit-team/junit4 。
+- **JSON-java 20240303**：测试依赖，不打入 APK；https://github.com/stleary/JSON-java 。Android 运行时使用系统 `org.json`。
+
+上述说明不代替各依赖的完整许可或发布审核。项目没有包含第三方 APK、反编译产物、付费规则或私有代码。

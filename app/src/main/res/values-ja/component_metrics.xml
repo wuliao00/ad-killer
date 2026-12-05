@@ -1,0 +1,21 @@
+<resources>
+    <string name="component_metrics_title">"手動連結成分の統計"</string>
+    <string name="component_metrics_hint">"直近 128 回の手動 worker の匿名 CPU / 経過時間 P50/P95。未完了も含む"</string>
+    <string name="component_metrics_notice">"このプロセスで明示的に依頼した手動の連結成分検査のみで、自動 L3–L6 や広告認識の性能ではありません。開始して戻った worker の直近 128 件を、消去またはプロセス終了までメモリ内だけに保持します。画像、パッケージ、文字、座標、絶対時刻は保存しません。\n\n計測範囲は worker の検証からカーネルの終了までで、worker の確保待ちや UI 表示は含みません。CPU はこのスレッドのみで、経過時間にはスケジューリング、GC、プラットフォームの待機も含み得ます。P50/P95 は有効な時計ごとに nearest-rank で算出します。不明は 0 ではなく、全体の分位数には未完了も含めます。\n\n無効、処理中、開始前に取り消された依頼は対象外です。終了時に取り消された処理も数えますが、UI へ通知しません。worker 終了時に通知可能でも、実際の表示、広告検出、操作成功の証明にはなりません。統計は停止・期限切れ・取消済みの処理を再開せず、150ms の期限の変更や再試行もしません。\n\n実機の消費電力、電池割合、自動視覚処理の頻度、安定した遅延の合格判定ではありません。消去は既存の観察だけを削除し、ルール、権限、エンジンを変更しません。進行中の処理の取消や今後の集計の停止は行いません。"</string>
+    <string name="component_metrics_counts">"保持中：%1$d；worker 終了時に通知可能：%2$d；通知不可：%3$d。"</string>
+    <string name="component_metrics_summary">"%1$s：%2$d 件（有効な経過時間 %3$d / CPU %4$d）\n経過時間 P50 / P95：%5$s / %6$s ms\nスレッド CPU P50 / P95：%7$s / %8$s ms"</string>
+    <string name="component_metrics_all">"全結果（未完了を含む）"</string>
+    <string name="component_metrics_complete">"カーネル完了（広告認識ではない）"</string>
+    <string name="component_metrics_incomplete">"未完了 / 利用不可"</string>
+    <string name="component_metrics_outcomes">"結果件数（保持中の範囲のみ）"</string>
+    <string name="component_metrics_outcome_count">"%1$s：%2$d"</string>
+    <string name="component_metrics_unknown">"不明"</string>
+    <string name="component_metrics_none">"完了"</string>
+    <string name="component_metrics_read">"読取または入力の失敗"</string>
+    <string name="component_metrics_operations">"操作数上限"</string>
+    <string name="component_metrics_time">"時間切れ"</string>
+    <string name="component_metrics_clock">"時計の異常"</string>
+    <string name="component_metrics_interrupted">"スレッド中断"</string>
+    <string name="component_metrics_capacity">"成分数 / キューの容量制限"</string>
+    <string name="component_metrics_unavailable">"完全な結果オブジェクトなし"</string>
+</resources>

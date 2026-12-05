@@ -1,0 +1,5 @@
+<resources>
+    <string name="learn_components_analyze">"ROI の連結領域を調査 · 広告認識ではありません"</string>
+    <string name="learn_components_report">"標本グリッド %1$d×%2$d、暗い領域 %3$d、明るい領域 %4$d、有効前景 %5$d セル、最大 %6$d セル。平均輝度との差が 24 以上の四連結領域（最低 3 セル）を数え、元画面の面積ではありません。縮小で細部が欠ける場合があります。広告やアイコンの識別、タップの許可はできません。保存しません。"</string>
+    <string name="learn_components_incomplete">"連結領域の調査が未完了です。時間切れ、領域数の上限、画像の読み取り失敗が考えられます。部分結果は返しません。広告がないという意味ではなく、操作もしません。"</string>
+</resources>

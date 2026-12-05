@@ -1,0 +1,12 @@
+<resources>
+    <string name="scan_metrics_notice">"Anonymous memory-only diagnostics, not evidence that an engine is running or an ad was skipped. Ordinary and Shizuku windows are read separately, not in one cross-engine transaction.\n\nEach engine retains timings for its last 256 returned scan passes, grouped by the last reached L1–L6. Timings include preceding work in that pass, not isolated layers or models. CPU covers only the executing thread, not system Binder service CPU; wall time includes waits. P50/P95 use nearest-rank within each group. Empty groups are unknown, not zero. Group percentiles cannot be combined into an overall percentile.\n\nNode, query and memo-hit counts accumulate since clear and can exceed the retained window. Node/query counts exclude full reference trees, scene helpers and revalidation accesses, so they are not total Binder calls. Event/rejection values are high-water marks observed at a scan; subsequent events may not yet be reflected.\n\nNo packages, nodes, text, images or absolute times are retained or uploaded. Clear or service recreation resets these statistics. Viewing does not start services, clear data or change budgets/actions. Clearing does not cancel in-flight scans or prevent later recording. Vision rate, battery use and real-ad accuracy are unmeasured; these statistics cannot establish acceptance targets."</string>
+    <string name="scan_metrics_ordinary">"Ordinary engine (not connection status)"</string>
+    <string name="scan_metrics_privileged">"Shizuku engine (not connection or permission status)"</string>
+    <string name="scan_metrics_unavailable">"Statistics unavailable; this does not mean zero scans or a paused engine."</string>
+    <string name="scan_metrics_samples">"Retained timing samples: %1$s / %2$s"</string>
+    <string name="scan_metrics_counters">"Totals since clear: main-cascade nodes %1$s; queries %2$s; memo hits %3$s"</string>
+    <string name="scan_metrics_events">"High-water marks at last scan: window events %1$s; rejections %2$s"</string>
+    <string name="scan_metrics_path">"Last reached L%1$s: %2$s whole scan passes\nWall P50 / P95: %3$s / %4$s ms\nThread CPU P50 / P95: %5$s / %6$s ms"</string>
+    <string name="scan_metrics_unknown">"Unknown"</string>
+    <string name="scan_metrics_not_measured">"Automatic vision: not connected; vision rate: unmeasured; battery use: unmeasured."</string>
+</resources>

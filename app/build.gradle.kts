@@ -1,0 +1,61 @@
+plugins { id("com.android.application") }
+
+android {
+    namespace = "io.github.adkiller"
+    compileSdk = 35
+    defaultConfig {
+        applicationId = "io.github.adkiller"
+        minSdk = 26
+        targetSdk = 35
+        testInstrumentationRunner = "io.github.adkiller.UiSmokeInstrumentation"
+        versionCode = 7
+        versionName = "0.6.0-beta.1"
+    }
+    buildFeatures { aidl = true; buildConfig = true }
+    sourceSets.getByName("main").assets.srcDir(rootProject.file("licenses"))
+    signingConfigs {
+        create("formal") {
+            val path = System.getenv("ANDROID_KEYSTORE_PATH")
+            if (!path.isNullOrBlank()) {
+                storeFile = file(path)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (!System.getenv("ANDROID_KEYSTORE_PATH").isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("formal")
+            }
+            isMinifyEnabled = false
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    lint { abortOnError = true }
+}
+
+dependencies {
+    implementation(project(":selector"))
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
+}
+
+// A release task must never silently produce an unsigned or Debug-signed artifact.
+gradle.taskGraph.whenReady {
+    if (allTasks.any { it.project == project &&
+            (it.name.startsWith("assembleRelease") || it.name.startsWith("bundleRelease") ||
+             it.name.startsWith("packageRelease") || it.name.startsWith("signRelease")) }) {
+        listOf("ANDROID_KEYSTORE_PATH", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_ALIAS", "ANDROID_KEY_PASSWORD").forEach {
+            check(!System.getenv(it).isNullOrBlank()) { "Formal release signing input missing: $it" }
+        }
+        check(file(System.getenv("ANDROID_KEYSTORE_PATH")).isFile) { "Formal release keystore is not a file" }
+    }
+}
