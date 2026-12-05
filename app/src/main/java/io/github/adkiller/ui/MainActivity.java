@@ -830,10 +830,11 @@ public final class MainActivity extends LocalizedActivity {
         String summary;
         try { summary=report.summary().toString(2); local().edit().putString("lastImportReport",summary).apply(); }
         catch (org.json.JSONException invalid) { toast(getString(R.string.import_report_failed)); return null; }
-        String detail=summary+"\n\n"+String.join("\n",report.issues)
+        String detail=ImportReportUi.text(this,io.github.adkiller.core.ImportReportDisplay.read(summary))
                 +getString(R.string.import_report_limits);
         LinearLayout body=column();body.addView(text(detail,14,INK,false));
-        return new AlertDialog.Builder(this).setTitle(getString(R.string.import_report_title)).setView(dialogBody(body)).setNegativeButton(getString(R.string.common_cancel),null)
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(getString(R.string.import_report_title)).setView(dialogBody(body)).setNegativeButton(getString(R.string.common_cancel),null)
+                .setNeutralButton(getString(R.string.report_raw_action),null)
                 .setPositiveButton(getString(R.string.import_append),(d,w)->{
                     Config latest=store.load();
                     if(latest.rules.size()+report.rules.size()>500){toast(getString(R.string.import_total_limit));return;}
@@ -843,6 +844,23 @@ public final class MainActivity extends LocalizedActivity {
                     try { store.save(latest); render(); toast(getString(R.string.import_appended)); }
                     catch(IllegalArgumentException tooLarge) { toast(getString(R.string.import_append_capacity)); }
                 }).show();
+        // Opening diagnostics must not accept, cancel or replace the pending import confirmation.
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->rawImportReportDialog(summary));
+        return dialog;
+    }
+    private AlertDialog importReportDialog() {
+        String raw=local().getString("lastImportReport",null);
+        AlertDialog.Builder builder=new AlertDialog.Builder(this).setTitle(getString(R.string.tools_import_report_title))
+                .setMessage(ImportReportUi.text(this,io.github.adkiller.core.ImportReportDisplay.read(raw)))
+                .setPositiveButton(getString(R.string.common_done),null);
+        if(raw!=null)builder.setNeutralButton(getString(R.string.report_raw_action),(d,w)->rawImportReportDialog(raw));
+        return builder.show();
+    }
+    private AlertDialog rawImportReportDialog(String raw) {
+        String content=raw==null?getString(R.string.tools_no_report):raw.length()>io.github.adkiller.core.ImportReportDisplay.MAX_CHARS
+                ?getString(R.string.report_raw_too_large):getString(R.string.report_raw_notice)+raw;
+        return new AlertDialog.Builder(this).setTitle(getString(R.string.report_raw_title)).setMessage(content)
+                .setPositiveButton(getString(R.string.common_done),null).show();
     }
     private AlertDialog subscriptionDialog() {
         return new AlertDialog.Builder(this).setTitle(getString(R.string.subscription_title))
@@ -914,7 +932,7 @@ public final class MainActivity extends LocalizedActivity {
         divider(body);
         action(body,"i",getString(R.string.tools_external),getString(R.string.tools_external_hint),getString(R.string.residency_info),()->message(getString(R.string.tools_external_title), getString(R.string.tools_external_body)));
         divider(body);
-        action(body,"≡",getString(R.string.tools_import_report),getString(R.string.tools_import_report_hint),getString(R.string.common_view),()->message(getString(R.string.tools_import_report_title),local().getString("lastImportReport",getString(R.string.tools_no_report))));
+        action(body,"≡",getString(R.string.tools_import_report),getString(R.string.tools_import_report_hint),getString(R.string.common_view),this::importReportDialog);
         divider(body);
         action(body,"i",getString(R.string.tools_diagnostics),getString(R.string.tools_diagnostics_hint),getString(R.string.common_view),()->{
             Config c=store.load();

@@ -433,3 +433,32 @@ cancellation and discard, and rejects late completions. No new UI text or automa
 The screenshot and locale component probes emit it in controlled instrumentation output BEFORE the
 unchanged strict success assertion, and assert its presence/clear-on-selection behavior. Instrumentation
 logging is not added to production. Current-SHA hosted compilation/device regression remains required.
+
+## Import report display localization
+
+Checkpoint diagnostic commit `f3c168c638f7fcfd1dfe73744f34d43f3aa6c4d1` passed its current-SHA
+[47458237171](https://github.com/wuliao00/ad-killer/actions/runs/47458237171) attempt 1:
+build/Lint/all JVM/189 safety assertions/guards and API26/34/35, each 22 PASS/0 FAIL (checks
+145480308436/145481993175/145481475231). API35 actual captured components were COMPLETE,
+wallNs=3792609/threadCpuNs=3781743, LAST_ACCEPTED observedElapsedNs=3696186. No TIME occurred in
+that run; refusal checkpoint semantics were exercised with fake clocks, not an actual reproduced
+stall. One green matrix is not evidence that historical intermittent TIME is fixed.
+
+The next display increment adds 11 ImportReportDisplay JVM cases: actual producer metadata with
+non-additive global-group totals, all 14 exact diagnostic categories, unknown aggregation/overflow,
+absent vs malformed vs empty, strict format/filter enums, missing/mistyped fields without coercion,
+package validation/counts/immutable snapshots, bounded/deep/duplicate/trailing input, display-only
+control/bidi replacement, and historical LTT/native report shapes. The existing bounded Json5 parser
+is reused, not a second pre-scan with different quote/comment semantics. No raw import or selector
+producer logic is translated or modified. Unknown diagnostic text is not echoed into the summary.
+
+The four-language LocaleProbe calls ImportReportProbe to open the real latest-report dialog,
+check all reason labels and original source/package data, inspect exact raw JSON under an explicit
+untranslated notice, reject oversized raw display without partial output, distinguish absent and
+unreadable, and open/close the raw helper over an actual external confirmation without appending.
+The original confirmation remains visible. This directly tests the nested helper; the neutral-button
+listener is checked in source, not claimed as a physical tap test. Every private preference and the
+separate DNS recovery record are restored/unchanged. Existing cancel/append-disabled/pause/app-scope
+and native-import tests are retained; external confirmation also requires the localized summary.
+These are synthetic presentation fixtures, not subscription coverage, translation/OEM sign-off or
+proof of import success. The current increment needs its own hosted build/device results.

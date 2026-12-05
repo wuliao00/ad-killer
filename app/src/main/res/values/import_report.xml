@@ -1,0 +1,39 @@
+<resources>
+    <string name="report_notice">"只读兼容性摘要，不是规则覆盖率、当前运行状态或导入成功凭据。统计单位依来源格式而异，跳过数可能含全局组，不能简单相加。"</string>
+    <string name="report_unreadable">"报告缺失字段、损坏或超出读取预算，无法显示摘要；不是“零条规则”。原始记录未修改，可查看原始诊断。"</string>
+    <string name="report_source">"来源：%1$s · 版本 %2$d"</string>
+    <string name="report_source_unspecified">"未提供名称"</string>
+    <string name="report_format">"格式：%1$s"</string>
+    <string name="report_filter">"应用筛选：%1$s"</string>
+    <string name="report_counts">"来源应用：%1$d\n来源组：%2$d\n已评估规则：%3$d\n已转换规则：%4$d\n跳过项目：%5$d"</string>
+    <string name="report_reasons">"记录的跳过原因"</string>
+    <string name="report_no_reasons">"没有记录跳过原因；不代表所有规则均可执行。"</string>
+    <string name="report_count">"%1$s：%2$d"</string>
+    <string name="report_packages">"按包名记录的转换数量（原始标识，不翻译）"</string>
+    <string name="report_unknown">"未知或较新格式，未据此放行"</string>
+    <string name="report_format_native">"净启原生备份"</string>
+    <string name="report_format_ltt">"李跳跳 JSON（保守子集）"</string>
+    <string name="report_format_gkd_legacy">"GKD JSON/JSON5（有界单节点子集）"</string>
+    <string name="report_format_gkd_reference">"GKD JSON/JSON5（有界节点与关系选择器子集）"</string>
+    <string name="report_filter_all">"未按本机安装情况筛选，仅供静态兼容性评估"</string>
+    <string name="report_filter_launchable">"仅本机可启动应用，仍须手动选择并启用"</string>
+    <string name="report_reason_global">"未将全局组转为面向所有应用的点击"</string>
+    <string name="report_reason_package">"包名无效或不是普通应用包名"</string>
+    <string name="report_reason_not_launchable">"不在本机可启动应用列表中，未转换"</string>
+    <string name="report_reason_fields">"含未实现的条件、关联、版本名称、位置或动作链，整条跳过"</string>
+    <string name="report_reason_scheduling">"含未实现的优先或强制调度，或无效排序"</string>
+    <string name="report_reason_action">"不执行控件 click 以外的动作"</string>
+    <string name="report_reason_compound">"多节点、anyMatches 或缺失选择器不能降级为单节点匹配"</string>
+    <string name="report_reason_capacity">"达到 500 条容量，未静默截断"</string>
+    <string name="report_reason_selector">"选择器或上下文超出已实现的安全子集"</string>
+    <string name="report_reason_sharing">"共享组存在悬空、重复、多跳、重置差异、未实现条件或超预算，整组跳过"</string>
+    <string name="report_reason_ltt_hash">"李跳跳包名哈希未解析或碰撞，不猜测包名"</string>
+    <string name="report_reason_ltt_settings">"李跳跳含未支持的应用行为设置"</string>
+    <string name="report_reason_ltt_popup">"尚不支持李跳跳弹窗或条件动作"</string>
+    <string name="report_reason_ltt_literal">"李跳跳仅接收 =精确跳过文字，不扩大包含、ID 或组合匹配"</string>
+    <string name="report_reason_unknown">"未识别的诊断类别，未据此放行；请查看原始诊断"</string>
+    <string name="report_raw_action">"原始诊断"</string>
+    <string name="report_raw_title">"原始导入诊断（不翻译）"</string>
+    <string name="report_raw_notice">"以下为原始机器报告，含来源数据及未翻译的诊断。仅供阅读，不会执行，也不表示当前运行或规则已启用。\n\n"</string>
+    <string name="report_raw_too_large">"原始报告超过显示上限，未截断显示；保存记录未修改。"</string>
+</resources>

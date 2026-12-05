@@ -62,6 +62,7 @@ final class LocaleProbe {
                     LearningStatusProbe.run(test,main);
                     StatusHistoryProbe.run(test,main);
                     exerciseNotificationUi(test,main);
+                    ImportReportProbe.run(test,main);
                     exerciseImportConfirmations(test,main,store);
                 }finally{onMain(test,main::finish);test.waitForIdleSync();}
                 // Resource localization cannot translate or enable the saved Chinese matching literal.
@@ -294,6 +295,7 @@ final class LocaleProbe {
                     onMain(test,()->{
                         View view=dialog.getWindow().getDecorView();
                         check(containsSubstring(view,activity.getString(R.string.import_report_limits)),"External import limits not localized");
+                        check(containsSubstring(view,activity.getString(R.string.report_notice)),"External import summary not localized");
                         check(containsSubstring(view,"原始来源"),"Report source data was translated");
                         check(dialog.getButton(AlertDialog.BUTTON_POSITIVE).getText().toString().equals(activity.getString(R.string.import_append)),"Import confirmation not localized");
                         if(accept)dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();else dialog.cancel();

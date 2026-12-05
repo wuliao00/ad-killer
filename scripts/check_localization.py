@@ -143,3 +143,38 @@ assert 'LearningStatusProbe.run(test,main)' in probe
 assert 'ServiceMessageUi.backResult(service,done)' in Path('app/src/main/java/io/github/adkiller/service/AdAccessibilityService.java').read_text()
 assert 'ServiceMessageUi.captureReady(service)' in Path('app/src/main/java/io/github/adkiller/learning/LearningCapture.java').read_text()
 print('PASS: screenshot learning status and service messages localized only at display, raw control diagnostics retained, unknown text not echoed (source checks only)')
+
+# Report localization is a read-only adapter; raw machine reports and import authority stay separate.
+report=Path('app/src/main/java/io/github/adkiller/core/ImportReportDisplay.java').read_text()
+report_ui=(base/'ImportReportUi.java').read_text()
+producer=Path('app/src/main/java/io/github/adkiller/core/RuleImport.java').read_text()
+known_report={json.loads(value) for value in re.findall(r'^        [A-Z_]+\(("[^"\n]*")\)',report,re.M)}
+assert len(known_report)==14
+# All currently emitted skip diagnostics, including both arms of the package filter, need labels.
+emitted=set()
+for call in re.findall(r'(?:r|report)\.skip\((.*?)\);',producer):
+    emitted.update(json.loads(value) for value in re.findall(r'"[^"\n]*"',call))
+assert emitted==known_report,('Report reason inventory changed',emitted^known_report)
+assert 'Json5.parseBounded(source,MAX_CHARS,6,4096)' in report
+assert 'rawReasons.length()>64 || rawPackages.length()>500' in report
+assert 'total!=skipped' in report and 'merged>Integer.MAX_VALUE' in report
+assert 'Collections.unmodifiableMap' in report and 'Character.FORMAT' in report
+assert 'Reason.UNKNOWN' in report and 'State.UNREADABLE' in report
+for source in (report,report_ui):
+    for forbidden in ('Store(', '.edit(', 'setMaster(', 'startService(', 'startActivity(', 'requestPermission(',
+                      'performAction(', 'dispatchGesture(', 'takeScreenshot', 'RuleImport.parse', 'SnapshotSelectors', '.show(', 'Html.fromHtml', 'Locale.getDefault('):
+        assert forbidden not in source,forbidden
+assert 'ImportReportUi.text(this,io.github.adkiller.core.ImportReportDisplay.read(summary))' in main
+assert 'String.join("\\n",report.issues)' not in main
+assert 'this::importReportDialog' in main
+assert 'setOnClickListener(v->rawImportReportDialog(summary))' in main
+assert 'raw.length()>io.github.adkiller.core.ImportReportDisplay.MAX_CHARS' in main
+assert 'getString(R.string.report_raw_notice)+raw' in main
+assert 'new Rule(UUID.randomUUID().toString(),rule.packageName,rule.label,rule.viewId,false,rule.textOnly,rule.gkd)' in main
+assert 'ImportReportProbe.run(test,main)' in probe
+for folder in ('service','privileged','learning','data'):
+    for file in Path('app/src/main/java/io/github/adkiller',folder).glob('*.java'):
+        assert 'ImportReportDisplay' not in file.read_text() and 'ImportReportUi' not in file.read_text(),file
+for key in ('report_notice','report_counts','report_unreadable','report_reason_unknown','report_raw_notice','report_raw_too_large'):
+    assert all(key in values for values in resources),key
+print('PASS: localized bounded read-only import report, 14 exact reasons + unknown, raw diagnostic view separate from disabled-rule append (source checks only)')
