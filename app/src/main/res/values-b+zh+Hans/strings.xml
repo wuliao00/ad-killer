@@ -572,4 +572,5 @@
     <string name="scan_metrics_path">"最后到达 L%1$s：%2$s 次整次扫描\n墙钟 P50 / P95：%3$s / %4$s ms\n线程 CPU P50 / P95：%5$s / %6$s ms"</string>
     <string name="scan_metrics_unknown">"未知"</string>
     <string name="scan_metrics_not_measured">"自动视觉链：未接入；视觉触发率：未测；电池消耗：未测。"</string>
+    <string name="rules_version_name_hint">"\n版本名称：仅按原文精确包含/排除，规则整体覆盖组条件；空包含列表禁止执行。版本未知、过长或动作前代码/名称改变时拒绝。暂不支持 pattern 正则、应用层版本名称或跨组调度；共享组必须具有一致的有效版本名称条件。"</string>
 </resources>

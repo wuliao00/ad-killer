@@ -5,6 +5,7 @@ import android.os.Handler;
 import android.os.SystemClock;
 import android.view.accessibility.AccessibilityNodeInfo;
 import io.github.adkiller.core.Policy;
+import io.github.adkiller.core.AppVersion;
 import io.github.adkiller.core.NodeSelector;
 import io.github.adkiller.core.OutcomeGate;
 import io.github.adkiller.core.Rule;
@@ -34,6 +35,7 @@ public final class NodeEngine {
         default void performance(long cpu,long wall,int tier,int nodes,int queries,long events,long rejected,boolean memoHit){}
         default boolean back() { return false; }
         default long versionCode(String pkg) { return -1; }
+        default AppVersion installedVersion(String pkg) { return new AppVersion(versionCode(pkg),null); }
     }
     private final Environment environment;
     private final Handler handler;
@@ -45,6 +47,7 @@ public final class NodeEngine {
     private boolean startupOpen;
     private long lastScan, foregroundSince, activitySince=-1;
     private long appVersion = -1;
+    private AppVersion appMetadata=AppVersion.UNKNOWN;
     private long lastAction = -3000;
     private final WindowGate windowGate=new WindowGate();
     private int activeWindow=-1,passIndex,passTier,passNodes,passQueries;
@@ -77,7 +80,7 @@ public final class NodeEngine {
         handler.removeCallbacks(scanTask);
         handler.removeCallbacks(expireTask);
 
-        foreground = null; currentActivity = null; activitySince=-1; startupOpen = false;
+        foreground = null; appVersion=-1;appMetadata=AppVersion.UNKNOWN; currentActivity = null; activitySince=-1; startupOpen = false;
         pauseGate.leave(); videoGate.leave();
         gate.reset();
         budget.reset();
@@ -110,6 +113,11 @@ public final class NodeEngine {
     }
 
     private boolean locked() { return environment.locked(); }
+    private AppVersion readVersion(String pkg){
+        try{AppVersion version=environment.installedVersion(pkg);return version==null?AppVersion.UNKNOWN:version;}
+        catch(RuntimeException unavailable){return AppVersion.UNKNOWN;}
+    }
+
 
     private boolean contextual(Config config) {
         return config.biliPause && PausePolicy.activity(foreground, currentActivity)
@@ -144,7 +152,7 @@ public final class NodeEngine {
             now=SystemClock.elapsedRealtime(); // The active-window Binder read may have blocked.
             cancelVerification();handler.removeCallbacks(scanTask);handler.removeCallbacks(expireTask);
             foreground=pkg;currentActivity=null;activitySince=-1;startupOpen=allowed;foregroundSince=now;timingStates.clear();sharedTiming=null;timingRevision=Long.MIN_VALUE;
-            appVersion=-1;
+            appVersion=-1;appMetadata=AppVersion.UNKNOWN;
             gate.foreground(pkg,now);budget.reset();pauseGate.leave();videoGate.leave();
             if(allowed)handler.postDelayed(expireTask,SessionGate.WINDOW_MS);
         }
@@ -155,7 +163,7 @@ public final class NodeEngine {
         if(!allowed || (!(startupOpen && gate.canAttempt(pkg,now)) && !contextual(config) && !video(config))
                 || !windowGate.admit(windowId,currentActivity)){rejectedEvents++;return;}
         // Re-read installed version once per admitted context, including same-package window replacements.
-        appVersion=environment.versionCode(pkg);
+        appMetadata=readVersion(pkg);appVersion=appMetadata.code;
         // A new window invalidates pending reads/verification; duplicate events do not reset its timers.
         cancelVerification();handler.removeCallbacks(scanTask);
         clearPendingTiming();
@@ -271,7 +279,7 @@ public final class NodeEngine {
         if(timingRevision!=config.localRevision){timingStates.clear();sharedTiming=new io.github.adkiller.core.GkdSharing.Runtime(config.rules);timingRevision=config.localRevision;}
         // Do not pay for an additional complete Binder snapshot when every timed rule is waiting/expired.
         long eligibleAt=SystemClock.elapsedRealtime();
-        references.removeIf(rule->!rule.gkd.contextMatches(pkg,currentActivity,appVersion,eligibleAt-foregroundSince)
+        references.removeIf(rule->!rule.gkd.contextMatches(pkg,currentActivity,appVersion,appMetadata.name,eligibleAt-foregroundSince)
                 || !timingEligible(rule,eligibleAt));
         if(references.isEmpty())return false;
         long started=SystemClock.elapsedRealtime();int evaluated=0,candidates=0;
@@ -284,7 +292,7 @@ public final class NodeEngine {
             try(GkdTree snapshot=GkdTree.capture(root,pkg,ordered)){
                 for(Rule rule:references){
                     if(++evaluated>32 || SystemClock.elapsedRealtime()-started>250)return false;
-                    if(!rule.gkd.contextMatches(pkg,currentActivity,appVersion,SystemClock.elapsedRealtime()-foregroundSince))continue;
+                    if(!rule.gkd.contextMatches(pkg,currentActivity,appVersion,appMetadata.name,SystemClock.elapsedRealtime()-foregroundSince))continue;
                     long observed=SystemClock.elapsedRealtime();
                     io.github.adkiller.core.GkdTiming.State timing=timingState(rule,observed);
                     if(rule.gkd.timing!=null && timing==null)continue;
@@ -306,9 +314,16 @@ public final class NodeEngine {
                         NodeCheck check=new NodeCheck(){
                           @Override public boolean matches(AccessibilityNodeInfo n,Config c){
                             if(c.localRevision!=config.localRevision || !c.rules.contains(rule) || !rule.enabled
-                                    || !rule.gkd.contextMatches(pkg,currentActivity,appVersion,SystemClock.elapsedRealtime()-foregroundSince))return false;
+                                    || !rule.gkd.contextMatches(pkg,currentActivity,appVersion,appMetadata.name,SystemClock.elapsedRealtime()-foregroundSince))return false;
                             if(initial[0]){initial[0]=false;return n.equals(node);}
                             boolean valid=referenceStillMatches(rule,n,pkg,ordered);
+                            if(valid && rule.gkd.versionName!=null){
+                                // Metadata IPC is BEFORE the final lock/config/clock-only gates.
+                                // A package update is never allowed to reuse an earlier admission.
+                                AppVersion fresh=readVersion(pkg);
+                                valid=appMetadata.same(fresh) && rule.gkd.contextMatches(pkg,currentActivity,fresh.code,fresh.name,
+                                        SystemClock.elapsedRealtime()-foregroundSince);
+                            }
                             if(!valid && timing!=null)timing.missing();
                             return valid;
                           }

@@ -8,6 +8,7 @@ public final class GkdSpec {
     private final JSONObject data,wire;
     public final GkdOrder order;
     public final GkdQueryScope queryScope;
+    public final GkdVersionName versionName;
     private final NodeSelector selector;
     private final JSONArray contexts;
     public final long windowMs;
@@ -19,6 +20,13 @@ public final class GkdSpec {
     public GkdSpec(JSONObject input) throws JSONException {
         wire=new JSONObject(input.toString());
         JSONObject payload=wire;
+        if("gkd-reference-v9".equals(payload.opt("engine"))){
+            if(!keys(payload,"engine","base","versionName"))throw new IllegalArgumentException("未知版本名称包装条件");
+            versionName=new GkdVersionName(payload.getJSONArray("versionName"));
+            payload=payload.getJSONObject("base");
+            if(!knownBase(payload,true) && !"gkd-reference-v7".equals(payload.opt("engine")))
+                throw new IllegalArgumentException("版本名称包装必须为已知引用引擎且不可嵌套");
+        }else versionName=null;
         if("gkd-reference-v7".equals(payload.opt("engine"))){
             if(!keys(payload,"engine","base","queryScope"))throw new IllegalArgumentException("未知查询起点包装条件");
             queryScope=new GkdQueryScope(payload.getJSONArray("queryScope"));
@@ -92,12 +100,15 @@ public final class GkdSpec {
         return Collections.unmodifiableList(result);
     }
     public JSONObject json() throws JSONException {return new JSONObject(wire.toString());}
-    public String expression(){return expression;}
+    public String expression(){return expression+(versionName==null?"":"\nversionName (group, rule; exact): "+versionName.expression());}
     public boolean matches(NodeSelector.Node node,String pkg,String activity,long version,long elapsed){
         return !reference && contextMatches(pkg,activity,version,elapsed) && selector.matches(node);
     }
     public boolean contextMatches(String pkg,String activity,long version,long elapsed){
-        if(elapsed<0||elapsed>windowMs)return false;
+        return contextMatches(pkg,activity,version,null,elapsed);
+    }
+    public boolean contextMatches(String pkg,String activity,long version,String installedName,long elapsed){
+        if(elapsed<0||elapsed>windowMs || versionName!=null && !versionName.matches(installedName))return false;
         for(int i=0;i<contexts.length();i++){
             JSONObject c=contexts.optJSONObject(i);
             for(String key:new String[]{"activityIds","excludeActivityIds","versionCodes","excludeVersionCodes"}){

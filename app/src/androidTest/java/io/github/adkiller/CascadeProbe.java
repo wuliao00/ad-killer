@@ -38,6 +38,8 @@ final class CascadeProbe {
         PerformanceWindow stats=new PerformanceWindow();AtomicInteger attempts=new AtomicInteger(),rootReads=new AtomicInteger();
         AtomicLong authorizationTime=new AtomicLong(),traceEpoch=new AtomicLong();
         AtomicInteger authorizationChecks=new AtomicInteger();
+        java.util.concurrent.atomic.AtomicReference<AppVersion> metadata=new java.util.concurrent.atomic.AtomicReference<>(new AppVersion(1,null));
+        AtomicInteger metadataReads=new AtomicInteger();java.util.concurrent.atomic.AtomicBoolean changeMetadata=new java.util.concurrent.atomic.AtomicBoolean();
         java.util.ArrayDeque<String> orderedTrace=new java.util.ArrayDeque<>();
         HandlerThread thread=new HandlerThread("cascade-test");thread.start();Handler handler=new Handler(thread.getLooper());
         NodeEngine engine=new NodeEngine(handler,new NodeEngine.Environment(){
@@ -54,6 +56,10 @@ final class CascadeProbe {
             public void onAttempt(String pkg,boolean success){attempts.incrementAndGet();}
             public void windowEvents(){}
             public long versionCode(String pkg){return 1;}
+            public AppVersion installedVersion(String pkg){
+                int read=metadataReads.incrementAndGet();AppVersion value=metadata.get();
+                return changeMetadata.get() && read>1?new AppVersion(value.code+1,value.name+"-changed"):value;
+            }
             public void performance(long cpu,long wall,int tier,int nodes,int queries,long events,long rejected,boolean memoHit){
                 stats.record(cpu,wall,tier,nodes,queries,events,rejected,memoHit);
                 // Fixture-only ledger AFTER the engine has sampled its clocks. No node reads,
@@ -294,6 +300,36 @@ final class CascadeProbe {
                 check(attempts.get()==expected && stats.json().getInt("samples")== (scenario==2?1:3),"Source-order sharing rearmed an exhausted/attempted context");
             }
 
+            // v9 tests the actual installed fixture name, and separately injects metadata loss/change.
+            android.content.pm.PackageInfo installed=test.getTargetContext().getPackageManager().getPackageInfo(PKG,0);
+            AppVersion fixtureVersion=new AppVersion(android.os.Build.VERSION.SDK_INT>=28?installed.getLongVersionCode():installed.versionCode,installed.versionName);
+            check(fixtureVersion.name!=null,"Installed fixture version name unavailable");
+            for(int versionCase=0;versionCase<7;versionCase++){
+                final int scenario=versionCase;
+                int versionWindow=launchFixture(test,automation,ACTIVITY,false,scenario==6);
+                org.json.JSONObject group=new org.json.JSONObject().put("versionNames",fixtureVersion.name);
+                org.json.JSONObject definition=new org.json.JSONObject().put("matches","[id='"+PKG+":id/skip']");
+                if(scenario==0){group.put("versionNames","never-the-installed-version");definition.put("versionName",new org.json.JSONObject());}
+                if(scenario==1)definition.put("versionNames",new org.json.JSONArray());
+                if(scenario==2)definition.put("excludeVersionNames",fixtureVersion.name);
+                Rule versionRule=referenceSpec(definition,group);final int before=attempts.get();
+                check(versionRule.gkd.versionName!=null,"Version-name fixture lost v9 condition");
+                on(handler,()->{
+                    metadata.set(scenario==3?AppVersion.UNKNOWN:fixtureVersion);changeMetadata.set(scenario==5);metadataReads.set(0);
+                    config.rules.clear();config.rules.add(versionRule);config.localRevision++;
+                    engine.reset();stats.clear();engine.event(WindowGate.STATE,PKG,ACTIVITY,versionWindow,0);
+                });
+                SystemClock.sleep(2400);on(handler,()->{});boolean hit=scenario==0 || scenario==4;
+                check(attempts.get()==before+(hit?1:0),"Version-name/unknown/update/input gate failed in "+scenario+": "+stats.json());
+                check(stats.json().getInt("samples")==(hit?1:3),"Version-name changed first-hit/three-pass cap in "+scenario+": "+stats.json());
+                assertClicks(automation,hit?1:0);assertNoMainBuffer(stats,"version-name "+scenario);
+                int reads=metadataReads.get();
+                if(scenario==5 || hit)check(reads>=2,"Version name was not re-read before action authorization");
+                if(scenario==1 || scenario==2 || scenario==3)check(reads==1,"Ineligible version repeatedly queried package metadata");
+                on(handler,()->{for(int i=0;i<100;i++)engine.event(WindowGate.STATE,PKG,ACTIVITY,versionWindow,0);});
+                SystemClock.sleep(500);on(handler,()->{});
+                check(metadataReads.get()==reads && attempts.get()==before+(hit?1:0),"Duplicate event re-read versions or rearmed action");
+            }
         }finally{
             on(handler,engine::reset);thread.quitSafely();thread.join(3000);
         }

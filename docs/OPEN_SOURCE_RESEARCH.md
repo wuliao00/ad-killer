@@ -52,3 +52,17 @@ Reviewed at the same pinned GPL-3.0 commit, without adding upstream files to the
 - [RuleExecutionParameters.kt](https://github.com/gkd-kit/gkd/blob/301e7e0a2aeb6ede954dcb93dbf53e56ae45a57d/gkd-app/src/commonMain/kotlin/li/gkd/app/rule/RuleExecutionParameters.kt): direct raw donor values, not recursively inherited donor parameters.
 
 Local v8 is intentionally narrower: same-group only, ≤32 members, common reset and all members explicitly enabled. Old stored v5 semantics remain unchanged. Full scheduler/cross-group/prerequisite/action behavior is not inferred from this review. See CASCADE.md for executable boundaries and TESTING.md for current-SHA evidence requirements.
+
+### v9 exact version names: pinned source cross-check
+
+Pinned GPL GKD301e7e0 was read (not imported as a dependency) at:
+- [RawSubscription.kt StringMatcher](https://github.com/gkd-kit/gkd/blob/301e7e0a2aeb6ede954dcb93dbf53e56ae45a57d/gkd-app/src/commonMain/kotlin/li/gkd/app/subscription/RawSubscription.kt): null is false, exclusion first, present empty inclusion denies all; optional Kotlin Regex is full-string but is NOT added locally.
+- [RawSubscriptionParser.kt](https://github.com/gkd-kit/gkd/blob/301e7e0a2aeb6ede954dcb93dbf53e56ae45a57d/gkd-app/src/commonMain/kotlin/li/gkd/app/subscription/RawSubscriptionParser.kt): modern versionName object vs legacy versionNames/excludeVersionNames compatibility.
+- [RuleScopePolicy.kt](https://github.com/gkd-kit/gkd/blob/301e7e0a2aeb6ede954dcb93dbf53e56ae45a57d/gkd-app/src/commonMain/kotlin/li/gkd/app/rule/RuleScopePolicy.kt): rule matcher replaces group as a whole, not per-field merge.
+- [VersionPatternValidationTest.kt](https://github.com/gkd-kit/gkd/blob/301e7e0a2aeb6ede954dcb93dbf53e56ae45a57d/gkd-app/src/jvmTest/kotlin/li/gkd/app/subscription/VersionPatternValidationTest.kt): {} explicit override and shadowed invalid group patterns remain invalid.
+
+Local v9 uses exact bounded include/exclude ONLY. It deliberately rejects all patterns, mixed old/new fields,
+null fields and app-layer name conditions rather than coercing or erasing them; it refuses unknown installed
+metadata more strictly than upstream's missing-AppInfo early return. Historical code/activity contexts are
+not reinterpreted as upstream. No extra regex library, model or third-party rule distribution was introduced.
+See CASCADE.md for same-graph version uniformity and final metadata revalidation limits.

@@ -104,11 +104,14 @@ public final class GkdSharing {
                 scopes.computeIfAbsent(rule.packageName+":"+rule.gkd.sharing.scope,ignored->new ArrayList<>()).add(rule);
             for(List<Rule> group:scopes.values()){
                 GkdSharing first=group.get(0).gkd.sharing;Set<Integer> found=new HashSet<>();boolean valid=true;
-                for(Rule rule:group){GkdSharing s=rule.gkd.sharing;if(!s.signature.equals(first.signature) || !found.add(s.key) || s.sourceOrdered && !rule.enabled)valid=false;}
+                String versionSignature=versionSignature(group.get(0));
+                for(Rule rule:group){GkdSharing s=rule.gkd.sharing;if(!s.signature.equals(first.signature) || !found.add(s.key) || s.sourceOrdered && !rule.enabled
+                        || !Objects.equals(versionSignature,versionSignature(rule)))valid=false;}
                 if(!valid || !found.equals(first.members.keySet()))continue;
                 Group state=new Group(first);for(Rule rule:group)rules.put(rule,state);
             }
         }
+        private static String versionSignature(Rule rule){return rule.gkd.versionName==null?null:rule.gkd.versionName.signature;}
         public GkdTiming.State state(Rule rule,long elapsed,long now){
             Group group=rules.get(rule);
             if(group==null || !group.advance(elapsed,now))return null;

@@ -293,3 +293,35 @@ v8在原v5共享JSON上增加必需的 `binding: "source-order-v1"` 标记，成
 8候选/250ms外预算、动作前关系/窗口/配置/授权/时间复核全部不改。不因支持环就执行动作链。
 preKeys、scopeKeys、跨组绑定、混合reset、全局组、动态优先/强制调度、完整上下文和非click动作
 仍未完成。这不是任意GKD依赖/完整订阅兼容，也不是真实广告或功耗验收。
+
+## 精确版本名称条件（gkd-reference-v9）
+
+固定上游301e7e0的RawSubscriptionParser.getCompatVersionName、RawSubscription.StringMatcher、
+RuleScopePolicy.appVersionMatches证明：规则的整个versionName matcher替换组matcher，不逐字段合并；
+exclude命中拒绝，include存在但为空时拒绝全部，缺少include不限已知名称。旧versionNames/excludeVersionNames
+被适配为精确列表，不是正则。此增量只支持这些**精确**条件，不是完整上游版本/作用域语义。
+
+- UI扩展导入保存显式v9外层，原样保留组/规则两层versionName:{include,exclude}或旧名称字段；
+  文字或文字数组均严格类型，单列表最多100条，每名称最多256 UTF-16单元。{}整体覆盖组限制，
+  但仍要求版本已知；不trim、不折叠大小写、不翻译、不把类似`1.*`的文字当正则。
+- 同层新旧格式混用、显式null、pattern（即便语法有效）、未知字段、非法被覆盖组条件均拒绝。
+  非标准应用层名称条件不接收。SDK-free旧转换入口继续拒绝，不暗改历史v1–v8或旧versionCodes的三层交集。
+  原拒绝分类保留，用于仍不支持的名称pattern/层级；不宣称所有名称条件均支持。
+- canonical包装顺序为v9→v7→v6→base(v1–v5/v8)，不准嵌套或仅重标engine丢条件；
+  输入/输出防御拷贝、备份暂停/禁用导入仍保持。详情用三语解释边界，原名称条件显示原文。
+- 两引擎每个获准窗口上下文用**同一次PackageInfo**读取code/name，失败为未知。重复事件不查包。
+  v9完整树动作复核后、最终配置/授权/纯时钟门之前，再读一次完整metadata；与admission的code/name
+  任一不同或未知即拒绝，不沿用旧版本条件。没有为升级重置会话或增加扫描/动作；包安装与窗口/点击
+  不可原子绑定，不能承诺无平台竞态。长Binder查询仍不能硬中断，之后的最终时钟门照常拒绝超时。
+- 为避免版本筛掉共享提供者后仍用其状态绑定，**含v9的共享成员必须全员具有语义一致的有效名称条件**，
+  不同/缺少则原子拒绝导入；运行时也比较规范化include/exclude集合签名，备份手改不绕过。
+  v8完整/全启用门与v5历史定义语义保留。并非实现上游缺失成员回落、任意跨组或混合版本依赖。
+
+GkdVersionNameTest新增13项JVM，含300组独立集合oracle、精确/空/覆盖/排除、旧schema与降级拒绝、
+影子无效条件/预算/备份/共享一致性与手改冲突、不可变元数据戳。真实CascadeProbe新增7个fixture用例：
+覆盖、空include、排除、未知、已安装名称匹配、动作前模拟code/name改变、输入树；保持1/3次严格样本、
+实际点击/回调数、无普通buffer与重复事件不重读metadata断言。变化是模拟注入，不假称安装升级验收。
+四语言实际打开v9/v7/v6/v8只读详情，检查提示/原名称与偏好/DNS不变。当前SHA仍须完整CI验证。
+
+完整versionName.pattern、modern versionCode区间、上游所有活动/版本继承、全局组/preKeys/scopeKeys/
+动态调度、自动视觉链及真机/功耗/正式签名升级仍未完成。无新增权限、模型、事件、轮询、坐标或重试。

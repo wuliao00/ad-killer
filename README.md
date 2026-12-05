@@ -38,6 +38,14 @@
 - 高对比系统字体、原生触点 Ripple、按下轻缩放/松开回弹、180ms 克制换页；遵循系统关闭动画设置。不打包 San Francisco 字体，不用重模糊装饰遮挡内容。
 - [UI 设计与测试说明](docs/UI_DESIGN.md)，[B 站/GitHub 交叉证据](docs/BILIBILI_EVIDENCE.md)。证据区分用户反馈、社区测试、同源快照及本项目未验证事项；没有把品牌宣传或教程播放量当作有效性证明。
 
+### GKD精确版本名称约束（v9开发增量）
+
+扩展导入支持组/规则的versionNames/excludeVersionNames，以及versionName的精确include/exclude；
+整个规则matcher覆盖组，空include禁止全部。显式v9保留原条件，未知/超长版本或动作前code/name
+改变时拒绝；两引擎从一次PackageInfo同时取code/name。含共享图时所有成员有效名称条件必须一致，
+否则整组拒绝。pattern正则、非标准app层和完整上游上下文/调度仍不支持，旧格式不迁移。
+详见[执行边界](docs/CASCADE.md)。本增量需当前SHA检查，不能套用历史CI或视为全部完成/已发版。
+
 ## 两种互斥引擎
 
 | 模式 | 授权 | 如何执行 | 后台方式 |

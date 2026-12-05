@@ -62,7 +62,7 @@ public final class RuleImport {
     private static boolean layerKeys(JSONObject o, boolean app,boolean extended) {
         Iterator<String> it=o.keys();
         Set<String> names=new HashSet<>(Arrays.asList("key","name","desc","enable","fastQuery","quickFind","snapshotUrls","exampleUrls","activityIds","excludeActivityIds","versionCodes","excludeVersionCodes","matchTime","actionMaximum","actionCd","resetMatch","forcedTime","priorityTime","order"));
-        if(extended){Collections.addAll(names,"matchDelay","actionDelay");if(!app)Collections.addAll(names,"actionCdKey","actionMaximumKey","matchRoot");}
+        if(extended){Collections.addAll(names,"matchDelay","actionDelay");if(!app)Collections.addAll(names,"actionCdKey","actionMaximumKey","matchRoot","versionName","versionNames","excludeVersionNames");}
         names.add(app?"groups":"rules");if(app)names.add("id");
         while(it.hasNext())if(!names.contains(it.next()))return false;return true;
     }
@@ -150,9 +150,23 @@ public final class RuleImport {
         GkdQueryScope scope=new GkdQueryScope(layers);
         return new GkdSpec(new JSONObject().put("engine","gkd-reference-v7").put("base",base.json()).put("queryScope",scope.json()));
     }
+    private static boolean hasVersionName(JSONObject...layers){
+        for(JSONObject layer:layers)for(String field:new String[]{"versionName","versionNames","excludeVersionNames"})if(layer.has(field))return true;
+        return false;
+    }
+    private static GkdSpec versionNamed(GkdSpec base,JSONObject group,JSONObject rule)throws JSONException{
+        if(!hasVersionName(group,rule))return base;
+        JSONArray layers=new JSONArray();
+        for(JSONObject source:new JSONObject[]{group,rule}){
+            JSONObject layer=new JSONObject();
+            for(String field:new String[]{"versionName","versionNames","excludeVersionNames"})if(source.has(field))layer.put(field,source.get(field));
+            layers.put(layer);
+        }
+        return new GkdSpec(new JSONObject().put("engine","gkd-reference-v9").put("base",base.json()).put("versionName",layers));
+    }
     private static boolean ruleKeys(JSONObject rule,boolean extended){
         Set<String> allowed=new HashSet<>(Arrays.asList("key","name","desc","enable","matches","action","activityIds","excludeActivityIds","versionCodes","excludeVersionCodes","matchTime","actionMaximum","actionCd","resetMatch","forcedTime","priorityTime","order","fastQuery","quickFind","snapshotUrls","exampleUrls"));
-        if(extended)Collections.addAll(allowed,"anyMatches","excludeMatches","excludeAllMatches","matchDelay","actionDelay","actionCdKey","actionMaximumKey","matchRoot");
+        if(extended)Collections.addAll(allowed,"anyMatches","excludeMatches","excludeAllMatches","matchDelay","actionDelay","actionCdKey","actionMaximumKey","matchRoot","versionName","versionNames","excludeVersionNames");
         Iterator<String> names=rule.keys();while(names.hasNext())if(!allowed.contains(names.next()))return false;return true;
     }
     private static void gkd(JSONObject object,Report r,Set<String> packageFilter,java.util.function.Consumer<String> referenceValidator)throws JSONException {
@@ -188,13 +202,13 @@ public final class RuleImport {
                     }
                     if(!"click".equals(rule.optString("action","click"))){r.skip("非控件 click 动作不执行");continue;}
                     JSONArray matches=array(rule.opt("matches"));
-                    boolean combined=referenceValidator!=null && (hasTiming(app,group,rule) || group.has("order") || rule.has("order") || group.has("matchRoot") || rule.has("matchRoot")) || matches.length()!=1 || rule.has("anyMatches") || rule.has("excludeMatches") || rule.has("excludeAllMatches");
+                    boolean combined=referenceValidator!=null && (hasTiming(app,group,rule) || group.has("order") || rule.has("order") || group.has("matchRoot") || rule.has("matchRoot") || hasVersionName(group,rule)) || matches.length()!=1 || rule.has("anyMatches") || rule.has("excludeMatches") || rule.has("excludeAllMatches");
                     if(referenceValidator==null && combined || !combined && !(matches.get(0) instanceof String)){
                         r.skip("多节点 matches / anyMatches / 缺失选择器不降级");continue;
                     }
                     try{
                         GkdSpec compiled=combined?compound(rule,referenceValidator,app,group,rule):spec(matches.getString(0),referenceValidator,app,group,rule);
-                        if(referenceValidator!=null)compiled=queryScoped(ordered(compiled,group,rule),group,rule);
+                        if(referenceValidator!=null)compiled=versionNamed(queryScoped(ordered(compiled,group,rule),group,rule),group,rule);
                         if(r.rules.size()>=500){r.skip("达到 500 条容量，未静默截断");continue;}
                         r.rules.add(new Rule("import-"+r.rules.size(),pkg,"GKD 条件","",false,true,compiled));
                         r.packageRules.put(pkg,r.packageRules.containsKey(pkg)?r.packageRules.get(pkg)+1:1);
@@ -255,8 +269,11 @@ public final class RuleImport {
                 try{sharing=new GkdSharing(graph);}catch(IllegalArgumentException legacyShape){graph.put("binding","source-order-v1");sharing=new GkdSharing(graph,true);}
                 JSONObject spec=compound(withoutLinks(rule),validator,app,withoutLinks(group),withoutLinks(rule)).json();
                 spec.remove("timing");spec.put("engine",sharing.sourceOrdered?"gkd-reference-v8":"gkd-reference-v5").put("sharing",sharing.json());
-                converted.add(new Rule("import-"+(report.rules.size()+converted.size()),pkg,"GKD 条件","",false,true,queryScoped(ordered(new GkdSpec(spec),group,rule),group,rule)));
+                converted.add(new Rule("import-"+(report.rules.size()+converted.size()),pkg,"GKD 条件","",false,true,versionNamed(queryScoped(ordered(new GkdSpec(spec),group,rule),group,rule),group,rule)));
             }
+            String versionSignature=converted.get(0).gkd.versionName==null?null:converted.get(0).gkd.versionName.signature;
+            for(Rule member:converted)if(!Objects.equals(versionSignature,member.gkd.versionName==null?null:member.gkd.versionName.signature))
+                throw new IllegalArgumentException("共享组版本名称条件必须一致");
             report.rules.addAll(converted);
             report.packageRules.put(pkg,report.packageRules.getOrDefault(pkg,0)+converted.size());
         }catch(IllegalArgumentException|JSONException invalid){

@@ -105,11 +105,12 @@ public final class PrivilegedEngineService extends IPrivilegedEngine.Stub {
                     try{if(callback!=null)callback.onPerformance(cpu,wall,tier,nodes,queries,events,rejected,memoHit);}
                     catch(RemoteException dead){active=false;handler.post(PrivilegedEngineService.this::close);}
                 }
-                public long versionCode(String pkg) {
+                public io.github.adkiller.core.AppVersion installedVersion(String pkg) {
                     try {
                         android.content.pm.PackageInfo info = context.getPackageManager().getPackageInfo(pkg, 0);
-                        return android.os.Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
-                    } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException missing) { return -1; }
+                        long code=android.os.Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
+                        return new io.github.adkiller.core.AppVersion(code,info.versionName);
+                    } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException missing) { return io.github.adkiller.core.AppVersion.UNKNOWN; }
                 }
                 public boolean back() { return automation != null && automation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK); }
             });

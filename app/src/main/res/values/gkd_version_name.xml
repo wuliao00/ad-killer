@@ -1,0 +1,3 @@
+<resources>
+    <string name="rules_version_name_hint">"\n版本名称：仅按原文精确包含/排除，规则整体覆盖组条件；空包含列表禁止执行。版本未知、过长或动作前代码/名称改变时拒绝。暂不支持 pattern 正则、应用层版本名称或跨组调度；共享组必须具有一致的有效版本名称条件。"</string>
+</resources>

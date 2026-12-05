@@ -103,3 +103,29 @@ print('PASS: versioned source-order same-group count/CD copies, signed keys, old
 assert 'if(stats.json().getInt("samples")!=1)' in probe
 assert 'fixturePassLedger=' in probe and 'orderedTrace.size()==8' in probe
 assert 'authorizationChecks=' in probe and 'outcomeCallbacks=' in probe
+
+version=(base/'core/GkdVersionName.java').read_text()
+version_stamp=(base/'core/AppVersion.java').read_text()
+for token in ('"versionName","versionNames","excludeVersionNames"','modern && legacy','"include","exclude"','values.length()>100','((String)item).length()>256','if(!present)', 'exclude.contains(name)', 'include.contains(name)'):
+    assert token in version,token
+for forbidden in ('java.util.regex', 'Pattern.compile', 'android.', 'FileOutputStream', 'SystemClock', 'performAction', 'HttpURLConnection'):
+    assert forbidden not in version,forbidden
+assert 'name.length()>256?null:name' in version_stamp and 'code<0 || name==null' in version_stamp
+spec=(base/'core/GkdSpec.java').read_text()
+assert '"gkd-reference-v9".equals(payload.opt("engine"))' in spec
+assert 'versionName!=null && !versionName.matches(installedName)' in spec
+assert 'return contextMatches(pkg,activity,version,null,elapsed)' in spec
+assert 'versionNamed(queryScoped(ordered(' in importer
+assert '共享组版本名称条件必须一致' in importer and '!Objects.equals(versionSignature,versionSignature(rule))' in sharing
+engine=(base/'service/NodeEngine.java').read_text()
+assert 'appMetadata=readVersion(pkg);appVersion=appMetadata.code' in engine
+assert 'appMetadata.same(fresh)' in engine and 'fresh.code,fresh.name' in engine
+assert 'version==null?AppVersion.UNKNOWN:version' in engine
+for name in ('service/AdAccessibilityService.java','privileged/PrivilegedEngineService.java'):
+    service=(base/name).read_text()
+    assert 'AppVersion installedVersion(String pkg)' in service and 'AppVersion(code,info.versionName)' in service
+    assert service.count('getPackageInfo(pkg, 0)')==1,name
+for token in ('versionCase<7','Installed fixture version name unavailable','Duplicate event re-read versions or rearmed action', 'scenario==5 || hit'):
+    assert token in probe,token
+assert 'rules_version_name_hint' in main
+print('PASS: explicit bounded exact-name v9, whole-matcher override, unknown/update refusal before final gates, uniform shared graph conditions, no regex or scheduler expansion (source checks only)')

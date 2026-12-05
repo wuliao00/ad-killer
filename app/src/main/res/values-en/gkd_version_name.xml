@@ -1,0 +1,3 @@
+<resources>
+    <string name="rules_version_name_hint">"\nVersion name: exact original-text include/exclude only. The whole rule matcher replaces the group matcher; an empty include list denies execution. Unknown/oversized metadata or a changed code/name at action revalidation is refused. Regex pattern, app-level name conditions and cross-group scheduling are unsupported. Shared members must have identical effective version-name conditions."</string>
+</resources>

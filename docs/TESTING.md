@@ -600,3 +600,33 @@ model warm-up or action authority. Authorization checks are explicitly not claim
 outcome callbacks can occur later during verification. No sleeps/retries/priority/budgets are changed.
 The ledger is disabled outside the existing ordered cases and only emitted on failure. A later green
 run is not a root-cause fix. Release remains blocked by configuration AND unresolved acceptance.
+
+## v9 exact version-name execution constraints
+
+Previous diagnostic commit941258b / [47489582893](https://github.com/wuliao00/ad-killer/actions/runs/47489582893)
+passed build/JVM/Lint/189 safety/124 release-policy/source+manifest and API26/34/35 each22PASS0FAIL
+(checks145581206926/145582327867/145581902210). This did NOT exercise signing or publication and did
+not reproduce/fix the preceding ordered-case intermittent failure. The five formal-release input names
+remain unavailable per separate job145576828893; no fresh key, Debug fallback, tag or release is authorized
+by that green run. This is previous-SHA evidence only, not acceptance of the following increment.
+
+GkdVersionNameTest adds13 JVM cases for legacy/modern exact inclusion/exclusion, case/whitespace/Unicode/
+empty literal preservation, whole-rule replacement (including {}), empty vs absent include, strict unknown
+metadata, all contexts intersecting, v9 schema/order/downgrade refusal, invalid shadowed/null/mixed/pattern
+fields, 100/101 &256/257 budgets, defensive JSON/paused backup, semantically uniform shared-group import
+and runtime conflicts/tampering, normalized set signatures, 300 seeded independent set-oracle graphs,
+and immutable code/name observation stamps. Existing v1–v8 and SDK-free fixtures retain expectations.
+
+CascadeProbe appends7 actual fixture-window cases using the same production NodeEngine. Positive names
+come from the actual installed fixture PackageInfo; unknown and post-admission name/code changes are
+injected by its Environment, not claimed as real package upgrades. Strict samples=1 for hits/3 for misses,
+one actual action/callback or zero, no unused permissive buffer, duplicate-storm no rearm/no new metadata
+reads remain. Successful/update cases must reach the metadata revalidation; rejected name/unknown cases
+must use admission metadata only. Existing three-pass/one-attempt/deadline/assertions unchanged. Both
+production bridges read one PackageInfo for code and name; final v9 read precedes final config/authorization/
+clock-only checks. No AIDL, new permission, extra events, polling, regex/model, coordinates or queued actions.
+
+Four real app locales open/cancel a v9→v7→v6→v8 read-only shared rule detail, verify exact untranslated
+version source and localized limitations, and assert private preferences/DNS unchanged. No configuration
+write or signing attempt is made by these details. The increment needs current-SHA hosted compilation/
+JVM/Lint/safety/source+manifest and API26/34/35 acceptance; old green results do not transfer.
