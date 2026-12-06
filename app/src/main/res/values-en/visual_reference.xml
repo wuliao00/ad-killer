@@ -1,0 +1,11 @@
+<resources>
+    <string name="learn_ref_prepare">"Keep candidate reference… · memory only"</string>
+    <string name="learn_ref_notice">"Confirm separately: keep a 32×32 grayscale ROI feature and hash. Grayscale can still reveal information. Only one reference, expiring 60 seconds after the original capture, even if you leave this preview. Compare only after another screenshot you explicitly request, with the same app, dimensions, configuration and node identity. No file, new screenshot or action. Clear anytime; screen-off, configuration changes or service interruption also clear it."</string>
+    <string name="learn_ref_confirm">"Confirm reference · no automation"</string>
+    <string name="learn_ref_cancel">"Cancel keeping reference"</string>
+    <string name="learn_ref_compare">"Compare confirmed reference · no action"</string>
+    <string name="learn_ref_clear">"Clear memory reference"</string>
+    <string name="learn_ref_kept">"Reference confirmed until 60 seconds after its original capture. You may explicitly capture another image and compare. No automatic capture or expiry extension."</string>
+    <string name="learn_ref_missing">"No valid reference for this frozen image, or it was cleared or expired."</string>
+    <string name="learn_ref_report">"Compared %1$d candidates with matching node identity across frames; %2$d similar. Similarity does not identify ads or authorize a safe click. No rule or action was saved or executed."</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="learn_ref_prepare">"保留候选参考… · 仅内存"</string>
+    <string name="learn_ref_notice">"二次确认：保留所选 ROI 的 32×32 灰度特征与哈希，灰度内容仍可能透露信息。仅一份，最多保留到原截图的 60 秒期限；离开本预览后也暂留。只供你再次主动截图后跨帧比较，同包、同尺寸、同配置及相同控件身份才可用。不写文件、不新增截图、不执行动作；可随时清除，锁屏、配置变化或服务中断也会清除。"</string>
+    <string name="learn_ref_confirm">"确认保留 · 不开启自动化"</string>
+    <string name="learn_ref_cancel">"取消保留"</string>
+    <string name="learn_ref_compare">"与已确认参考比较 · 不执行动作"</string>
+    <string name="learn_ref_clear">"清除内存参考"</string>
+    <string name="learn_ref_kept">"参考已确认，仅保留到原截图的 60 秒期限。现在可主动采集下一张并比较；不会自动采集或续期。"</string>
+    <string name="learn_ref_missing">"没有适用于当前定格的有效参考，或参考已清除/过期。"</string>
+    <string name="learn_ref_report">"跨帧比较 %1$d 个身份一致的候选；相似 %2$d 个。相似不代表广告或安全点击，没有保存规则或执行动作。"</string>
+</resources>

@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Source invariants, not a substitute for the real-tree instrumentation probe."""
+from pathlib import Path
+from xml.etree import ElementTree as ET
+base = Path('app/src/main/java/io/github/adkiller')
+ns = '{http://schemas.android.com/apk/res/android}'
+xml = ET.parse('app/src/main/res/xml/accessibility_service.xml').getroot()
+assert set(xml.get(ns+'accessibilityEventTypes').split('|')) == {'typeWindowStateChanged', 'typeWindowsChanged'}
+assert xml.get(ns+'notificationTimeout') == '150'
+for relative in ['service/AdAccessibilityService.java', 'privileged/PrivilegedEngineService.java']:
+    source = (base / relative).read_text()
+    assert 'TYPE_WINDOW_CONTENT_CHANGED' not in source, relative
+    assert 'TYPE_WINDOWS_CHANGED' in source and 'FLAG_RETRIEVE_INTERACTIVE_WINDOWS' in source, relative
+    assert 'FLAG_INCLUDE_NOT_IMPORTANT_VIEWS' not in source, relative
+    assert 'SDK_INT>=28 ? event.getWindowChanges()' in source, relative
+    assert 'getWindowId()' in source and 'getWindowChanges()' in source, relative
+engine = (base / 'service/NodeEngine.java').read_text()
+for forbidden in ['dispatchGesture(', 'takeScreenshot(', 'FileOutputStream', 'HttpURLConnection']:
+    assert forbidden not in engine, forbidden
+assert 'findAccessibilityNodeInfosByViewId' in engine and 'findAccessibilityNodeInfosByText' in engine
+assert 'safeLineage(node,root,pkg)' in engine
+assert 'memos.remember(memo,memoGeneration)' in engine and 'confirmed && memo!=null' in engine
+assert 'nodeRule(node, pkg, latest,tier)' in engine and 'environment.mayClick(pkg, latest)' in engine
+print('PASS: window-only subscriptions, 150ms debounce, bounded node-query cascade, no coordinate/screenshot fallback (source checks only)')
+
+plan=(base/'core/NodeScanPlan.java').read_text()
+assert 'NodeScanPlan plan=new NodeScanPlan(scoped,startup,config.builtin,scene,videoScan)' in engine
+scan=engine.split('private void scan(String pkg)',1)[1].split('private long timingElapsed',1)[0]
+assert scan.index('if(!plan.needsRoot)return') < scan.index('root=environment.root()')
+assert 'if(plan.nativeL1 && tryFast(' in scan
+assert 'if(plan.needsMainTree)queue.add' in scan
+assert 'if(plan.nativeL1)for' in scan and 'if(plan.legacyL2)' in scan
+assert 'if(plan.referenceL2 && tryReferences(pkg,config))' in scan
+assert scan.index('if(plan.nativeL1)for') < scan.index('if(plan.referenceL2 && tryReferences')
+for literal in ('nativeL1=startup && (builtin || !index.nativeRules.isEmpty())',
+                'legacyL2=startup && !index.orderedSubscriptions',
+                'rule->!rule.gkd.reference', 'rule->rule.gkd.reference || index.orderedSubscriptions',
+                'needsMainTree=nativeL1 || legacyL2 || video',
+                'needsRoot=needsMainTree || scene || referenceL2'):
+    assert literal in plan, literal
+for forbidden in ('android.', 'performAction', 'mayClick', 'SystemClock', 'System.nanoTime', 'FileOutputStream', 'SnapshotSelectors'):
+    assert forbidden not in plan, forbidden
+probe=Path('app/src/androidTest/java/io/github/adkiller/CascadeProbe.java').read_text()
+assert 'rootReads.get()==1' in probe
+assert 'assertNoMainBuffer(stats,"reference-only hit")' in probe
+assert 'if(scenario!=5)assertNoMainBuffer' in probe
+print('PASS: scoped work-elision plan retains L1/legacy/video buffers, scene root and independent complete reference path (source checks only)')
+
+assert 'memos.hints(pkg,currentActivity,appMetadata,window.left,window.top,window.width(),window.height())' in engine
+assert 'memo.candidate(' in engine and 'new RuleMemo.Scope(appMetadata.name,currentWindow.left,currentWindow.top,' in engine
+assert 'AppVersion fresh=readVersion(pkg);Config latest=environment.config();' in engine
+assert engine.index('AppVersion fresh=readVersion(pkg);Config latest=environment.config();') > engine.index('cancelVerification();environment.onAttempt(pkg,confirmed);')
+cache=(base/'core/RuleMemoCache.java').read_text()
+assert 'expectedGeneration!=generation' in cache and 'hints.clear();generation++' in cache
+memo=(base/'core/RuleMemo.java').read_text()
+assert 'scope==null && baseContext' in memo and 'scope.versionName.equals(version.name)' in memo
+assert 'resolvedCandidate(selected.trim(),fromText?Source.TEXT:Source.DESCRIPTION,id)' in memo
+assert 'scope==null?1:2' in memo
+for forbidden in ('android.', 'FileOutputStream', 'HttpURLConnection','performAction','SystemClock','System.nanoTime'):
+    assert forbidden not in memo and forbidden not in cache
+memo_probe=Path('app/src/androidTest/java/io/github/adkiller/MemoProbe.java').read_text()
+assert 'scenario<13' in memo_probe and 'confirmed.get()==confirmedBefore+' in memo_probe
+assert 'MemoProbe.run(this)' in Path('app/src/androidTest/java/io/github/adkiller/UiSmokeInstrumentation.java').read_text()
+print('PASS: scoped L1 query hints bind known version code/name, exact label/source, window origin/size; confirmed metadata refresh and reset-safe retention, no action authority (source checks only)')
+
+assert engine.index('new RuleMemo.Scope(') < engine.index('// Revalidate latest configuration immediately before any side effect.',engine.index('new RuleMemo.Scope('))
+assert 'hint.resolvedCandidate(' in engine and 'hint.geometry(' in engine

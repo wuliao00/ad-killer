@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "master": false,
+  "privileged": false,
+  "biliPause": false,
+  "builtin": true,
+  "logging": false,
+  "enabledApps": [],
+  "whitelist": [],
+  "rules": [
+    {
+      "id": "example.reader.skip",
+      "package": "com.example.reader",
+      "label": "跳过广告",
+      "viewId": "com.example.reader:id/skip_ad",
+      "enabled": false
+    }
+  ]
+}

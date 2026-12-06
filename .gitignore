@@ -1,0 +1,17 @@
+.gradle/
+.idea/
+**/build/
+local.properties
+*.iml
+*.jks
+*.keystore
+captures/
+
+.test-screenshots/
+
+# Generated compatibility evidence, not third-party subscription redistribution.
+gkd-compatibility-report.json
+
+# Generated signed release bundles and Python source-check cache.
+release-output/
+__pycache__/

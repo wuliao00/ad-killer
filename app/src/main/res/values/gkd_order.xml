@@ -1,0 +1,3 @@
+<resources>
+    <string name="rules_order_hint">"\nL2 静态顺序：%1$d（数值小的先查，同值保持保存次序）。不代表动作优先权；本地 L1 仍先执行，不启用优先窗口、强制扫描或动作链。"</string>
+</resources>
