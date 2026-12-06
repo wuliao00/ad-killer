@@ -344,6 +344,38 @@ final class CascadeProbe {
                 SystemClock.sleep(500);on(handler,()->{});
                 check(metadataReads.get()==reads && attempts.get()==before+(hit?1:0),"Duplicate event re-read versions or rearmed action");
             }
+            // v11 patterns use the installed name plus explicit misses, exclusions and final metadata changes.
+            android.content.pm.PackageInfo installed=test.getTargetContext().getPackageManager().getPackageInfo(PKG,0);
+            AppVersion fixtureVersion=new AppVersion(android.os.Build.VERSION.SDK_INT>=28?installed.getLongVersionCode():installed.versionCode,installed.versionName);
+            check(fixtureVersion.name!=null,"Installed fixture version name unavailable");
+            for(int versionCase=0;versionCase<8;versionCase++){
+                final int scenario=versionCase;
+                int versionWindow=launchFixture(test,automation,ACTIVITY,false,scenario==6);
+                org.json.JSONObject group=new org.json.JSONObject().put("versionName",new org.json.JSONObject().put("pattern",".*"));
+                org.json.JSONObject definition=new org.json.JSONObject().put("matches","[id='"+PKG+":id/skip']");
+                if(scenario==0){group.put("versionName",new org.json.JSONObject().put("pattern","never-the-installed-version"));definition.put("versionName",new org.json.JSONObject());}
+                if(scenario==1)group.getJSONObject("versionName").put("include",new org.json.JSONArray());
+                if(scenario==2)group.getJSONObject("versionName").put("exclude",fixtureVersion.name);
+                if(scenario==7)group.getJSONObject("versionName").put("pattern","never-the-installed-version");
+                Rule versionRule=referenceSpec(definition,group);final int before=attempts.get();
+                check(versionRule.gkd.versionName!=null && versionRule.gkd.versionName.patternSchema,"Version-pattern fixture lost v11 condition");
+                on(handler,()->{
+                    metadata.set(scenario==3?AppVersion.UNKNOWN:fixtureVersion);changeMetadata.set(scenario==5);metadataReads.set(0);
+                    config.rules.clear();config.rules.add(versionRule);config.localRevision++;
+                    engine.reset();stats.clear();beginTrace(orderedTrace,authorizationChecks,traceEpoch);
+                    engine.event(WindowGate.STATE,PKG,ACTIVITY,versionWindow,0);
+                });
+                SystemClock.sleep(2400);on(handler,()->{});boolean hit=scenario==0 || scenario==4;
+                check(attempts.get()==before+(hit?1:0),"Version-pattern/unknown/update/input gate failed in "+scenario+": "+stats.json()+"; fixturePassLedger="+trace(orderedTrace));
+                check(stats.json().getInt("samples")==(hit?1:3),"Version-pattern changed first-hit/three-pass cap in "+scenario+": "+stats.json()+"; fixturePassLedger="+trace(orderedTrace));
+                assertClicks(automation,hit?1:0);assertNoMainBuffer(stats,"version-pattern "+scenario);
+                int reads=metadataReads.get();
+                if(scenario==5 || hit)check(reads>=2,"Version name was not re-read before action authorization");
+                if(scenario==1 || scenario==2 || scenario==3 || scenario==7)check(reads==1,"Ineligible version repeatedly queried package metadata");
+                on(handler,()->{for(int i=0;i<100;i++)engine.event(WindowGate.STATE,PKG,ACTIVITY,versionWindow,0);});
+                SystemClock.sleep(500);on(handler,()->{});
+                check(metadataReads.get()==reads && attempts.get()==before+(hit?1:0),"Duplicate event re-read versions or rearmed action");
+            }
             // v10 modern integer matchers use the same installed PackageInfo observation.
             check(fixtureVersion.code>=0 && fixtureVersion.code<Integer.MAX_VALUE,"Fixture code out of v10 range");
             for(int codeCase=0;codeCase<9;codeCase++){

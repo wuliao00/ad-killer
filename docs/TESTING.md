@@ -805,3 +805,34 @@ parenthesized selector operands. It is now `([text='Skip']) || ([clickable=false
 The remaining113 selector tests passed, including the other six new observer cases and
 all original upstream tests. No matcher logic, budget or assertion changed in this fix;
 app unit/remaining build gates and the device matrix were not completed for that SHA.
+
+### v11 version-name pattern increment
+
+Ten new GkdVersionPatternTest JVM cases cover full-string vs substring, include/exclude intersection,
+whole matcher override/clear, empty pattern/name, case and Unicode, unknown/oversized input, strict
+v11 import and old v9 rejection, invalid/unsupported/shadowed patterns, brace/program expansion
+limits, nested quantifier adversarial input (semantic test, not timing claim), v10/v11/v7/v6 roundtrip,
+backup pause and defensive copies, malformed/downgrade markers, shared signature conflicts and
+300 seeded literal/wildcard cases against an independent prefix/equality oracle. Existing v9 tests
+now assert historical-schema pattern rejection directly; extended imports may newly select v11.
+
+CascadeProbe adds8 independent settled fixture windows for group pattern overridden by{}, empty
+include, exclusion, injected unknown metadata, installed-name pattern hit, metadata change before
+authorization, mixed input tree, and definite pattern miss. Retains hit1/miss3 sample counts, exact
+click counts, final metadata reread, zero unused main buffer and duplicate-event no-rearm assertions.
+The bounded anonymous ledger is reset for each scene. These are synthetic rules on real window
+nodes, not a claim about actual third-party ads or installed package upgrade acceptance.
+
+Four locale runs open both original exact v9 and bounded-pattern v11 sharing details, preserve raw
+pattern/name/code metadata and verify all preferences and PrivateDNS journal unchanged. Read-only
+schema disclosure is not automation authority. New app core compile dependency is the same pinned
+RE2/J1.8 already distributed by selector; scripts/check_core.sh now requires RE2J_JAR alongside
+JSON_JAR, with both discovered from the hosted Gradle cache. No download occurs in user APKs.
+
+Previous21ee609 /47579750582 remains FAILURE despite all JVM/build gates and CascadeProbe
+passing26/34/35. API26check145864096525 passed; API35check145863845802 component preview
+TIME wall165025728ns/threadCPU8216435ns/refused elapsed164928806ns/gap58974962ns/charged50546/
+requested64. API34check145864429731 component preview TIME wall154340998ns/threadCPU7795676ns/
+refused elapsed154204132ns/gap65788305ns/charged42886/requested64. Original150ms budget and
+strict assertions retained; this pattern increment is not a fix for those failures or evidence of
+GC/OS scheduling causation. No identical-SHA rerun to hide prior results.

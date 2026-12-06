@@ -1,3 +1,4 @@
 <resources>
     <string name="rules_version_name_hint">"\nVersion name: exact original-text include/exclude only. The whole rule matcher replaces the group matcher; an empty include list denies execution. Unknown/oversized metadata or a changed code/name at action revalidation is refused. Regex pattern, app-level name conditions and cross-group scheduling are unsupported. Shared members must have identical effective version-name conditions."</string>
+    <string name="rules_version_pattern_hint">"\nVersion-name pattern (v11): RE2/J full-string match, narrowed by include/exclude; the whole rule matcher overrides the group. Pattern/name: 256 characters each, lists: 100 each. Brace syntax, backreferences and lookaround are unsupported. Invalid conditions reject the rule even when overridden. Unknown/changed versions refuse before action; not full GKD."</string>
 </resources>

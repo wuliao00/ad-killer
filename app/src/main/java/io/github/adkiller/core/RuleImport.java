@@ -162,7 +162,11 @@ public final class RuleImport {
             for(String field:new String[]{"versionName","versionNames","excludeVersionNames"})if(source.has(field))layer.put(field,source.get(field));
             layers.put(layer);
         }
-        return new GkdSpec(new JSONObject().put("engine","gkd-reference-v9").put("base",base.json()).put("versionName",layers));
+        boolean pattern=false;
+        for(JSONObject source:new JSONObject[]{group,rule}){
+            JSONObject matcher=source.optJSONObject("versionName");if(matcher!=null && matcher.has("pattern"))pattern=true;
+        }
+        return new GkdSpec(new JSONObject().put("engine",pattern?"gkd-reference-v11":"gkd-reference-v9").put("base",base.json()).put("versionName",layers));
     }
     private static boolean hasVersionCode(JSONObject...layers){
         for(JSONObject layer:layers)if(layer.has("versionCode"))return true;return false;

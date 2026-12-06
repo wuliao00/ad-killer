@@ -283,23 +283,27 @@ final class LocaleProbe {
         String dns=new PrivateDnsJournal(test.getTargetContext()).read();
         String source="{apps:[{id:'com.example.video',groups:[{versionCode:{minimum:1234567,maximum:2345678},versionNames:['原文 v1'],order:-5,matchRoot:true,rules:["
                 +"{key:0,matches:\"[text='跳过广告']\",actionMaximumKey:1},{key:1,matches:\"[text='跳过广告']\",actionMaximumKey:0}]}]}]}";
-        RuleImport.Report report=RuleImport.parseForApps(source,java.util.Collections.emptyList(),null,io.github.adkiller.selector.SnapshotSelectors::validate);
-        check(report.rules.size()==2,"Source-order detail fixture rejected");Rule rule=report.rules.get(0);
-        check(!rule.enabled && rule.gkd.sharing.sourceOrdered,"Source-order detail enabled or lost new schema");
-        AlertDialog dialog=open(test,activity,"ruleEditor",new Class<?>[]{Rule.class},rule);
-        try{onMain(test,()->{
-            View view=dialog.getWindow().getDecorView();
-            check(containsSubstring(view,activity.getString(R.string.rules_sharing_source_hint)),"Missing localized source-order/all-enabled/safety disclosure");
-            check(containsSubstring(view,activity.getString(R.string.rules_order_hint,-5)),"Source-order metadata lost static order disclosure");
-            check(containsSubstring(view,activity.getString(R.string.rules_match_root_true_hint)),"Source-order metadata lost query-start disclosure");
-            check(containsSubstring(view,"跳过广告"),"Source-order detail translated selector data");
-            check(containsSubstring(view,activity.getString(R.string.rules_version_name_hint)),"Missing localized exact version-name disclosure");
-            check(containsSubstring(view,"原文 v1"),"Version-name detail changed source metadata");
-            check(containsSubstring(view,activity.getString(R.string.rules_version_code_hint)),"Missing localized modern version-code disclosure");
-            check(containsSubstring(view,"1234567") && containsSubstring(view,"2345678"),"Version-code detail changed original integer bounds");
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
-        });}finally{onMain(test,dialog::dismiss);}
-        check(before.equals(prefs.getAll()) && Objects.equals(dns,new PrivateDnsJournal(test.getTargetContext()).read()),"Reading source-order detail mutated private preferences or DNS recovery");
+        for(boolean pattern:new boolean[]{false,true}){
+            String document=pattern?source.replace("versionNames:['原文 v1']","versionName:{pattern:'原文 v.*',include:['原文 v1']}"):source;
+            RuleImport.Report report=RuleImport.parseForApps(document,java.util.Collections.emptyList(),null,io.github.adkiller.selector.SnapshotSelectors::validate);
+            check(report.rules.size()==2,"Source-order detail fixture rejected");Rule rule=report.rules.get(0);
+            check(!rule.enabled && rule.gkd.sharing.sourceOrdered,"Source-order detail enabled or lost new schema");
+            AlertDialog dialog=open(test,activity,"ruleEditor",new Class<?>[]{Rule.class},rule);
+            try{onMain(test,()->{
+                View view=dialog.getWindow().getDecorView();
+                check(containsSubstring(view,activity.getString(R.string.rules_sharing_source_hint)),"Missing localized source-order/all-enabled/safety disclosure");
+                check(containsSubstring(view,activity.getString(R.string.rules_order_hint,-5)),"Source-order metadata lost static order disclosure");
+                check(containsSubstring(view,activity.getString(R.string.rules_match_root_true_hint)),"Source-order metadata lost query-start disclosure");
+                check(containsSubstring(view,"跳过广告"),"Source-order detail translated selector data");
+                check(containsSubstring(view,activity.getString(pattern?R.string.rules_version_pattern_hint:R.string.rules_version_name_hint)),"Missing localized version-name disclosure");
+                check(containsSubstring(view,"原文 v1"),"Version-name detail changed source metadata");
+                if(pattern)check(containsSubstring(view,"原文 v.*") && rule.gkd.versionName.patternSchema,"Pattern source/schema lost or translated");
+                check(containsSubstring(view,activity.getString(R.string.rules_version_code_hint)),"Missing localized modern version-code disclosure");
+                check(containsSubstring(view,"1234567") && containsSubstring(view,"2345678"),"Version-code detail changed original integer bounds");
+                dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+            });}finally{onMain(test,dialog::dismiss);}
+            check(before.equals(prefs.getAll()) && Objects.equals(dns,new PrivateDnsJournal(test.getTargetContext()).read()),"Reading source-order detail mutated private preferences or DNS recovery");
+        }
     }
     private static void exerciseImportConfirmations(UiSmokeInstrumentation test,Activity activity,Store store)throws Exception{
         SharedPreferences prefs=test.getTargetContext().getSharedPreferences("local",0);

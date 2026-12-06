@@ -24,3 +24,6 @@
 - **JSON-java 20240303**：测试依赖，不打入 APK；https://github.com/stleary/JSON-java 。Android 运行时使用系统 `org.json`。
 
 上述说明不代替各依赖的完整许可或发布审核。项目没有包含第三方 APK、反编译产物、付费规则或私有代码。
+
+版本名称模式v11也直接复用同一RE2/J1.8依赖和BSD-3-Clause许可，无新增模型、权重或第三方规则资产。
+对比固定GPL GKD301e7e0的StringMatcher/RuleScopePolicy语义后独立编写本地有界适配；不是完整Java正则兼容。

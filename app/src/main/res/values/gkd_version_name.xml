@@ -1,3 +1,4 @@
 <resources>
     <string name="rules_version_name_hint">"\n版本名称：仅按原文精确包含/排除，规则整体覆盖组条件；空包含列表禁止执行。版本未知、过长或动作前代码/名称改变时拒绝。暂不支持 pattern 正则、应用层版本名称或跨组调度；共享组必须具有一致的有效版本名称条件。"</string>
+    <string name="rules_version_pattern_hint">"\n版本名称模式（v11）：RE2/J 整串匹配，与 include/exclude 共同收窄；规则整个覆盖组。模式与名称各最多256字符，列表各最多100项；不支持花括号语法、回溯引用或环视。无效或被覆盖的无效条件整条拒绝。未知/更新的版本在动作前拒绝；不是完整GKD。"</string>
 </resources>

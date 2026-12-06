@@ -25,12 +25,13 @@ public final class GkdSpec {
             if(!keys(payload,"engine","base","versionCode"))throw new IllegalArgumentException("未知版本代码包装条件");
             versionCode=new GkdVersionCode(payload.getJSONArray("versionCode"));
             payload=payload.getJSONObject("base");
-            if(!knownBase(payload,true) && !"gkd-reference-v7".equals(payload.opt("engine")) && !"gkd-reference-v9".equals(payload.opt("engine")))
+            if(!knownBase(payload,true) && !"gkd-reference-v7".equals(payload.opt("engine")) && !"gkd-reference-v9".equals(payload.opt("engine")) && !"gkd-reference-v11".equals(payload.opt("engine")))
                 throw new IllegalArgumentException("版本代码包装必须为已知引用引擎且不可嵌套");
         }else versionCode=null;
-        if("gkd-reference-v9".equals(payload.opt("engine"))){
+        boolean patternName="gkd-reference-v11".equals(payload.opt("engine"));
+        if("gkd-reference-v9".equals(payload.opt("engine")) || patternName){
             if(!keys(payload,"engine","base","versionName"))throw new IllegalArgumentException("未知版本名称包装条件");
-            versionName=new GkdVersionName(payload.getJSONArray("versionName"));
+            versionName=new GkdVersionName(payload.getJSONArray("versionName"),patternName);
             payload=payload.getJSONObject("base");
             if(!knownBase(payload,true) && !"gkd-reference-v7".equals(payload.opt("engine")))
                 throw new IllegalArgumentException("版本名称包装必须为已知引用引擎且不可嵌套");
@@ -111,7 +112,7 @@ public final class GkdSpec {
     }
     public JSONObject json() throws JSONException {return new JSONObject(wire.toString());}
     public String expression(){return expression;}
-    public String description(){return expression+(versionName==null?"":"\nversionName (group, rule; exact): "+versionName.expression())+(versionCode==null?"":"\nversionCode (group, rule; integer): "+versionCode.expression());}
+    public String description(){return expression+(versionName==null?"":"\nversionName (group, rule; "+(versionName.patternSchema?"RE2/J full match":"exact")+"): "+versionName.expression())+(versionCode==null?"":"\nversionCode (group, rule; integer): "+versionCode.expression());}
     public boolean matches(NodeSelector.Node node,String pkg,String activity,long version,long elapsed){
         return !reference && contextMatches(pkg,activity,version,elapsed) && selector.matches(node);
     }

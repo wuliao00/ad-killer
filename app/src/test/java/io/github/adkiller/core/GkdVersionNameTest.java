@@ -68,7 +68,8 @@ public final class GkdVersionNameTest {
         List<JSONObject> invalid=new ArrayList<>();
         for(Object value:Arrays.asList(JSONObject.NULL,1,true,new JSONObject(),new JSONArray().put(1)))invalid.add(new JSONObject().put("versionNames",value));
         for(Object value:Arrays.asList(JSONObject.NULL,"1",true,new JSONArray()))invalid.add(new JSONObject().put("versionName",value));
-        invalid.add(new JSONObject().put("versionName",new JSONObject().put("pattern","1.*")));
+        try{matcher(new JSONObject().put("versionName",new JSONObject().put("pattern","1.*")),new JSONObject());fail("v9 must remain exact-only");}
+        catch(IllegalArgumentException expected){}
         invalid.add(new JSONObject().put("versionName",new JSONObject().put("unknown",true)));
         invalid.add(new JSONObject().put("versionName",new JSONObject().put("include",JSONObject.NULL)));
         invalid.add(new JSONObject().put("versionName",new JSONObject()).put("versionNames","1"));

@@ -155,3 +155,7 @@ read-only limits (0..2147483647,100/list,no legacy mixing,unknown/update refusal
 JSON and numeric endpoints are never locale-transformed into executable selectors. Four app locale
 probe variants read/cancel v10/v9/v7/v6/v8 details without preferences or DNS writes. Whole-app
 human translation/layout and OEM validation remain incomplete.
+
+v11有界版本名称模式详情使用独立三语说明，与旧v9精确名称保持区分：整串RE2/J、256字符/
+100项、whole override、花括号/回溯引用/环视拒绝、未知/更新拒绝。四locale分别打开旧/新两个
+详情并核对原模式/名称/code与全部偏好、DNS journal不变，不通过本地化更改条件或授权。

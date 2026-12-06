@@ -218,11 +218,11 @@ print('PASS: typed immutable scan summaries, localized independent engine window
 
 for values in resources:
     assert 'pattern' in values['rules_version_name_hint']
-assert 'getString(R.string.rules_version_name_hint)' in main
+assert 'R.string.rules_version_pattern_hint:R.string.rules_version_name_hint' in main
 assert 'versionName.expression()' in Path('app/src/main/java/io/github/adkiller/core/GkdSpec.java').read_text()
 assert 'original.gkd.description()' in main
 assert 'public String expression(){return expression;}' in Path('app/src/main/java/io/github/adkiller/core/GkdSpec.java').read_text()
-assert 'Missing localized exact version-name disclosure' in probe
+assert 'Missing localized version-name disclosure' in probe
 assert 'Version-name detail changed source metadata' in probe
 print('PASS: localized read-only v9 version-name limitations with untranslated exact source metadata (source checks only)')
 
@@ -234,3 +234,9 @@ assert 'versionCode.expression()' in Path('app/src/main/java/io/github/adkiller/
 assert 'Missing localized modern version-code disclosure' in probe
 assert 'Version-code detail changed original integer bounds' in probe
 print('PASS: localized read-only v10 integer version-code limitations, raw bounds and source metadata retained (source checks only)')
+
+for values in resources:
+    for token in ('v11','RE2/J','256','100'):
+        assert token in values['rules_version_pattern_hint']
+assert 'pattern?R.string.rules_version_pattern_hint:R.string.rules_version_name_hint' in probe
+print('PASS: v11 bounded pattern detail localized independently of historical exact v9; original patterns remain source data')

@@ -109,7 +109,7 @@ version=(base/'core/GkdVersionName.java').read_text()
 version_stamp=(base/'core/AppVersion.java').read_text()
 for token in ('"versionName","versionNames","excludeVersionNames"','modern && legacy','"include","exclude"','values.length()>100','((String)item).length()>256','if(!present)', 'exclude.contains(name)', 'include.contains(name)'):
     assert token in version,token
-for forbidden in ('java.util.regex', 'Pattern.compile', 'android.', 'FileOutputStream', 'SystemClock', 'performAction', 'HttpURLConnection'):
+for forbidden in ('java.util.regex', 'android.', 'FileOutputStream', 'SystemClock', 'performAction', 'HttpURLConnection'):
     assert forbidden not in version,forbidden
 assert 'name.length()>256?null:name' in version_stamp and 'code<0 || name==null' in version_stamp
 spec=(base/'core/GkdSpec.java').read_text()
@@ -168,10 +168,10 @@ assert tree.count('if(elapsed>120)throw ReferenceCaptureFailure.time(elapsed)')=
 assert tree.index('tree.nodes.size()>300 || p.depth>32') < tree.index('long elapsed=SystemClock.elapsedRealtime()-started') < tree.index('!node.refresh()')
 assert 'if(node.isEditable() || node.isPassword() || node.getInputType()!=0)throw ReferenceCaptureFailure.input()' in tree
 assert 'TREE_TIME, TREE_INPUT' in engine and 'operations=-1;elapsedNs=capture.elapsedNs' in engine
-assert probe.count('beginTrace(orderedTrace,authorizationChecks,traceEpoch)')==3
-assert probe.count('fixturePassLedger=')==5 and 'metadataReads=' in probe
+assert probe.count('beginTrace(orderedTrace,authorizationChecks,traceEpoch)')==4
+assert probe.count('fixturePassLedger=')==7 and 'metadataReads=' in probe
 assert 'refusal.reason==NodeEngine.ReferenceReason.TREE_INPUT' in probe
-print('PASS: typed original capture TIME/INPUT checkpoints, unchanged clock-read/short-circuit budgets, v9/v10 fixture ledgers without assertion relaxation (source checks only)')
+print('PASS: typed original capture TIME/INPUT checkpoints, unchanged clock-read/short-circuit budgets, v9/v10/v11 fixture ledgers without assertion relaxation (source checks only)')
 
 observer=Path('selector/src/main/kotlin/li/gkd/selector/SelectorObserver.kt').read_text()
 assert 'public val checkpointOnly: Boolean get() = false' in observer
@@ -185,3 +185,15 @@ for name in ('NodeAdapter.kt','engine/CompiledUnitSelector.kt','engine/SelectorP
     record_sites+=source.count('observer.recordOrCheckpoint {')
 assert record_sites==10,'Do not drop original observer budget checkpoints'
 print('PASS: checkpoint-only observer avoids discarded event/text construction at all ten original guarded charge sites; detailed behavior remains default (source checks only)')
+
+assert 'com.google.re2j.Pattern' in version and 'java.util.regex' not in version
+assert 'patternSchema?GkdSpec.keys(matcher,"include","exclude","pattern")' in version
+assert 'expression.length()>256' in version and "expression.indexOf('{')>=0 || expression.indexOf('}')>=0" in version
+assert 'pattern.matcher(name).matches()' in version and 'pattern.matcher(name).find()' not in version
+assert 'compiled=compile(expression)' in version and 'patternPresent' in version
+assert 'pattern?"gkd-reference-v11":"gkd-reference-v9"' in importer
+assert 'boolean patternName="gkd-reference-v11"' in spec
+assert 'new GkdVersionName(payload.getJSONArray("versionName"),patternName)' in spec
+assert 'versionCase<8' in probe and 'Version-pattern changed first-hit/three-pass cap' in probe
+assert 'RE2J_JAR' in Path('scripts/check_core.sh').read_text()
+print('PASS: explicit bounded v11 full-name RE2/J patterns, legacy exact schema retained, invalid shadowed conditions refuse, original version/action gates reused (source checks only)')

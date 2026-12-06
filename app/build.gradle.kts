@@ -42,6 +42,7 @@ android {
 
 dependencies {
     implementation(project(":selector"))
+    implementation("com.google.re2j:re2j:1.8") // Same bounded regex engine/license already shipped by :selector.
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
     testImplementation("junit:junit:4.13.2")
