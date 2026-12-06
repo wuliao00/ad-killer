@@ -197,3 +197,5 @@ assert 'new GkdVersionName(payload.getJSONArray("versionName"),patternName)' in 
 assert 'versionCase<8' in probe and 'Version-pattern changed first-hit/three-pass cap' in probe
 assert 'RE2J_JAR' in Path('scripts/check_core.sh').read_text()
 print('PASS: explicit bounded v11 full-name RE2/J patterns, legacy exact schema retained, invalid shadowed conditions refuse, original version/action gates reused (source checks only)')
+
+assert probe.count('PackageInfo installed=')==1 and probe.count('AppVersion fixtureVersion=')==1

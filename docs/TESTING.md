@@ -842,3 +842,11 @@ First v11 run28aaf46 /47608857757 failed at app test compilation: the new sharin
 incorrectly named the existing GkdSharing.Runtime API as Session. Production app and selector
 compiled and selector tests passed; app unit tests and device matrix did not run. The correction
 only uses the actual existing Runtime test API, with all assertions and runtime logic unchanged.
+
+
+Second v11 runc4dd2aa /47609055341 reached app/instrumentation compilation; the v11 fixture
+loop accidentally redeclared the existing installed/fixtureVersion locals copied from v9.
+Removed only those duplicate declarations: v11 now reuses the original installed PackageInfo
+observation as intended. Build annotations identify CascadeProbe348/349. The oversized check
+summary omitted the build error; preserved annotations supplied the actual evidence. No budget,
+production behavior, assertions or scenario count changed; devices were not run for that SHA.

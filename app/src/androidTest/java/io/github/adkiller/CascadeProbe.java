@@ -344,10 +344,7 @@ final class CascadeProbe {
                 SystemClock.sleep(500);on(handler,()->{});
                 check(metadataReads.get()==reads && attempts.get()==before+(hit?1:0),"Duplicate event re-read versions or rearmed action");
             }
-            // v11 patterns use the installed name plus explicit misses, exclusions and final metadata changes.
-            android.content.pm.PackageInfo installed=test.getTargetContext().getPackageManager().getPackageInfo(PKG,0);
-            AppVersion fixtureVersion=new AppVersion(android.os.Build.VERSION.SDK_INT>=28?installed.getLongVersionCode():installed.versionCode,installed.versionName);
-            check(fixtureVersion.name!=null,"Installed fixture version name unavailable");
+            // v11 patterns use the same installed metadata plus misses, exclusions and final changes.
             for(int versionCase=0;versionCase<8;versionCase++){
                 final int scenario=versionCase;
                 int versionWindow=launchFixture(test,automation,ACTIVITY,false,scenario==6);
