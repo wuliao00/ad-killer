@@ -850,3 +850,29 @@ Removed only those duplicate declarations: v11 now reuses the original installed
 observation as intended. Build annotations identify CascadeProbe348/349. The oversized check
 summary omitted the build error; preserved annotations supplied the actual evidence. No budget,
 production behavior, assertions or scenario count changed; devices were not run for that SHA.
+
+### Scoped confirmed L1 hints (not visual memory)
+
+ScopedMemoTest adds10 JVM cases for independent code/name/origin/dimensions/package/activity/source
+constraints, null vs empty metadata, exact resolved label/source/ID, legacy-v1 isolation, explicit-v2
+roundtrip/detachment and 2% geometry, malformed types/bounds/downgrade, origin/source validation,
+reset-generation late-publication refusal, bounded32-entry recency/deduplication/list isolation,
+and inability to authorize disabled rules or non-skip labels. The historical CascadeTest cases
+remain unchanged. New serialization is a test/data shape only; there is no production persistence.
+
+MemoProbe runs after the existing full CascadeProbe with an independent NodeEngine/local Config,
+real accessibility fixture windows, explicitly injected package metadata and organically confirmed
+hints (no injected cache or synthetic success). Thirteen settled foreground round-trips: first learning,
+exact reuse, changed safe label at sameID, same-code changed version name, text→description, exact
+description reuse, disabled rules, unknown-name+reset-on-outcome, post-reset lookup, version-name change at confirmation plus next lookup, and reset-on-confirmed-known-name plus next lookup. Hit scenes
+retain exactly1 scan/1 action/2 disappearance observations; no-rule scene retains3 scans/0 actions.
+Only exact reuse scenes may report memoHits. Confirmed known-name scenes read metadata once at
+admission and once after confirmation; unknown-name does not create a pending hint. Repeated
+window events do not rearm or reread, except reset-on-outcome deliberately receives no duplicate
+admission. No metrics claim about actual battery/ads or upstream Binder CPU is made.
+
+The new confirmation-time metadata lookup is outside existing scan performance samples. This is
+explicitly not a claim to have measured total work; caller callbacks and remote Binder CPU remain
+outside that metric. Original150/600/1500ms scheduling, selector/tree/component budgets, final
+click authorization and all previous strict tests remain. Historical component/selectorTIME
+failures remain unresolved; a green scope run cannot retrospectively repair them.

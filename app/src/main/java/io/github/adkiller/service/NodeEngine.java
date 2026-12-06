@@ -425,9 +425,9 @@ public final class NodeEngine {
 
     private boolean tryFast(AccessibilityNodeInfo root,Rect window,String pkg,Config c){
         int[] candidates={0};
-        for(RuleMemo memo:memos.hints(pkg,currentActivity,appVersion,window.width(),window.height())){
+        for(RuleMemo memo:memos.hints(pkg,currentActivity,appMetadata,window.left,window.top,window.width(),window.height())){
             if(passQueries>=8)break;
-            if(!memo.context(pkg,currentActivity,appVersion,window.width(),window.height()))continue;
+            if(!memo.context(pkg,currentActivity,appMetadata,window.left,window.top,window.width(),window.height()))continue;
             if(query(root,window,pkg,c,memo.viewId,true,memo,candidates)){passMemoHit=true;return true;}
         }
         RuleIndex ix=index(c,pkg);
@@ -445,11 +445,13 @@ public final class NodeEngine {
                 if(count[0]++>=16)break;passNodes++;
                 if(!safeLineage(node,root,pkg))continue;
                 if(memo!=null){
+                    CharSequence memoText=node.getText(),memoDesc=node.getContentDescription();
+                    if(!memo.candidate(memoText==null?null:memoText.toString(),memoDesc==null?null:memoDesc.toString(),node.getViewIdResourceName()))continue;
                     Rect r=new Rect();node.getBoundsInScreen(r);
                     if(!memo.geometry(relative(r.left,window.left,window.width()),relative(r.top,window.top,window.height()),
                             relative(r.right,window.left,window.width()),relative(r.bottom,window.top,window.height())))continue;
                 }
-                if(tryNode(node,pkg,window,c,false,1))return true;
+                if(tryNode(node,pkg,window,c,false,1,null,memo))return true;
             }
             return false;
         }finally{for(AccessibilityNodeInfo node:results)node.recycle();}
@@ -499,6 +501,9 @@ public final class NodeEngine {
         return tryNode(node,pkg,window,config,videoMode,tier,null);
     }
     private boolean tryNode(AccessibilityNodeInfo node, String pkg, Rect window, Config config, boolean videoMode,int tier,NodeCheck reference) {
+        return tryNode(node,pkg,window,config,videoMode,tier,reference,null);
+    }
+    private boolean tryNode(AccessibilityNodeInfo node, String pkg, Rect window, Config config, boolean videoMode,int tier,NodeCheck reference,RuleMemo hint) {
         if (!node.isVisibleToUser() || !node.isEnabled() || node.isPassword() || node.isEditable()
                 || node.isCheckable() || node.isScrollable() || node.getPackageName() == null
                 || !pkg.contentEquals(node.getPackageName())) return false;
@@ -517,19 +522,32 @@ public final class NodeEngine {
                 || node.getPackageName() == null || !pkg.contentEquals(node.getPackageName())) return false;
         AccessibilityNodeInfo current = environment.root();
         if (current == null) return false;
+        Rect currentWindow = new Rect();
         try {
             if (current.getWindowId() != node.getWindowId() || current.getPackageName() == null
                     || !pkg.contentEquals(current.getPackageName())) return false;
-            Rect currentWindow = new Rect();
             current.getBoundsInScreen(currentWindow);
             node.getBoundsInScreen(bounds);
             if (!safeNode(node,pkg,bounds,currentWindow,videoMode)) return false;
         } finally { current.recycle(); }
         text = node.getText() == null ? "" : node.getText().toString().trim();
+        boolean fromNodeText=!text.isEmpty();
         if (text.isEmpty() && node.getContentDescription() != null) text = node.getContentDescription().toString().trim();
         // Relation revalidation may perform bounded IPC; do it BEFORE the final lock/config/time gates.
         if(reference!=null && !reference.matches(node,environment.config()))return false;
         if(reference!=null)referencePhase=ReferencePhase.TARGET;
+        if(hint!=null && (!hint.resolvedCandidate(text,fromNodeText?RuleMemo.Source.TEXT:RuleMemo.Source.DESCRIPTION,node.getViewIdResourceName())
+                || !hint.context(pkg,currentActivity,appMetadata,currentWindow.left,currentWindow.top,currentWindow.width(),currentWindow.height())
+                || !hint.geometry(relative(bounds.left,currentWindow.left,currentWindow.width()),relative(bounds.top,currentWindow.top,currentWindow.height()),
+                        relative(bounds.right,currentWindow.left,currentWindow.width()),relative(bounds.bottom,currentWindow.top,currentWindow.height()))))return false;
+        RuleMemo memo=null;
+        if(tier==1 && !videoMode)try{
+            memo=new RuleMemo(pkg,currentActivity,appVersion,node.getViewIdResourceName(),text,currentWindow.width(),currentWindow.height(),
+                    relative(bounds.left,currentWindow.left,currentWindow.width()),relative(bounds.top,currentWindow.top,currentWindow.height()),
+                    relative(bounds.right,currentWindow.left,currentWindow.width()),relative(bounds.bottom,currentWindow.top,currentWindow.height()),
+                    new RuleMemo.Scope(appMetadata.name,currentWindow.left,currentWindow.top,
+                            fromNodeText?RuleMemo.Source.TEXT:RuleMemo.Source.DESCRIPTION));
+        }catch(IllegalArgumentException invalid){ /* Unknown activity/version/ID is not memorized. */ }
         // Revalidate latest configuration immediately before any side effect.
         Config latest = environment.config();
         long now = SystemClock.elapsedRealtime();
@@ -544,12 +562,6 @@ public final class NodeEngine {
         lastAction = now;
         if (videoMode) videoGate.attempt("video", now);
         else gate.recordAttempt(now); // Even a failed action consumes the session budget.
-        RuleMemo memo=null;
-        if(tier==1 && !videoMode)try{
-            memo=new RuleMemo(pkg,currentActivity,appVersion,node.getViewIdResourceName(),text,window.width(),window.height(),
-                    relative(bounds.left,window.left,window.width()),relative(bounds.top,window.top,window.height()),
-                    relative(bounds.right,window.left,window.width()),relative(bounds.bottom,window.top,window.height()));
-        }catch(IllegalArgumentException invalid){ /* Unknown activity/version/ID is not memorized. */ }
         passAttempted=true;
         if(reference!=null)reference.attempted(now);
         boolean success = node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
@@ -572,17 +584,28 @@ public final class NodeEngine {
         Config c=environment.config();String pkg=verifyingPackage;
         if(!c.master || !environment.consented() || locked() || c.localRevision!=verifyingRevision
                 || !Policy.allowedPackage(pkg,OWN_PACKAGE,c.enabledApps,c.whitelist)) {cancelVerification();return;}
-        AccessibilityNodeInfo root=environment.root();boolean valid=false,present=true;
+        AccessibilityNodeInfo root=environment.root();boolean valid=false,present=true;Rect verifiedWindow=null;
         try {
             valid=root!=null && root.getPackageName()!=null && pkg.contentEquals(root.getPackageName());
-            if(valid)present=verifying.refresh() && verifying.isVisibleToUser();
+            if(valid){
+                present=verifying.refresh() && verifying.isVisibleToUser();
+                if(verifyingMemo!=null){verifiedWindow=new Rect();root.getBoundsInScreen(verifiedWindow);}
+            }
         }catch(RuntimeException stale){valid=false;}
         finally {if(root!=null)root.recycle();}
         boolean confirmed=outcome.observe(valid,present);
         if(confirmed || ++verificationReads>=3) {
-            RuleMemo memo=verifyingMemo;long revision=verifyingRevision;
+            RuleMemo memo=verifyingMemo;long revision=verifyingRevision,memoGeneration=memos.generation();
             cancelVerification();environment.onAttempt(pkg,confirmed);
-            if(confirmed && memo!=null && revision==environment.config().localRevision)memos.remember(memo);
+            // Hint publication is not action authorization. Read package metadata only after confirmed
+            // disappearance, outside scan clocks, then recheck reset/config/policy before retaining it.
+            if(confirmed && memo!=null && verifiedWindow!=null){
+                AppVersion fresh=readVersion(pkg);Config latest=environment.config();
+                if(revision==latest.localRevision && latest.master && environment.consented() && !locked()
+                        && pkg.equals(foreground) && Policy.allowedPackage(pkg,OWN_PACKAGE,latest.enabledApps,latest.whitelist)
+                        && memo.context(pkg,currentActivity,fresh,verifiedWindow.left,verifiedWindow.top,verifiedWindow.width(),verifiedWindow.height()))
+                    memos.remember(memo,memoGeneration);
+            }
         } else handler.postDelayed(verifyTask,200);
     }
 

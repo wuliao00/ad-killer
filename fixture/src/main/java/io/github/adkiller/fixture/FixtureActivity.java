@@ -18,7 +18,12 @@ public class FixtureActivity extends Activity {
         FrameLayout root=new FrameLayout(this);root.setBackgroundColor(0xFFF6F7F9);
         TextView note=new TextView(this);note.setText("fixture-click-count:0");note.setId(R.id.click_count);note.setTextColor(0xFF17221E);note.setGravity(Gravity.CENTER);
         root.addView(note,new FrameLayout.LayoutParams(-1,-1));
-        Button skip=new Button(this);skip.setText("跳过广告");skip.setId(R.id.skip);final int[] clicks={0};skip.setOnClickListener(v->note.setText("fixture-click-count:"+(++clicks[0])));
+        Button skip=new Button(this);String caption=getIntent().getBooleanExtra("memoAlternateLabel",false)?"Skip ad":"跳过广告";
+        if(getIntent().getBooleanExtra("memoDescription",false))skip.setContentDescription(caption);else skip.setText(caption);
+        skip.setId(R.id.skip);final int[] clicks={0};skip.setOnClickListener(v->{
+            note.setText("fixture-click-count:"+(++clicks[0]));
+            if(getIntent().getBooleanExtra("memoHideOnClick",false))skip.setVisibility(android.view.View.GONE);
+        });
         FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(dp(110),dp(48),Gravity.TOP|Gravity.RIGHT);
         p.topMargin=dp(24);p.rightMargin=dp(16);root.addView(skip,p);
         if(getIntent().getBooleanExtra("ordered",false)){
