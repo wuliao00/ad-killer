@@ -836,3 +836,9 @@ requested64. API34check145864429731 component preview TIME wall154340998ns/threa
 refused elapsed154204132ns/gap65788305ns/charged42886/requested64. Original150ms budget and
 strict assertions retained; this pattern increment is not a fix for those failures or evidence of
 GC/OS scheduling causation. No identical-SHA rerun to hide prior results.
+
+
+First v11 run28aaf46 /47608857757 failed at app test compilation: the new sharing fixture
+incorrectly named the existing GkdSharing.Runtime API as Session. Production app and selector
+compiled and selector tests passed; app unit tests and device matrix did not run. The correction
+only uses the actual existing Runtime test API, with all assertions and runtime logic unchanged.

@@ -102,15 +102,15 @@ public final class GkdVersionPatternTest {
         RuleImport.Report report=parse(source(pattern("v.*"),a,b));assertEquals(2,report.rules.size());
         assertTrue(report.rules.get(0).gkd.versionName.patternSchema);
         Rule first=enabled(report.rules.get(0)),second=enabled(report.rules.get(1));
-        GkdSharing.Session bound=new GkdSharing.Session(Arrays.asList(first,second));assertNotNull(bound.state(first,1,101));
-        assertNull(new GkdSharing.Session(Arrays.asList(first,report.rules.get(1))).state(first,1,101));
+        GkdSharing.Runtime bound=new GkdSharing.Runtime(Arrays.asList(first,second));assertNotNull(bound.state(first,1,101));
+        assertNull(new GkdSharing.Runtime(Arrays.asList(first,report.rules.get(1))).state(first,1,101));
         JSONObject changed=b.put("versionName",new JSONObject().put("pattern","v[0-9]+"));
         assertTrue(parse(source(pattern("v.*"),a,changed)).rules.isEmpty());
         Rule other=enabled(parse(source(pattern("v[0-9]+"),a,rule().put("key",1).put("actionMaximumKey",0))).rules.get(1));
         // Keep the same group identity to exercise edit/import conflict rejection, not just separate scopes.
         JSONObject edited=second.gkd.json();edited.getJSONArray("versionName").getJSONObject(0).getJSONObject("versionName").put("pattern","v[0-9]+");
         Rule conflict=new Rule(second.id,second.packageName,second.label,second.viewId,true,true,new GkdSpec(edited));
-        assertNull(new GkdSharing.Session(Arrays.asList(first,conflict)).state(first,1,101));
+        assertNull(new GkdSharing.Runtime(Arrays.asList(first,conflict)).state(first,1,101));
         assertNotEquals(first.gkd.versionName.signature,other.gkd.versionName.signature);
     }
     @Test public void seededLiteralAndWildcardCasesAgreeWithIndependentOracle()throws Exception{
