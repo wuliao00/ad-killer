@@ -58,6 +58,7 @@ final class MemoProbe {
                         .putExtra("memoHideOnClick",true).putExtra("memoAlternateLabel",scenario==2)
                         .putExtra("memoDescription",scenario==4 || scenario==5));
                 int window=waitWindow(automation,PKG);automation.waitForIdle(500,5000);assertCounter(automation,0);
+                assertLabel(automation,scenario==2?"Skip ad":"跳过广告",scenario==4 || scenario==5);
                 boolean hit=scenario!=6;
                 long expectedMemo=(scenario==1 || scenario==5)?1:0;
                 int before=attempts.get(),confirmedBefore=confirmed.get();
@@ -93,6 +94,18 @@ final class MemoProbe {
             SystemClock.sleep(100);
         }
         throw new AssertionError("Memo fixture foreground missing");
+    }
+    private static void assertLabel(UiAutomation automation,String expected,boolean description){
+        AccessibilityNodeInfo root=automation.getRootInActiveWindow();check(root!=null,"Memo fixture root missing");
+        try{
+            List<AccessibilityNodeInfo> targets=root.findAccessibilityNodeInfosByViewId(PKG+":id/skip");
+            try{
+                check(targets.size()==1 && targets.get(0).refresh() && targets.get(0).isVisibleToUser(),"Memo fixture not ready");
+                AccessibilityNodeInfo node=targets.get(0);CharSequence text=node.getText(),desc=node.getContentDescription();
+                check(expected.contentEquals(description?desc==null?"":desc:text==null?"":text),"Memo fixture literal transformed: text="+text+" desc="+desc);
+                if(description)check(text==null || text.toString().trim().isEmpty(),"Memo description fixture still has text");
+            }finally{for(AccessibilityNodeInfo node:targets)node.recycle();}
+        }finally{root.recycle();}
     }
     private static void assertCounter(UiAutomation automation,int expected){
         AccessibilityNodeInfo root=automation.getRootInActiveWindow();check(root!=null,"Memo fixture root missing");

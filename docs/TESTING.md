@@ -876,3 +876,18 @@ explicitly not a claim to have measured total work; caller callbacks and remote 
 outside that metric. Original150/600/1500ms scheduling, selector/tree/component budgets, final
 click authorization and all previous strict tests remain. Historical component/selectorTIME
 failures remain unresolved; a green scope run cannot retrospectively repair them.
+
+
+First scoped run7e4101c /47611914083: build/JVM (including10 new cases)/Lint/core/source/
+manifest passed. API26check145965512715 and API34check145965690500 completed the original
+CascadeProbe and reached newMemoProbe scene2, but the alternate Latin-label scene had3 scans/
+0memoHits instead of1. The theme can transform Button text to all caps whereas native rules
+intentionally match exact literals; the test fixture now explicitly disables allCaps only for
+its memoAlternateLabel mode and verifies the real accessibility literal/source before scanning.
+Production case sensitivity, rules, budgets and assertions are unchanged; this is not an inferred
+selector deadline. Scene0 natural learning and scene1 exact reuse passed on26/34 before failure.
+
+API35check145964470597 failed earlier in the real screenshot probe: "Actual captured components
+did not finish". That assertion conflates null admission with missing callback; no component result/
+checkpoint was available. Do NOT relabel it TIME or claim an OS/GC/queue cause. Cascade/Memo/DNS/
+locale did not run there. Failure is retained; fixture correction is not a fix for that worker issue.

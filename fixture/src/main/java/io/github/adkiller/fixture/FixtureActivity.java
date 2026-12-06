@@ -19,6 +19,8 @@ public class FixtureActivity extends Activity {
         TextView note=new TextView(this);note.setText("fixture-click-count:0");note.setId(R.id.click_count);note.setTextColor(0xFF17221E);note.setGravity(Gravity.CENTER);
         root.addView(note,new FrameLayout.LayoutParams(-1,-1));
         Button skip=new Button(this);String caption=getIntent().getBooleanExtra("memoAlternateLabel",false)?"Skip ad":"跳过广告";
+        // Exact Latin test literals must not depend on the theme's textAllCaps transformation.
+        if(getIntent().getBooleanExtra("memoAlternateLabel",false))skip.setAllCaps(false);
         if(getIntent().getBooleanExtra("memoDescription",false))skip.setContentDescription(caption);else skip.setText(caption);
         skip.setId(R.id.skip);final int[] clicks={0};skip.setOnClickListener(v->{
             note.setText("fixture-click-count:"+(++clicks[0]));
