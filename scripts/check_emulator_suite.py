@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location('emulator_suite', ROOT / 'scripts/emulator_suite.py')
 suite = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(suite)
-STAGES = ('learning-capture', 'cascade', 'memo', 'activity-scope', 'prerequisites', 'private-dns', 'locales', *suite.LAYOUTS)
+STAGES = ('learning-capture', 'cascade', 'memo', 'activity-scope', 'prerequisites', 'advanced', 'private-dns', 'locales', *suite.LAYOUTS)
 count = 0
 
 
@@ -40,7 +40,7 @@ class Device:
             name = 'learning-capture' if scenario == 'capture' else scenario
             self.stages.append(name)
             marker = {'capture': 'PASS: real window screenshot' if self.api >= 34 else 'PASS: legacy ordinary service connects',
-                      'cascade': 'PASS: bounded cascade', 'memo': 'PASS: scoped confirmed node hints', 'activity-scope': 'PASS: bounded Activity prefix scope', 'prerequisites': 'PASS: bounded same-group prerequisites',
+                      'cascade': 'PASS: bounded cascade', 'memo': 'PASS: scoped confirmed node hints', 'activity-scope': 'PASS: bounded Activity prefix scope', 'prerequisites': 'PASS: bounded same-group prerequisites', 'advanced': 'PASS: separately authorized advanced chains',
                       'private-dns': 'PASS: private DNS UID guard', 'locales': 'PASS: actual app locales'}.get(scenario, 'PASS: launcher/icon')
             if name == self.failure:
                 if self.mode == 'transport':
@@ -124,7 +124,7 @@ with tempfile.TemporaryDirectory() as directory:
         bad = copy.deepcopy(saved)
         bad['stages'][0][key] = value
         corruptions.append(bad)
-    for stages in (saved['stages'][:-1], saved['stages'] + saved['stages'][:1], [saved['stages'][0]] * 14):
+    for stages in (saved['stages'][:-1], saved['stages'] + saved['stages'][:1], [saved['stages'][0]] * 15):
         bad = copy.deepcopy(saved)
         bad['stages'] = stages
         corruptions.append(bad)

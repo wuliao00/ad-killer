@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a check payload from the actual UI logs; no GitHub writes or test execution."""
 import json, os, pathlib, io, base64
-logs = [p for p in pathlib.Path(os.environ.get('REPORT_DIRECTORY', '.test-screenshots')).glob('*.txt') if p.name not in ('learning-capture.txt', 'cascade.txt', 'private-dns.txt', 'locales.txt', 'memo.txt', 'activity-scope.txt', 'prerequisites.txt')]
+logs = [p for p in pathlib.Path(os.environ.get('REPORT_DIRECTORY', '.test-screenshots')).glob('*.txt') if p.name not in ('learning-capture.txt', 'cascade.txt', 'private-dns.txt', 'locales.txt', 'memo.txt', 'activity-scope.txt', 'prerequisites.txt', 'advanced.txt')]
 setup = (pathlib.Path(os.environ.get('REPORT_DIRECTORY', '.test-screenshots')) / 'emulator-setup.log')
 setup_text = setup.read_text(errors='replace')[-10000:] if setup.exists() else 'Emulator script did not start'
 capture = (pathlib.Path(os.environ.get('REPORT_DIRECTORY', '.test-screenshots')) / 'learning-capture.txt')
@@ -22,6 +22,10 @@ prerequisites = (pathlib.Path(os.environ.get('REPORT_DIRECTORY', '.test-screensh
 prerequisites_ok = prerequisites.exists() and 'PASS: bounded same-group prerequisites' in prerequisites.read_text() and 'FAIL:' not in prerequisites.read_text()
 text += '\n' + (prerequisites.read_text(errors='replace') if prerequisites.exists() else 'Prerequisites probe did not run')
 
+advanced = (pathlib.Path(os.environ.get('REPORT_DIRECTORY', '.test-screenshots')) / 'advanced.txt')
+advanced_ok = advanced.exists() and 'PASS: separately authorized advanced chains' in advanced.read_text() and 'FAIL:' not in advanced.read_text()
+text += '\n' + (advanced.read_text(errors='replace') if advanced.exists() else 'Advanced chain probe did not run')
+
 dns = (pathlib.Path(os.environ.get('REPORT_DIRECTORY', '.test-screenshots')) / 'private-dns.txt')
 dns_ok = dns.exists() and 'PASS: private DNS UID guard' in dns.read_text() and 'FAIL:' not in dns.read_text()
 text += '\n' + (dns.read_text(errors='replace') if dns.exists() else 'Private DNS probe did not run')
@@ -34,22 +38,22 @@ manifest_path = pathlib.Path(os.environ.get('REPORT_DIRECTORY', '.test-screensho
 manifest_ok = False
 try:
     manifest = json.loads(manifest_path.read_text())
-    expected = {'learning-capture', 'cascade', 'memo', 'activity-scope', 'prerequisites', 'private-dns', 'locales',
+    expected = {'learning-capture', 'cascade', 'memo', 'activity-scope', 'prerequisites', 'advanced', 'private-dns', 'locales',
                 'default', 'dark', 'dark-dynamic', 'large-font', 'compact-large', 'reduced-motion', 'tablet'}
     stages = manifest['stages']
     manifest_ok = (type(manifest['schema']) is int and manifest['schema'] == 1 and manifest['complete'] is True
                    and manifest['passed'] is True and manifest['setupFailures'] == []
                    and manifest['screenshotPullPassed'] is True and type(manifest['screenshots']) is int and manifest['screenshots'] == 77
-                   and len(stages) == 14 and {s['name'] for s in stages} == expected
+                   and len(stages) == 15 and {s['name'] for s in stages} == expected
                    and all(s['passed'] is True and type(s['exitCode']) is int and s['exitCode'] == 0 and s['timedOut'] is False for s in stages))
     text += '\nSuite execution status:\n' + json.dumps(manifest, sort_keys=True)
 except (OSError, ValueError, KeyError, TypeError):
     text += '\nFAIL: Suite execution manifest missing or invalid; incomplete execution is not success'
-ok = dns_ok and cascade_ok and activity_ok and prerequisites_ok and memo_ok and locales_ok and manifest_ok and capture.exists() and capture_marker in capture.read_text() and 'FAIL:' not in capture.read_text() and len(logs) == 7 and all('PASS: launcher/icon' in p.read_text() and 'FAIL:' not in p.read_text() for p in logs)
+ok = dns_ok and cascade_ok and activity_ok and prerequisites_ok and advanced_ok and memo_ok and locales_ok and manifest_ok and capture.exists() and capture_marker in capture.read_text() and 'FAIL:' not in capture.read_text() and len(logs) == 7 and all('PASS: launcher/icon' in p.read_text() and 'FAIL:' not in p.read_text() for p in logs)
 # Continuing after failures must not push the original refusal out of the bounded check summary.
 failure_details = []
 for name, marker in [('learning-capture', capture_marker), ('cascade', 'PASS: bounded cascade'),
-                     ('memo', 'PASS: scoped confirmed node hints'), ('activity-scope', 'PASS: bounded Activity prefix scope'), ('prerequisites', 'PASS: bounded same-group prerequisites'), ('private-dns', 'PASS: private DNS UID guard'),
+                     ('memo', 'PASS: scoped confirmed node hints'), ('activity-scope', 'PASS: bounded Activity prefix scope'), ('prerequisites', 'PASS: bounded same-group prerequisites'), ('advanced', 'PASS: separately authorized advanced chains'), ('private-dns', 'PASS: private DNS UID guard'),
                      ('locales', 'PASS: actual app locales'), *[(n, 'PASS: launcher/icon') for n in
                      ('default','dark','dark-dynamic','large-font','compact-large','reduced-motion','tablet')]]:
     path = pathlib.Path(os.environ.get('REPORT_DIRECTORY', '.test-screenshots')) / (name + '.txt')

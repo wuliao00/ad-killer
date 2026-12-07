@@ -65,6 +65,7 @@ final class LocaleProbe {
                     exerciseNotificationUi(test,main);
                     ImportReportProbe.run(test,main);
                     exerciseSourceSharingDetails(test,main);
+                    exerciseAdvancedConsent(test,main,store);
                     exerciseImportConfirmations(test,main,store);
                 }finally{onMain(test,main::finish);test.waitForIdleSync();}
                 // Resource localization cannot translate or enable the saved Chinese matching literal.
@@ -278,6 +279,36 @@ final class LocaleProbe {
         });
         check(before.equals(test.getTargetContext().getSharedPreferences("local",0).getAll()),"Notification UI builder changed private state");
     }
+    private static void exerciseAdvancedConsent(UiSmokeInstrumentation test,Activity activity,Store store)throws Exception{
+        Config before=store.load();String baseline=before.toJson().toString();long revision=before.localRevision;
+        String dns=new PrivateDnsJournal(test.getTargetContext()).read();
+        AlertDialog disclosure=open(test,activity,"advancedDialog",new Class<?>[]{});
+        try{onMain(test,()->{check(containsSubstring(disclosure.getWindow().getDecorView(),activity.getString(R.string.advanced_body)),"Missing localized advanced limits");disclosure.cancel();});}
+        finally{onMain(test,disclosure::dismiss);}
+        check(baseline.equals(store.load().toJson().toString()) && revision==store.load().localRevision,"Viewing advanced disclosure authorized automation");
+        String[] packages={"com.example.video","com.example.safe","com.example.unselected"};boolean[] selected={true,true,true};
+        try{
+            for(boolean accept:new boolean[]{false,true}){
+                AlertDialog dialog=open(test,activity,"confirmAdvancedApps",new Class<?>[]{String[].class,boolean[].class},packages,selected);
+                try{onMain(test,()->{
+                    check(containsSubstring(dialog.getWindow().getDecorView(),activity.getString(R.string.advanced_body)),"Advanced second confirmation not localized");
+                    if(accept)dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();else dialog.cancel();
+                });test.waitForIdleSync();}
+                finally{onMain(test,dialog::dismiss);}
+                Config actual=store.load();
+                if(!accept)check(baseline.equals(actual.toJson().toString()) && revision==actual.localRevision,"Canceling advanced confirmation changed authorization");
+                else{
+                    check(!actual.master && actual.advancedApps.equals(java.util.Collections.singleton("com.example.video")),"Advanced confirmation enabled automation or widened app scope");
+                    check(actual.enabledApps.equals(before.enabledApps) && actual.whitelist.equals(before.whitelist) && actual.rules.get(0).label.equals(before.rules.get(0).label),"Advanced authorization changed rules or app allowlist");
+                }
+            }
+            AlertDialog revoke=open(test,activity,"packageDialog",new Class<?>[]{String.class,String.class},"com.example.video","original app label");
+            try{onMain(test,()->revoke.getListView().performItemClick(revoke.getListView().getChildAt(2),2,2));test.waitForIdleSync();}
+            finally{onMain(test,revoke::dismiss);}
+            check(store.load().advancedApps.isEmpty() && store.load().whitelist.contains("com.example.video"),"Whitelist did not revoke advanced authorization");
+            check(Objects.equals(dns,new PrivateDnsJournal(test.getTargetContext()).read()),"Advanced consent changed DNS recovery");
+        }finally{store.save(before);}
+    }
     private static void exerciseSourceSharingDetails(UiSmokeInstrumentation test,Activity activity)throws Exception{
         SharedPreferences prefs=test.getTargetContext().getSharedPreferences("local",0);Map<String,?> before=prefs.getAll();
         String dns=new PrivateDnsJournal(test.getTargetContext()).read();
@@ -360,7 +391,7 @@ final class LocaleProbe {
             }
             store.save(before);
             Config incoming=Config.fromJson(original);incoming.master=true;incoming.privileged=true;incoming.manualExit=true;
-            incoming.biliPause=true;incoming.logging=true;incoming.videoApps.add("com.example.video");
+            incoming.biliPause=true;incoming.logging=true;incoming.videoApps.add("com.example.video");incoming.advancedApps.add("com.example.video");
             Config sanitized=Config.fromImport(incoming.toJson().toString());
             String baseline=store.load().toJson().toString();long baselineRevision=store.load().localRevision;
             for(boolean accept:new boolean[]{false,true}){
@@ -375,7 +406,7 @@ final class LocaleProbe {
                     if(!accept)check(baseline.equals(actual.toJson().toString()) && baselineRevision==actual.localRevision,"Canceling native import changed config");
                     else{
                         check(actual.toJson().toString().equals(sanitized.toJson().toString()),"Native import changed original rule data");
-                        check(!actual.master && !actual.privileged && !actual.manualExit && !actual.biliPause && !actual.logging && actual.videoApps.isEmpty(),"Native import activated a gated scenario");
+                        check(!actual.master && !actual.privileged && !actual.manualExit && !actual.biliPause && !actual.logging && actual.videoApps.isEmpty() && actual.advancedApps.isEmpty(),"Native import activated a gated scenario");
                     }
                 }finally{onMain(test,dialog::dismiss);}
             }

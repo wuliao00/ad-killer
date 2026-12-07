@@ -1,0 +1,8 @@
+<resources>
+    <string name="advanced_title">"Advanced subscription chains · experimental"</string>
+    <string name="advanced_count">"Separately authorized: %1$d apps · off by default"</string>
+    <string name="advanced_select">"Select enabled, non-whitelisted apps"</string>
+    <string name="advanced_confirm">"Authorize advanced mode separately?"</string>
+    <string name="advanced_saved">"Advanced authorization saved; automation paused. Review rules before manually enabling."</string>
+    <string name="advanced_body">"Separate from conservative mode. Only selected, enabled, non-whitelisted apps and complete, all-enabled preKeys graphs qualify. At most 3 distinct rule actions within 10 seconds, at least 1500ms apart. Each prior action must be platform-accepted and its original target absent in two consecutive checks before a fresh complete-tree query for a direct successor. No historical-hit set, unrelated root, retry or cross-window continuation. Failure, unconfirmed outcome, window/Activity/version/config changes, pause or lock stop the chain. Native/built-in rules remain single-attempt. No coordinates, screenshots or content events. Errors and reward loss remain possible; disappearance does not prove ad skipping. This is NOT full GKD scheduling or long-running/cross-group/arbitrary actions. Initial checks remain 150/600/1500ms; advanced continuation adds one fresh query only after confirmation, within 10 seconds, never polling. Export/import clear this authorization. Confirmation pauses automation, never enables it. Revoke through app selection or whitelist."</string>
+</resources>

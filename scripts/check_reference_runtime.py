@@ -151,7 +151,7 @@ assert 'versionCode!=null && !versionCode.matches(version)' in spec
 assert 'layer.has("versionCodes") || layer.has("excludeVersionCodes")' in spec
 assert 'versionCoded(versionNamed(queryScoped(ordered(' in importer
 assert '共享组版本代码条件必须一致' in importer and '!Objects.equals(codeSignature(group.get(0)),codeSignature(rule))' in sharing
-assert 'if(valid && (rule.gkd.versionName!=null || rule.gkd.versionCode!=null))' in engine
+assert 'if(valid && (rule.gkd.versionName!=null || rule.gkd.versionCode!=null || advanced!=null && rule.gkd.prerequisites!=null))' in engine
 for token in ('codeCase<9','Modern code was not re-read before action authorization',
               'Modern code duplicate event re-read metadata or rearmed action','Modern code changed first-hit/three-pass cap'):
     assert token in probe,token

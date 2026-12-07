@@ -24,7 +24,7 @@ assert 'nodeRule(node, pkg, latest,tier)' in engine and 'environment.mayClick(pk
 print('PASS: window-only subscriptions, 150ms debounce, bounded node-query cascade, no coordinate/screenshot fallback (source checks only)')
 
 plan=(base/'core/NodeScanPlan.java').read_text()
-assert 'NodeScanPlan plan=new NodeScanPlan(scoped,startup,config.builtin,scene,videoScan)' in engine
+assert 'NodeScanPlan plan=new NodeScanPlan(scoped,startup,config.builtin,scene,videoScan,gate.canAttempt(pkg,lastScan))' in engine
 scan=engine.split('private void scan(String pkg)',1)[1].split('private long timingElapsed',1)[0]
 assert scan.index('if(!plan.needsRoot)return') < scan.index('root=environment.root()')
 assert 'if(plan.nativeL1 && tryFast(' in scan
@@ -32,8 +32,8 @@ assert 'if(plan.needsMainTree)queue.add' in scan
 assert 'if(plan.nativeL1)for' in scan and 'if(plan.legacyL2)' in scan
 assert 'if(plan.referenceL2 && tryReferences(pkg,config))' in scan
 assert scan.index('if(plan.nativeL1)for') < scan.index('if(plan.referenceL2 && tryReferences')
-for literal in ('nativeL1=startup && (builtin || !index.nativeRules.isEmpty())',
-                'legacyL2=startup && !index.orderedSubscriptions',
+for literal in ('nativeL1=startup && nodeActions && (builtin || !index.nativeRules.isEmpty())',
+                'legacyL2=startup && nodeActions && !index.orderedSubscriptions',
                 'rule->!rule.gkd.reference', 'rule->rule.gkd.reference || index.orderedSubscriptions',
                 'needsMainTree=nativeL1 || legacyL2 || video',
                 'needsRoot=needsMainTree || scene || referenceL2'):

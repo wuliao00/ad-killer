@@ -493,6 +493,9 @@ final class CascadeProbe {
         return launchFixture(test,automation,activity,false,false);
     }
     static int launchFixture(Instrumentation test,UiAutomation automation,String activity,boolean ordered,boolean editable)throws Exception{
+        return launchFixture(test,automation,activity,ordered,editable,false,false);
+    }
+    static int launchFixture(Instrumentation test,UiAutomation automation,String activity,boolean ordered,boolean editable,boolean advanced,boolean keep)throws Exception{
         // These cases isolate Activity clocks, not cold transition visibility. On API26 package/window
         // equality can precede the new tree (one observed node), so wait for idle and a visible target.
         test.getTargetContext().startActivity(new Intent(test.getTargetContext(),io.github.adkiller.ui.MainActivity.class)
@@ -500,7 +503,7 @@ final class CascadeProbe {
         waitWindow(automation,test.getTargetContext().getPackageName());
         test.getTargetContext().startActivity(new Intent().setComponent(new ComponentName(PKG,activity))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK|Intent.FLAG_ACTIVITY_NO_ANIMATION)
-                .putExtra("ordered",ordered).putExtra("editable",editable));
+                .putExtra("ordered",ordered).putExtra("editable",editable).putExtra("advancedChain",advanced).putExtra("advancedKeepTarget",keep));
         waitWindow(automation,PKG);automation.waitForIdle(500,5000);
         AccessibilityNodeInfo root=automation.getRootInActiveWindow();check(root!=null,"Settled fixture root missing");
         try{

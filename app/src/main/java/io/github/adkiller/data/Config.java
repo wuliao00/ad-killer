@@ -18,6 +18,7 @@ public final class Config {
     public boolean biliPause;
     public boolean manualExit;
     public final Set<String> videoApps = new HashSet<>();
+    public final Set<String> advancedApps = new HashSet<>();
     public boolean builtin = true;
     public boolean logging = false;
     public final Set<String> enabledApps = new HashSet<>();
@@ -28,6 +29,7 @@ public final class Config {
         JSONObject json = new JSONObject().put("version", rules.stream().anyMatch(r -> r.gkd != null) ? 2 : 1).put("master", master)
                 .put("manualExit", manualExit).put("biliPause", biliPause).put("privileged", privileged).put("builtin", builtin).put("logging", logging);
         json.put("videoApps", new JSONArray(videoApps.stream().sorted().toArray()));
+        json.put("advancedApps", new JSONArray(advancedApps.stream().sorted().toArray()));
         json.put("enabledApps", new JSONArray(enabledApps.stream().sorted().toArray()));
         json.put("whitelist", new JSONArray(whitelist.stream().sorted().toArray()));
         JSONArray list = new JSONArray();
@@ -49,6 +51,7 @@ public final class Config {
         result.builtin = bool(json, "builtin");
         result.logging = json.has("logging") && bool(json, "logging");
         if (json.has("videoApps")) readPackages(json.getJSONArray("videoApps"), result.videoApps);
+        if (json.has("advancedApps")) readPackages(json.getJSONArray("advancedApps"), result.advancedApps);
         readPackages(json.getJSONArray("enabledApps"), result.enabledApps);
         readPackages(json.getJSONArray("whitelist"), result.whitelist);
         JSONArray rules = json.getJSONArray("rules");
@@ -73,6 +76,7 @@ public final class Config {
         config.manualExit = false;
         config.biliPause = false;
         config.videoApps.clear();
+        config.advancedApps.clear();
         config.logging = false;
         return config;
     }

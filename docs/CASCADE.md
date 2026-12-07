@@ -419,3 +419,28 @@ L1查询提示现在必须绑定已知版本代码**及名称**、包名、Activ
 
 新增10项JVM及独立MemoProbe的13场景真实fixture回归（注入版本元数据）。fixture只有显式测试extra才
 隐藏点击目标/改用description或替代跳过文案，原有计数/安全fixture默认行为不改。
+
+
+## Separate advanced authorization (experimental bounded chain, not full GKD)
+
+The limits above describe the default unless a specifically authorized advanced graph is being
+executed. Advanced authorization is initially empty, is selected per already-enabled, non-allowlisted
+app in Rules, and requires a separate limits disclosure and second confirmation. Confirmation
+pauses the master switch. External backup import and UI export clear this authorization; app ignore
+or allowlisting revokes it. It is not inherited from a subscription or enabled by importing rules.
+
+The shared ordinary/Shizuku NodeEngine can execute one root followed by at most two distinct
+**direct** successors in the existing complete, all-enabled, same-group v13 preKeys graph. Every
+attempt must remain within the original foreground 10 seconds, at least 1500ms apart. Platform
+ACTION_CLICK acceptance alone is insufficient to continue: the original target must be absent in
+two consecutive valid reads. Then exactly one continuation lookup gets a fresh complete tree and
+revalidates the same rule, geometry, safe skip text, installed version, policy, lock, config,
+observed package-qualified Activity and window immediately before dispatch. No original node is
+queued for later clicking. An unconfirmed/failing action, context change, reset, pause, lock or
+expiry terminates the chain. Normal native/legacy/video/pause actions do not receive this chain
+permission. The default SessionGate is unchanged, with one attempt and the original three passes.
+
+This is deliberately **not** full GKD: global groups, cross-group scopeKeys, arbitrary shared
+dependencies/actions, long-running scheduling and visual/coordinate execution are not implemented.
+The package-qualified Activity is a window-event observation, not an authoritative top-task API.
+Tree and selector deadlines remain refusal budgets; they are not made larger or treated as success.

@@ -393,6 +393,7 @@ public final class MainActivity extends LocalizedActivity {
             Config latest = store.load(); latest.enabledApps.remove(pkg); latest.whitelist.remove(pkg);
             if (which == 1) latest.enabledApps.add(pkg);
             if (which == 2) latest.whitelist.add(pkg);
+            if(which!=1)latest.advancedApps.remove(pkg);
             store.save(latest); dialog.dismiss(); fillApps();
         }).setNegativeButton(getString(R.string.common_cancel), null).show();
     }
@@ -438,6 +439,9 @@ public final class MainActivity extends LocalizedActivity {
         LinearLayout video = card();
         action(video, "S", getString(R.string.rules_video), getString(R.string.rules_video_state,c.videoApps.size(),getString(c.manualExit?R.string.status_on:R.string.status_off)), getString(R.string.nav_settings), this::videoDialog);
         marginAdd(content, video, 14);
+        LinearLayout advanced=card();
+        action(advanced,"S",getString(R.string.advanced_title),getString(R.string.advanced_count,c.advancedApps.size()),getString(R.string.common_select),this::advancedDialog);
+        marginAdd(content,advanced,14);
         LinearLayout tools = row();
         tools.addView(button(getString(R.string.rules_new), true, () -> ruleEditor(null)), weighted(0, 1));
         LinearLayout.LayoutParams gap = weighted(0, 1); gap.leftMargin = dp(10);
@@ -683,7 +687,7 @@ public final class MainActivity extends LocalizedActivity {
         if (result != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
         if (request == EXPORT) {
-            Config snapshot = store.load(); snapshot.master = false; snapshot.logging = false; snapshot.privileged = false; snapshot.biliPause = false; snapshot.manualExit = false; snapshot.videoApps.clear();
+            Config snapshot = store.load(); snapshot.master = false; snapshot.logging = false; snapshot.privileged = false; snapshot.biliPause = false; snapshot.manualExit = false; snapshot.videoApps.clear(); snapshot.advancedApps.clear();
             toast(getString(R.string.transfer_exporting));
             worker.execute(() -> {
                 try {
@@ -801,6 +805,33 @@ public final class MainActivity extends LocalizedActivity {
         action(body,"S",getString(R.string.residency_tile),getString(R.string.residency_tile_hint),getString(R.string.residency_info),()->message(getString(R.string.residency_tile_title),getString(R.string.residency_tile_body)));
         marginAdd(body,text(getString(R.string.residency_permission,getString(getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()?R.string.residency_allowed:R.string.residency_denied)),13,MUTED,false),16);
         return new AlertDialog.Builder(this).setTitle(getString(R.string.residency_title)).setView(dialogBody(body)).setPositiveButton(getString(R.string.common_done),null).show();
+    }
+    private AlertDialog advancedDialog() {
+        LinearLayout body=column();body.addView(text(getString(R.string.advanced_body),14,INK,false));
+        marginAdd(body,button(getString(R.string.advanced_select),false,this::advancedAppsDialog),16);
+        return new AlertDialog.Builder(this).setTitle(getString(R.string.advanced_title)).setView(dialogBody(body))
+                .setNegativeButton(getString(R.string.common_cancel),null).show();
+    }
+    private AlertDialog advancedAppsDialog() {
+        Config c=store.load();java.util.Set<String> candidates=new java.util.TreeSet<>(c.advancedApps);
+        for(String pkg:c.enabledApps)if(io.github.adkiller.core.Policy.allowedPackage(pkg,getPackageName(),c.enabledApps,c.whitelist))candidates.add(pkg);
+        if(candidates.isEmpty()){toast(getString(R.string.video_choose_apps_first));return null;}
+        String[] labels=candidates.toArray(new String[0]);boolean[] selected=new boolean[labels.length];
+        for(int i=0;i<labels.length;i++)selected[i]=c.advancedApps.contains(labels[i]);
+        return new AlertDialog.Builder(this).setTitle(getString(R.string.advanced_select))
+                .setMultiChoiceItems(labels,selected,(d,w,v)->selected[w]=v).setNegativeButton(getString(R.string.common_cancel),null)
+                .setPositiveButton(getString(R.string.common_continue),(d,w)->confirmAdvancedApps(labels,selected)).show();
+    }
+    private AlertDialog confirmAdvancedApps(String[] labels,boolean[] selected) {
+        // Copy pending choices; no settings write until this SECOND explicit confirmation.
+        String[] packages=labels.clone();boolean[] choices=selected.clone();
+        if(packages.length!=choices.length || packages.length>1000)throw new IllegalArgumentException("Invalid advanced selection");
+        return new AlertDialog.Builder(this).setTitle(getString(R.string.advanced_confirm)).setMessage(getString(R.string.advanced_body))
+                .setNegativeButton(getString(R.string.common_cancel),null).setPositiveButton(getString(R.string.video_confirm_pause),(d,w)->{
+                    Config latest=store.load();latest.advancedApps.clear();
+                    for(int i=0;i<packages.length;i++)if(choices[i] && io.github.adkiller.core.Policy.allowedPackage(packages[i],getPackageName(),latest.enabledApps,latest.whitelist))latest.advancedApps.add(packages[i]);
+                    latest.master=false;store.save(latest);render();toast(getString(R.string.advanced_saved));
+                }).show();
     }
     private AlertDialog videoDialog() {
         LinearLayout body=column(); Config c=store.load();

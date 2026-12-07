@@ -1063,3 +1063,22 @@ all production/assertion budgets are unchanged.410 injected runner/reporter asse
 prerelease policy/negative-evidence assertions pass locally, as do all13 source/policy scripts,
 Java syntax-only parsing, shell syntax and diff checks. There is no local JDK/SDK; hosted JVM,
 build/lint and API26/34/35 evidence for this new increment is pending. No merge/release yet.
+
+
+## Advanced-mode regression under development
+
+AdvancedSessionTest adds 8 JVM cases for confirmation/spacing, terminal contexts/time/expiry,
+identity scope, three-attempt ceiling, configuration/import safety and continuation work elision.
+AdvancedProbe uses an actual fixture whose first button disappears and exposes a distinct second,
+then third button. Twelve independent scenes cover the default one-attempt cap, real three-step
+chain, unchanged target (no confirmation), authorization refusal, pause, allowlist, installed
+version change, unknown Activity, missing graph member, explicit advanced revocation, reset and
+native-rule isolation. Each checks actual per-target counters and sends 100 duplicate events to
+check that consumed/aborted chains cannot rearm. No synthetic trigger injects a successful chain.
+
+LocaleProbe exercises advanced disclosure, cancel/second confirmation, policy-filtered selection,
+master pause and allowlist revocation in all three app languages; external import clears advanced
+authorization. Runner/reporter require 15 unique completed stages, adding the 180s advanced process
+watchdog (not a recognition budget), with the same 77 screenshots. Added source checks supplement,
+never replace, JVM compilation and emulator behavior. At writing this implementation has not yet
+passed hosted build or emulator validation; do not use this paragraph as acceptance evidence.

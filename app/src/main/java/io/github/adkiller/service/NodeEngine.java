@@ -90,6 +90,7 @@ public final class NodeEngine {
     private io.github.adkiller.core.GkdSharing.Runtime sharedTiming;
     private RuleMemo verifyingMemo;
     private final io.github.adkiller.core.RuleMemoCache memos=new io.github.adkiller.core.RuleMemoCache();
+    private io.github.adkiller.core.AdvancedSession advanced,verifyingAdvanced;
     private final Runnable scanTask = this::runPass;
     private AccessibilityNodeInfo verifying;
     private String verifyingPackage;
@@ -113,6 +114,7 @@ public final class NodeEngine {
         foreground = null; appVersion=-1;appMetadata=AppVersion.UNKNOWN; currentActivity = null; activitySince=-1; startupOpen = false;
         pauseGate.leave(); videoGate.leave();
         gate.reset();
+        if(advanced!=null)advanced.stop();advanced=null;
         budget.reset();
         windowGate.reset();activityObservation.clear();prerequisites=null;activeWindow=-1;index=null;memos.clear();timingStates.clear();timingRevision=Long.MIN_VALUE;sharedTiming=null;
         environment.windowEvents();
@@ -137,6 +139,7 @@ public final class NodeEngine {
                         || !Policy.allowedPackage(pkg, OWN_PACKAGE, latest.enabledApps, latest.whitelist)
                         || now - lastAction < 1500 || !environment.mayClick(pkg, latest)) return false;
                 lastAction = now;
+                if(advanced!=null)advanced.stop();
                 boolean accepted=environment.back();
                 if(accepted && prerequisites!=null)prerequisites.clear();
                 return accepted;
@@ -183,7 +186,7 @@ public final class NodeEngine {
             finally{active.recycle();}
             now=SystemClock.elapsedRealtime(); // The active-window Binder read may have blocked.
             cancelVerification();handler.removeCallbacks(scanTask);handler.removeCallbacks(expireTask);
-            foreground=pkg;prerequisites=null;currentActivity=null;activitySince=-1;startupOpen=allowed;foregroundSince=now;timingStates.clear();sharedTiming=null;timingRevision=Long.MIN_VALUE;
+            foreground=pkg;if(advanced!=null)advanced.stop();advanced=null;prerequisites=null;currentActivity=null;activitySince=-1;startupOpen=allowed;foregroundSince=now;timingStates.clear();sharedTiming=null;timingRevision=Long.MIN_VALUE;
             appVersion=-1;appMetadata=AppVersion.UNKNOWN;
             gate.foreground(pkg,now);budget.reset();pauseGate.leave();videoGate.leave();
             if(allowed)handler.postDelayed(expireTask,SessionGate.WINDOW_MS);
@@ -194,11 +197,13 @@ public final class NodeEngine {
         }
         activityObservation.observe(pkg,activity,windowId,type==WindowGate.STATE);
         if(prerequisites!=null && activityObservation.get(pkg,windowId)==null)prerequisites.clear();
+        if(advanced!=null && !advanced.context(pkg,activityObservation.get(pkg,windowId),windowId,config.localRevision,appMetadata,now))advanced.stop();
         windowGate.foreground(pkg,config.localRevision);
         if(!allowed || (!(startupOpen && gate.canAttempt(pkg,now)) && !contextual(config) && !video(config))
                 || !windowGate.admit(windowId,currentActivity)){rejectedEvents++;return;}
         // Re-read installed version once per admitted context, including same-package window replacements.
         appMetadata=readVersion(pkg);appVersion=appMetadata.code;
+        if(advanced==null && config.advancedApps.contains(pkg))advanced=new io.github.adkiller.core.AdvancedSession(pkg,activityObservation.get(pkg,windowId),windowId,config.localRevision,appMetadata,SystemClock.elapsedRealtime());
         // A new window invalidates pending reads/verification; duplicate events do not reset its timers.
         cancelVerification();handler.removeCallbacks(scanTask);
         clearPendingTiming();
@@ -208,18 +213,19 @@ public final class NodeEngine {
     }
     private void runPass(){
 
-        if(SystemClock.elapsedRealtime()-windowStarted>WindowGate.delay(WindowGate.passes()-1)+350)return;
+        if(!(advanced!=null && advancedWindow(environment.config(),SystemClock.elapsedRealtime())) && SystemClock.elapsedRealtime()-windowStarted>WindowGate.delay(WindowGate.passes()-1)+350)return;
         scan(pendingPackage);
         long now=SystemClock.elapsedRealtime();
         Config c=environment.config();
         if(passAttempted || verifying!=null || !c.master || !environment.consented() || locked() || pendingPackage==null
-                || !pendingPackage.equals(foreground) || !(startupOpen && gate.canAttempt(pendingPackage,now) || contextual(c) || video(c)))return;
+                || !pendingPackage.equals(foreground) || !(startupOpen && (gate.canAttempt(pendingPackage,now) || advancedWindow(c,now)) || contextual(c) || video(c)))return;
         if(++passIndex<WindowGate.passes()){
             handler.postDelayed(scanTask,WindowGate.followupDelay(passIndex,windowStarted,lastScan,now));
         }
     }
     private void finishWindowScans() {
         handler.removeCallbacks(scanTask);handler.removeCallbacks(expireTask);startupOpen=false;
+        if(advanced!=null)advanced.stop();
         environment.windowEvents();
     }
     private RuleIndex index(Config c,String pkg){
@@ -234,8 +240,9 @@ public final class NodeEngine {
         Config config=environment.config();lastScan=SystemClock.elapsedRealtime();
         if(!config.master || !environment.consented() || locked() || !pkg.equals(foreground)
                 || !Policy.allowedPackage(pkg,OWN_PACKAGE,config.enabledApps,config.whitelist))return;
-        boolean startup=startupOpen && gate.canAttempt(pkg,lastScan);
-        boolean scene=contextual(config) && pauseGate.scan(lastScan),videoScan=video(config) && videoGate.scan(lastScan);
+        boolean startup=startupOpen && (gate.canAttempt(pkg,lastScan) || advancedWindow(config,lastScan));
+        boolean continuing=advanced!=null && advanced.hasAttempted();
+        boolean scene=!continuing && contextual(config) && pauseGate.scan(lastScan),videoScan=!continuing && video(config) && videoGate.scan(lastScan);
         if(!startup && !scene && !videoScan)return;
         if(startup && !budget.tryScan(lastScan)){finishWindowScans();return;}
         long cpu=android.os.Debug.threadCpuTimeNanos(),wall=SystemClock.elapsedRealtimeNanos();
@@ -245,7 +252,7 @@ public final class NodeEngine {
         List<AccessibilityNodeInfo> tree=new ArrayList<>();ArrayDeque<AccessibilityNodeInfo> queue=new ArrayDeque<>();
         try {
             RuleIndex scoped=index(config,pkg);
-            NodeScanPlan plan=new NodeScanPlan(scoped,startup,config.builtin,scene,videoScan);
+            NodeScanPlan plan=new NodeScanPlan(scoped,startup,config.builtin,scene,videoScan,gate.canAttempt(pkg,lastScan));
             // A disabled/empty plan consumes its scheduled observation, but reads no Android tree.
             if(!plan.needsRoot)return;
             root=environment.root();
@@ -281,6 +288,7 @@ public final class NodeEngine {
                 referencePhase=ReferencePhase.NONE;
             }
         }catch(RuntimeException stale){
+            if(advanced!=null && advanced.hasAttempted())advanced.stop();
             if(referencePhase!=ReferencePhase.NONE)referenceFailure=new ReferenceFailure(referencePhase,stale);
             clearPendingTiming();
             /* Closed, incomplete or replaced windows never produce coordinate fallback. */
@@ -312,6 +320,14 @@ public final class NodeEngine {
         for(io.github.adkiller.core.GkdTiming.State state:timingStates.values())state.missing();
     }
     private io.github.adkiller.core.GkdPrerequisites.Runtime prerequisites;
+    private boolean advancedWindow(Config c,long now){
+        if(advanced==null)return false;
+        if(!c.advancedApps.contains(foreground) || !c.master || !startupOpen){advanced.stop();return false;}
+        return advanced.context(foreground,activityObservation.get(foreground,activeWindow),activeWindow,c.localRevision,appMetadata,now) && advanced.canScan(now);
+    }
+    private boolean advancedCandidate(Rule rule,long now){
+        return advancedWindow(environment.config(),now) && prerequisiteEligible(rule) && advanced.canAttempt(rule,now);
+    }
     private boolean prerequisiteEligible(Rule rule){
         return rule.gkd.prerequisites==null || prerequisites!=null && prerequisites.eligible(rule);
     }
@@ -330,7 +346,7 @@ public final class NodeEngine {
         if(timingRevision!=config.localRevision){timingStates.clear();sharedTiming=new io.github.adkiller.core.GkdSharing.Runtime(config.rules);prerequisites=new io.github.adkiller.core.GkdPrerequisites.Runtime(config.rules);timingRevision=config.localRevision;}
         // Do not pay for an additional complete Binder snapshot when every timed rule is waiting/expired.
         long eligibleAt=SystemClock.elapsedRealtime();
-        references.removeIf(rule->!prerequisiteEligible(rule) || !rule.gkd.contextMatches(pkg,activityFor(rule.gkd),appVersion,appMetadata.name,eligibleAt-foregroundSince)
+        references.removeIf(rule->advanced!=null && advanced.hasAttempted() && !advancedCandidate(rule,eligibleAt) || !prerequisiteEligible(rule) || !rule.gkd.contextMatches(pkg,activityFor(rule.gkd),appVersion,appMetadata.name,eligibleAt-foregroundSince)
                 || !timingEligible(rule,eligibleAt));
         if(references.isEmpty())return false;
         referencePhase=ReferencePhase.CAPTURE;
@@ -371,10 +387,11 @@ public final class NodeEngine {
                                     || !rule.gkd.contextMatches(pkg,activityFor(rule.gkd),appVersion,appMetadata.name,SystemClock.elapsedRealtime()-foregroundSince))return false;
                             if(initial[0]){initial[0]=false;return n.equals(node);}
                             boolean valid=referenceStillMatches(rule,n,pkg,ordered);
-                            if(valid && (rule.gkd.versionName!=null || rule.gkd.versionCode!=null)){
+                            if(valid && (rule.gkd.versionName!=null || rule.gkd.versionCode!=null || advanced!=null && rule.gkd.prerequisites!=null)){
                                 // Metadata IPC is BEFORE the final lock/config/clock-only gates.
                                 // A package update is never allowed to reuse an earlier admission.
                                 AppVersion fresh=readVersion(pkg);
+                                if(advanced!=null && !appMetadata.same(fresh))advanced.stop();
                                 valid=appMetadata.same(fresh) && rule.gkd.contextMatches(pkg,activityFor(rule.gkd),fresh.code,fresh.name,
                                         SystemClock.elapsedRealtime()-foregroundSince);
                             }
@@ -386,6 +403,8 @@ public final class NodeEngine {
                           }
                           @Override public void attempted(long now){if(timing!=null)timing.attempted(now);}
                           @Override public void accepted(){if(prerequisites!=null)prerequisites.accepted(rule);}
+                          @Override public boolean advanced(long now){return advancedCandidate(rule,now);}
+                          @Override public boolean beginAdvanced(long now){return advanced!=null && advanced.attempted(rule,now);}
                         };
                         if(tryNode(node,pkg,window,config,false,2,check))return true;
                     }
@@ -440,6 +459,8 @@ public final class NodeEngine {
         default boolean ready(long now){return true;}
         default void attempted(long now){}
         default void accepted(){}
+        default boolean advanced(long now){return false;}
+        default boolean beginAdvanced(long now){return false;}
     }
 
     private boolean tryFast(AccessibilityNodeInfo root,Rect window,String pkg,Config c){
@@ -507,6 +528,7 @@ public final class NodeEngine {
                             || now - lastAction < 1500 || !environment.mayClick(pkg, latest)) return false;
                     lastAction = now;
                     pauseGate.attempt(fresh.kind, now);
+                    if(advanced!=null)advanced.stop();
                     passAttempted=true;
                     boolean accepted = fresh.target.performAction(AccessibilityNodeInfo.ACTION_CLICK);
                     if(accepted)acceptedReference(null);
@@ -571,14 +593,17 @@ public final class NodeEngine {
         // Revalidate latest configuration immediately before any side effect.
         Config latest = environment.config();
         long now = SystemClock.elapsedRealtime();
-        if (!latest.master || !environment.consented() || locked() || (videoMode ? !video(latest) || !videoGate.mayAttempt("video", now) : !gate.canAttempt(pkg, now))
+        if (!latest.master || !environment.consented() || locked() || (videoMode ? !video(latest) || !videoGate.mayAttempt("video", now) : !gate.canAttempt(pkg, now) && !(reference!=null && reference.advanced(now)))
                 || !Policy.allowedPackage(pkg, OWN_PACKAGE, latest.enabledApps, latest.whitelist)
                 || (videoMode ? !VideoPolicy.label(text) : reference==null ? nodeRule(node, pkg, latest,tier)==null : !Policy.builtInMatches(text) || latest.localRevision!=config.localRevision)
                 || now - lastAction < 1500 || !environment.mayClick(pkg, latest)) return false;
         // Clock-only timing check after authorization/IPC: delay expiry never queues an old node.
         now=SystemClock.elapsedRealtime();
         if(reference!=null && !reference.ready(now))return false;
-        if(!videoMode && !gate.canAttempt(pkg,now))return false;
+        io.github.adkiller.core.AdvancedSession dispatch=reference!=null && reference.advanced(now)?advanced:null;
+        if(!videoMode && !gate.canAttempt(pkg,now) && dispatch==null)return false;
+        if(dispatch!=null && !reference.beginAdvanced(now))return false;
+        if(dispatch==null && advanced!=null)advanced.stop();
         lastAction = now;
         if (videoMode) videoGate.attempt("video", now);
         else gate.recordAttempt(now); // Even a failed action consumes the session budget.
@@ -587,7 +612,10 @@ public final class NodeEngine {
         boolean success = node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
         if(success)acceptedReference(reference);
         beginVerification(node, pkg, latest, success);verifyingMemo=success?memo:null;
-        finishWindowScans();
+        if(dispatch!=null){
+            if(success && verifying!=null)verifyingAdvanced=dispatch;else dispatch.stop();
+        }
+        if(dispatch==null || !success)finishWindowScans();
         return true;
     }
 
@@ -597,6 +625,7 @@ public final class NodeEngine {
         outcome=new OutcomeGate();verificationReads=0;handler.postDelayed(verifyTask,180);
     }
     private void cancelVerification() {
+        if(verifyingAdvanced!=null)verifyingAdvanced.stop();verifyingAdvanced=null;
         handler.removeCallbacks(verifyTask);
         if(verifying!=null)verifying.recycle();verifying=null;verifyingPackage=null;outcome=null;verifyingMemo=null;
     }
@@ -608,6 +637,8 @@ public final class NodeEngine {
         AccessibilityNodeInfo root=environment.root();boolean valid=false,present=true;Rect verifiedWindow=null;
         try {
             valid=root!=null && root.getPackageName()!=null && pkg.contentEquals(root.getPackageName());
+            if(valid && verifyingAdvanced!=null)valid=root.getWindowId()==activeWindow
+                    && c.advancedApps.contains(pkg) && verifyingAdvanced.context(pkg,activityObservation.get(pkg,activeWindow),activeWindow,c.localRevision,appMetadata,SystemClock.elapsedRealtime());
             if(valid){
                 present=verifying.refresh() && verifying.isVisibleToUser();
                 if(verifyingMemo!=null){verifiedWindow=new Rect();root.getBoundsInScreen(verifiedWindow);}
@@ -617,6 +648,7 @@ public final class NodeEngine {
         boolean confirmed=outcome.observe(valid,present);
         if(confirmed || ++verificationReads>=3) {
             RuleMemo memo=verifyingMemo;long revision=verifyingRevision,memoGeneration=memos.generation();
+            io.github.adkiller.core.AdvancedSession finished=verifyingAdvanced;verifyingAdvanced=null;
             cancelVerification();environment.onAttempt(pkg,confirmed);
             // Hint publication is not action authorization. Read package metadata only after confirmed
             // disappearance, outside scan clocks, then recheck reset/config/policy before retaining it.
@@ -626,6 +658,14 @@ public final class NodeEngine {
                         && pkg.equals(foreground) && Policy.allowedPackage(pkg,OWN_PACKAGE,latest.enabledApps,latest.whitelist)
                         && memo.context(pkg,currentActivity,fresh,verifiedWindow.left,verifiedWindow.top,verifiedWindow.width(),verifiedWindow.height()))
                     memos.remember(memo,memoGeneration);
+            }
+            if(finished!=null && advanced==finished){
+                long now=SystemClock.elapsedRealtime();finished.completed(confirmed,now);
+                if(advancedWindow(environment.config(),now)){
+                    long delay=finished.continuationDelay(now);
+                    if(delay>=0){passIndex=WindowGate.passes();handler.removeCallbacks(scanTask);
+                        handler.postDelayed(scanTask,Math.max(delay,Math.max(1,lastScan+ScanBudget.INTERVAL_MS-now)));}
+                }
             }
         } else handler.postDelayed(verifyTask,200);
     }
