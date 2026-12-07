@@ -31,9 +31,15 @@ public final class UiSmokeInstrumentation extends LearningCaptureInstrumentation
             finish(code,output);return;
         }
         if("capture".equals(scenario)){super.onStart();return;}
+        if("memo".equals(scenario)){
+            Bundle output=new Bundle();int code=Activity.RESULT_CANCELED;
+            try{MemoProbe.run(this);output.putString("stream","PASS: scoped confirmed node hints, exact context/source, post-confirmation metadata and reset isolation\n");code=Activity.RESULT_OK;}
+            catch(Throwable failure){output.putString("stream","FAIL: "+failure+"\n");}
+            finish(code,output);return;
+        }
         if("cascade".equals(scenario)){
             Bundle output=new Bundle();int code=Activity.RESULT_CANCELED;
-            try{CascadeProbe.run(this);MemoProbe.run(this);output.putString("stream","PASS: bounded cascade, event storm, indexed node action, pause and one-attempt limit\n");code=Activity.RESULT_OK;}
+            try{CascadeProbe.run(this);output.putString("stream","PASS: bounded cascade, event storm, indexed node action, pause and one-attempt limit\n");code=Activity.RESULT_OK;}
             catch(Throwable failure){output.putString("stream","FAIL: "+failure+"\n");}
             finish(code,output);return;
         }

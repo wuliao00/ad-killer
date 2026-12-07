@@ -65,3 +65,7 @@ print('PASS: scoped L1 query hints bind known version code/name, exact label/sou
 
 assert engine.index('new RuleMemo.Scope(') < engine.index('// Revalidate latest configuration immediately before any side effect.',engine.index('new RuleMemo.Scope('))
 assert 'hint.resolvedCandidate(' in engine and 'hint.geometry(' in engine
+
+runner=Path('app/src/androidTest/java/io/github/adkiller/UiSmokeInstrumentation.java').read_text()
+assert 'CascadeProbe.run(this);MemoProbe.run(this)' not in runner
+assert 'if("memo".equals(scenario))' in runner

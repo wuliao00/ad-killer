@@ -64,6 +64,7 @@ jobs:
       - name: Verify merged manifest privacy invariants
         run: |
           python3 scripts/check_ci_diagnostics.py
+          python3 scripts/check_emulator_suite.py
           python3 scripts/check_test_release.py
           python3 scripts/check_manifest.py
           python3 scripts/check_design.py

@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Fault-inject the REAL suite runner/reporter without ADB, device, network or GitHub writes."""
+import contextlib
+import copy
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parent.parent
+spec = importlib.util.spec_from_file_location('emulator_suite', ROOT / 'scripts/emulator_suite.py')
+suite = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(suite)
+STAGES = ('learning-capture', 'cascade', 'memo', 'private-dns', 'locales', *suite.LAYOUTS)
+count = 0
+
+
+def check(value):
+    global count
+    assert value
+    count += 1
+
+
+class Device:
+    def __init__(self, root, api=35, failure=None, mode='marker', control_failure=None, images=77):
+        self.root, self.api, self.failure, self.mode = root, api, failure, mode
+        self.control_failure, self.images = control_failure, images
+        self.stages, self.calls = [], []
+
+    def __call__(self, args, timeout):
+        self.calls.append((args, timeout))
+        if args == ['shell', 'getprop', 'ro.build.version.sdk']:
+            return 0, str(self.api) + '\r\n', False
+        if 'instrument' in args:
+            scenario = args[args.index('scenario') + 1]
+            name = 'learning-capture' if scenario == 'capture' else scenario
+            self.stages.append(name)
+            marker = {'capture': 'PASS: real window screenshot' if self.api >= 34 else 'PASS: legacy ordinary service connects',
+                      'cascade': 'PASS: bounded cascade', 'memo': 'PASS: scoped confirmed node hints',
+                      'private-dns': 'PASS: private DNS UID guard', 'locales': 'PASS: actual app locales'}.get(scenario, 'PASS: launcher/icon')
+            if name == self.failure:
+                if self.mode == 'transport':
+                    return 9, marker + '\n', False
+                if self.mode == 'timeout':
+                    return None, marker + '\n', True
+                if self.mode == 'missing-marker':
+                    return 0, 'No completion\n', False
+                return 0, marker + '\nFAIL: original synthetic refusal sentinel\n', False
+            return 0, marker + '\n', False
+        if args[0] == 'pull':
+            target = self.root / 'screenshots'
+            target.mkdir(exist_ok=True)
+            for i in range(self.images):
+                (target / (str(i) + '.png')).write_bytes(b'')
+        if args == self.control_failure:
+            return 1, 'Synthetic configuration failure\n', False
+        return 0, '', False
+
+
+def report(root, api):
+    script = (ROOT / 'scripts/ui_diagnostics.py').read_text().replace("pathlib.Path('/tmp/ui-check.json')", f'pathlib.Path({str(root / "check.json")!r})')
+    with patch.dict(os.environ, {'REPORT_DIRECTORY': str(root), 'API_LEVEL': str(api), 'GITHUB_SHA': 'fixture-sha'}):
+        exec(compile(script, 'ui_diagnostics.py', 'exec'), {})
+    return json.loads((root / 'check.json').read_text())
+
+
+def run(device):
+    with contextlib.redirect_stdout(io.StringIO()):
+        return suite.run_suite(device.root, execute=device)
+
+
+with tempfile.TemporaryDirectory() as directory:
+    root = Path(directory)
+    for api in (26, 34, 35):
+        device = Device(root, api)
+        check(run(device) == 0)
+        check(device.stages == list(STAGES))
+        check(report(root, api)['conclusion'] == 'success')
+        # Separate instrumentation invocation: memo never depends on CascadeProbe returning.
+        memo = [args for args, _ in device.calls if 'instrument' in args and 'memo' in args]
+        check(len(memo) == 1)
+    for name in STAGES:
+        for mode in ('marker', 'transport', 'timeout', 'missing-marker'):
+            device = Device(root, failure=name, mode=mode)
+            check(run(device) == 1)
+            check(device.stages == list(STAGES))  # Every later stage still executes exactly once.
+            manifest = json.loads((root / 'suite-status.json').read_text())
+            check(manifest['complete'] is True and manifest['passed'] is False)
+            check([s['name'] for s in manifest['stages'] if not s['passed']] == [name])
+            payload = report(root, 35)
+            check(payload['conclusion'] == 'failure')
+            check(name in payload['output']['summary'])
+            if mode == 'marker':
+                check('original synthetic refusal sentinel' in payload['output']['summary'])
+    for command in (['shell','settings','put','system','font_scale','1.6'],
+                    ['shell','wm','size','reset'], ['pull','/sdcard/Android/data/io.github.adkiller/files/screenshots',str(root)+'/']):
+        device = Device(root, control_failure=command)
+        check(run(device) == 1)
+        check(device.stages == list(STAGES))
+        check(report(root, 35)['conclusion'] == 'failure')
+    for images in (0, 76, 78):
+        check(run(Device(root, images=images)) == 1)
+        check(report(root, 35)['conclusion'] == 'failure')
+    # A prior complete suite must not fill in absent current-stage or screenshot evidence.
+    check(run(Device(root)) == 0)
+    stale = root / 'screenshots' / 'stale.png'
+    stale.write_bytes(b'')
+    check(run(Device(root, failure='cascade', mode='missing-marker', images=76)) == 1)
+    check(not stale.exists())
+    check(json.loads((root / 'suite-status.json').read_text())['screenshots'] == 76)
+    check(run(Device(root)) == 0)
+    saved = json.loads((root / 'suite-status.json').read_text())
+    corruptions = [None, [], {}, {'schema': 1}]
+    for key, value in (('schema', True), ('schema', 2), ('complete', False), ('passed', False),
+                       ('setupFailures', ['cleanup-failed']), ('screenshotPullPassed', False), ('screenshots', 76)):
+        bad = copy.deepcopy(saved)
+        bad[key] = value
+        corruptions.append(bad)
+    for key, value in (('exitCode', 1), ('exitCode', False), ('timedOut', True), ('passed', False), ('name', 'unrecognized')):
+        bad = copy.deepcopy(saved)
+        bad['stages'][0][key] = value
+        corruptions.append(bad)
+    for stages in (saved['stages'][:-1], saved['stages'] + saved['stages'][:1], [saved['stages'][0]] * 12):
+        bad = copy.deepcopy(saved)
+        bad['stages'] = stages
+        corruptions.append(bad)
+    for bad in corruptions:
+        (root / 'suite-status.json').write_text(json.dumps(bad))
+        check(report(root, 35)['conclusion'] == 'failure')
+    (root / 'suite-status.json').unlink()
+    check(report(root, 35)['conclusion'] == 'failure')
+    (root / 'suite-status.json').write_text('{broken-json')
+    check(report(root, 35)['conclusion'] == 'failure')
+    # Process watchdogs/transport are distinct from a production recognition TIME result.
+    with patch.object(subprocess, 'run', side_effect=subprocess.TimeoutExpired(['adb'], 1, output=b'partial')):
+        check(suite.adb(['shell','true'], timeout=1) == (None, 'partial', True))
+    with patch.object(subprocess, 'run', side_effect=OSError()):
+        check(suite.adb(['shell','true'])[0] is None)
+    invalid = Device(root, api=0)
+    check(run(invalid) == 1 and invalid.stages == [])
+    check(report(root, 35)['conclusion'] == 'failure')
+
+shell = (ROOT / 'scripts/emulator_smoke.sh').read_text()
+check(shell.index('rm -f .test-screenshots/suite-status.json') < shell.index('adb install -r'))
+check('python3 scripts/emulator_suite.py' in shell and 'set -euo pipefail' in shell)
+check('timeout-minutes: 20' in (ROOT / '.github/workflows/android.yml').read_text())
+print(f'PASS: {count} offline independent-stage/transport/watchdog/cleanup/stale-evidence/strict-reporter assertions; no device or GitHub writes')

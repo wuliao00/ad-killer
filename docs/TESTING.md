@@ -891,3 +891,50 @@ API35check145964470597 failed earlier in the real screenshot probe: "Actual capt
 did not finish". That assertion conflates null admission with missing callback; no component result/
 checkpoint was available. Do NOT relabel it TIME or claim an OS/GC/queue cause. Cascade/Memo/DNS/
 locale did not run there. Failure is retained; fixture correction is not a fix for that worker issue.
+
+
+### Independent once-only emulator probes; any failure still fails the suite
+
+Prior52bf5d8 /47612756831: build/JVM/Lint/core/source/manifest passed; API26check145968814734
+and API34check145970157006 each22PASS0FAIL, including all13 new MemoProbe scenes. API35
+check145968057327 FAILED in original modern-code scene4 before MemoProbe: samples2 instead
+of1, first pass REVALIDATE_SELECT/SELECTOR_TIME operations1/original elapsed24288666ns,
+CPU3740407ns/wall63680666ns/auth0; second CPU2299539ns/wall10977612ns/auth1. This did not
+validate new hints on35. That failure and the earlier no-component-callback observation remain
+unresolved; no unchanged-SHA rerun or budget/assertion relaxation is being used as a fix.
+
+The emulator suite now has12 independently invoked instrumentation processes: capture, original
+cascade, scoped memo, PrivateDNS, locales and the same7 layout cases. Original order is retained;
+memo has its own invocation AFTER cascade, not a warm-up or a rerun. A failed probe/transport
+cannot be misreported as a miss or stop collecting later stage evidence. Each stage is attempted
+at most once. APK installation remains fail-fast. Existing20-minute matrix job cap, all production
+budgets, assertions,77 layout images and signing/release gates remain. If the device is dead or
+the outer job expires, later probes may still be unavailable; incomplete is failure, not a pass.
+
+scripts/emulator_suite.py records transport exit, watchdog flag and marker/FAIL result per stage;
+configuration/pull/cleanup failures also fail the suite. Runner watchdogs (180s capture/memo/DNS/
+layout,420s cascade,300s locale) are process escape hatches, NOT recognition deadlines or retries.
+A watchdog kills only that test app process on the emulator before attempting the next stage.
+The same final font/animation/window reset runs even on failure, with an outer shell fallback.
+The screenshot artifact directory and old execution manifest are invalidated before they could
+stand in for the current run; screenshot count must still be exactly77 and pull must succeed.
+
+The reporter now requires exact12 unique stage statuses, all successful transport/no watchdog,
+all original marker/no-FAIL logs plus independent memo log, complete successful manifest, no
+setup/cleanup failure and77-image count. Partial or malformed manifests fail closed. Original
+failed-stage snippets are retained ahead of later logs so continuing tests cannot hide refusals
+behind the check-summary size limit. The same stricter builder applies to debug and signed test
+candidates; full CI must still pass before publishing. Historical reports are not rewritten.
+
+check_emulator_suite.py executes the actual runner with an injected fake ADB and actual reporter:
+360 offline assertions exercise every stage failure, transport nonzero even with a PASS marker,
+watchdog, absent marker, later-stage execution exactly once, cleanup/config/pull failure,76/78
+images, stale evidence, missing/malformed/duplicate/incomplete manifests, actual subprocess timeout
+and unavailable ADB, unknown API, and standalone memo admission. These tests never touch a
+real device, signing material, user config, network or GitHub. check_test_release.py also requires
+the independent memo log and execution manifest (130 prerelease-policy assertions).
+
+The original screenshot component completion assertion still waits5s once and stays strict. Its
+failure message now distinguishes whether a Future was admitted, is done or cancelled. It does
+not sample a new recognition clock, retry, convert failure to success, or infer TIME/GC/queue
+causes from an absent result. Production LearningVisual and thread/budget settings are unchanged.

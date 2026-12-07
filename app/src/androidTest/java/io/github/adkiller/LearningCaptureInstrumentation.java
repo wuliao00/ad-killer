@@ -132,7 +132,11 @@ public class LearningCaptureInstrumentation extends Instrumentation {
             final io.github.adkiller.learning.LearningVisual.ComponentInspection[] components={null};
             java.util.concurrent.Future<?> componentTask=io.github.adkiller.learning.LearningVisual.components(captured[0].bitmap,captured[0].frame,
                     captured[0].frame.targets.get(0),()->true,report->{components[0]=report;componentsDone.countDown();});
-            check(componentTask!=null && componentsDone.await(5,java.util.concurrent.TimeUnit.SECONDS),"Actual captured components did not finish");
+            boolean componentAdmitted=componentTask!=null;
+            boolean componentCallback=componentAdmitted && componentsDone.await(5,java.util.concurrent.TimeUnit.SECONDS);
+            check(componentAdmitted && componentCallback,"Actual captured components did not finish; admitted="+componentAdmitted
+                    +" workerDone="+(componentTask!=null && componentTask.isDone())
+                    +" workerCancelled="+(componentTask!=null && componentTask.isCancelled()));
             String componentTiming=components[0]==null?"timing=UNAVAILABLE":components[0].timing.diagnostic();
             String componentPhase=components[0]==null || components[0].result==null?"UNAVAILABLE":components[0].result.stage.name();
             String componentOutcome=components[0]==null || components[0].result==null?"UNAVAILABLE":components[0].result.failure.name();
