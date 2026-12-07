@@ -286,6 +286,14 @@ final class LocaleProbe {
         try{onMain(test,()->{check(containsSubstring(disclosure.getWindow().getDecorView(),activity.getString(R.string.advanced_body)),"Missing localized advanced limits");disclosure.cancel();});}
         finally{onMain(test,disclosure::dismiss);}
         check(baseline.equals(store.load().toJson().toString()) && revision==store.load().localRevision,"Viewing advanced disclosure authorized automation");
+        AlertDialog selection=open(test,activity,"advancedAppsDialog",new Class<?>[]{});
+        try{onMain(test,()->{
+            android.widget.ListView list=selection.getListView();
+            check(list!=null && list.getAdapter().getCount()==1 && "com.example.video".equals(list.getAdapter().getItem(0)),"Advanced selection included unselected or allowlisted apps");
+            list.performItemClick(list.getChildAt(0),0,0);selection.cancel();
+        });test.waitForIdleSync();}
+        finally{onMain(test,selection::dismiss);}
+        check(baseline.equals(store.load().toJson().toString()) && revision==store.load().localRevision,"Canceling advanced app choices changed authorization");
         String[] packages={"com.example.video","com.example.safe","com.example.unselected"};boolean[] selected={true,true,true};
         try{
             for(boolean accept:new boolean[]{false,true}){
@@ -342,6 +350,8 @@ final class LocaleProbe {
     }
     private static void exerciseImportConfirmations(UiSmokeInstrumentation test,Activity activity,Store store)throws Exception{
         SharedPreferences prefs=test.getTargetContext().getSharedPreferences("local",0);
+        Config originalConfig=store.load();Config authorizedConfig=store.load();
+        authorizedConfig.advancedApps.add("com.example.video");store.save(authorizedConfig);
         Config before=store.load();String original=before.toJson().toString();long revision=before.localRevision;
         String dnsRecord=new PrivateDnsJournal(test.getTargetContext()).read();
         Object previousReport=prefs.getAll().get("lastImportReport");
@@ -367,7 +377,7 @@ final class LocaleProbe {
                     Config actual=store.load();
                     if(!accept)check(original.equals(actual.toJson().toString()) && revision==actual.localRevision,"Canceling external import changed rules/config");
                     else{
-                        check(!actual.master && actual.rules.size()==before.rules.size()+1,"External import failed to append exactly one disabled rule and pause");
+                        check(!actual.master && actual.advancedApps.isEmpty() && actual.rules.size()==before.rules.size()+1,"External import failed to append disabled rule, pause or revoke advanced authorization");
                         Rule appended=actual.rules.get(actual.rules.size()-1),expected=report.rules.get(0);
                         check(!appended.enabled && appended.label.equals(expected.label) && appended.viewId.equals(expected.viewId)
                                 && appended.gkd!=null && appended.gkd.expression().equals(expected.gkd.expression()),"Imported matcher was translated, enabled or broadened");
@@ -415,7 +425,7 @@ final class LocaleProbe {
             for(String key:new String[]{"config","configVersion","lastImportReport"})after.remove(key);
             check(unaffected.equals(after),"Rule import changed history, counts, consent or unrelated preferences");
         }finally{
-            store.save(before);
+            store.save(originalConfig);
             // A report preview intentionally records bounded metadata. Do not persist this synthetic fixture.
             SharedPreferences.Editor restore=prefs.edit();
             if(previousReport==null)restore.remove("lastImportReport");

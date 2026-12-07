@@ -18,6 +18,8 @@ assert 'String[] packages=labels.clone();boolean[] choices=selected.clone()' in 
 assert 'latest.master=false;store.save(latest)' in ui
 assert 'if(which!=1)latest.advancedApps.remove(pkg)' in ui
 assert 'confirmAdvancedApps(labels,selected)' in ui
+assert 'latest.master=false;latest.advancedApps.clear()' in ui.split('private AlertDialog confirmExternalImport')[1]
+assert 'config.localRevision,appMetadata,foregroundSince)' in engine
 for invariant in ('if(verifyingAdvanced!=null)verifyingAdvanced.stop()', 'finished.completed(confirmed,now)',
                   'if(advanced==null && config.advancedApps.contains(pkg))',
                   'if(dispatch==null && advanced!=null)advanced.stop()',

@@ -16,6 +16,10 @@ final class AdvancedProbe {
     private static final String PKG="io.github.adkiller.fixture",ACT=PKG+".FixtureActivity";
     static void run(Instrumentation test)throws Exception {
         UiAutomation automation=test.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
+        android.accessibilityservice.AccessibilityServiceInfo info=automation.getServiceInfo();
+        info.flags=android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+                |android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+        automation.setServiceInfo(info);
         Config config=new Config();config.master=true;config.builtin=false;config.enabledApps.add(PKG);
         String source="{apps:[{id:'"+PKG+"',groups:[{rules:[{key:0,matches:\"[vid='skip']\"},{key:1,preKeys:[0],matches:\"[vid='skip_second']\"},{key:2,preKeys:[1],matches:\"[vid='skip_third']\"}]}]}]}";
         List<Rule> rules=new ArrayList<>();for(Rule r:RuleImport.parseForApps(source,Collections.emptyList(),null,SnapshotSelectors::validate).rules)

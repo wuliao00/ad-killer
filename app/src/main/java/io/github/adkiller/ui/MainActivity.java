@@ -872,7 +872,7 @@ public final class MainActivity extends LocalizedActivity {
                     if(latest.rules.size()+report.rules.size()>500){toast(getString(R.string.import_total_limit));return;}
                     if(report.rules.isEmpty()){toast(getString(R.string.import_no_rules));return;}
                     for(Rule rule:report.rules) latest.rules.add(new Rule(UUID.randomUUID().toString(),rule.packageName,rule.label,rule.viewId,false,rule.textOnly,rule.gkd));
-                    latest.master=false;
+                    latest.master=false;latest.advancedApps.clear();
                     try { store.save(latest); render(); toast(getString(R.string.import_appended)); }
                     catch(IllegalArgumentException tooLarge) { toast(getString(R.string.import_append_capacity)); }
                 }).show();

@@ -27,3 +27,20 @@
 
 版本名称模式v11也直接复用同一RE2/J1.8依赖和BSD-3-Clause许可，无新增模型、权重或第三方规则资产。
 对比固定GPL GKD301e7e0的StringMatcher/RuleScopePolicy语义后独立编写本地有界适配；不是完整Java正则兼容。
+
+## Optional developer-only OCR candidate verification (not bundled in Android APK)
+
+`models/recognition-candidate.json` and `scripts/verify_recognition_model.py` pin a RapidOCR 3.10.0
+wheel and the PaddlePaddle PP-OCRv6_small_rec-derived ONNX artifact. The wheel's separately hashed
+MODEL_LICENSES.md explicitly covers that exact weight hash under Apache-2.0, with attribution to
+Baidu/PaddleOCR rights holders; RapidOCR code is separately copyrighted by the RapidOCR Authors.
+The opt-in script saves that notice and full Apache-2.0 text alongside the ignored local download.
+No model/runtime binary or training dataset is redistributed in the repository/APK by this change.
+
+Synthetic verification uses unmodified Noto Sans SC/JP fonts from google/fonts, OFL-1.1, copyright
+2014–2021 Adobe (reserved font name “Source”); their fixed Git blobs and SHA-256 hashes are recorded.
+The script saves the full OFL notice beside these ignored local downloads. Fonts are not APK assets.
+Python ONNX Runtime (MIT) and Pillow (MIT-CMU) are optional developer-installed verification tools,
+not new Android dependencies. See docs/MODEL_SELECTION.md for sources, exact hashes and limits.
+This candidate review does not authorize other weights, datasets or third-party screenshots, and
+is not evidence of a working Android visual cascade or an ad-specific model.

@@ -1082,3 +1082,13 @@ authorization. Runner/reporter require 15 unique completed stages, adding the 18
 watchdog (not a recognition budget), with the same 77 screenshots. Added source checks supplement,
 never replace, JVM compilation and emulator behavior. At writing this implementation has not yet
 passed hosted build or emulator validation; do not use this paragraph as acceptance evidence.
+
+
+First advanced CI run a71ef73 / 47840894094 failed one new JVM expectation: the fixture queried
+1650ms before completing at530ms, correctly triggering the monotonic-clock refusal. The fixture
+now checks the waiting state at500ms before530ms completion; production rollback refusal is not
+relaxed. Review also bound AdvancedSession to original foregroundSince (metadata IPC cannot extend
+the10s deadline). ba51631 / 47841957907 has passed JVM/lint/APK compilation as of the latest observed
+step and is still running core/emulator checks; this is not full CI acceptance. Subsequent import
+regression explicitly seeds advanced authorization, requires cancellation to preserve it, and
+requires successful external subscription append to revoke it as well as pause the master switch.

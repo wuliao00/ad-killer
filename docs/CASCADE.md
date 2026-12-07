@@ -426,7 +426,7 @@ L1查询提示现在必须绑定已知版本代码**及名称**、包名、Activ
 The limits above describe the default unless a specifically authorized advanced graph is being
 executed. Advanced authorization is initially empty, is selected per already-enabled, non-allowlisted
 app in Rules, and requires a separate limits disclosure and second confirmation. Confirmation
-pauses the master switch. External backup import and UI export clear this authorization; app ignore
+pauses the master switch. External backup/subscription import and UI export clear this authorization; app ignore
 or allowlisting revokes it. It is not inherited from a subscription or enabled by importing rules.
 
 The shared ordinary/Shizuku NodeEngine can execute one root followed by at most two distinct
