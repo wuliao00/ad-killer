@@ -203,7 +203,7 @@ public final class NodeEngine {
                 || !windowGate.admit(windowId,currentActivity)){rejectedEvents++;return;}
         // Re-read installed version once per admitted context, including same-package window replacements.
         appMetadata=readVersion(pkg);appVersion=appMetadata.code;
-        if(advanced==null && config.advancedApps.contains(pkg))advanced=new io.github.adkiller.core.AdvancedSession(pkg,activityObservation.get(pkg,windowId),windowId,config.localRevision,appMetadata,SystemClock.elapsedRealtime());
+        if(advanced==null && config.advancedApps.contains(pkg))advanced=new io.github.adkiller.core.AdvancedSession(pkg,activityObservation.get(pkg,windowId),windowId,config.localRevision,appMetadata,foregroundSince);
         // A new window invalidates pending reads/verification; duplicate events do not reset its timers.
         cancelVerification();handler.removeCallbacks(scanTask);
         clearPendingTiming();

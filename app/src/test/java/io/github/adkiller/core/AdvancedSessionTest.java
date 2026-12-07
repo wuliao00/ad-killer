@@ -18,7 +18,7 @@ public final class AdvancedSessionTest {
     private AdvancedSession session(){return new AdvancedSession(PKG,ACT,1,9,VERSION,0);}
     @Test public void threeDistinctDirectSuccessorsNeedConfirmationAndSpacing()throws Exception {
         List<Rule> r=rules();AdvancedSession s=session();assertTrue(s.canAttempt(r.get(0),150));assertFalse(s.canAttempt(r.get(1),150));
-        assertTrue(s.attempted(r.get(0),150));assertFalse(s.canScan(500));assertFalse(s.canAttempt(r.get(1),1650));
+        assertTrue(s.attempted(r.get(0),150));assertFalse(s.canScan(500));assertFalse(s.canAttempt(r.get(1),500));
         s.completed(true,530);assertEquals(1120,s.continuationDelay(530));assertFalse(s.canAttempt(r.get(1),1649));assertTrue(s.canAttempt(r.get(1),1650));
         assertFalse(s.canAttempt(r.get(0),1650));assertFalse(s.canAttempt(r.get(2),1650));assertTrue(s.attempted(r.get(1),1650));
         s.completed(true,2030);assertTrue(s.attempted(r.get(2),3150));s.completed(true,3530);

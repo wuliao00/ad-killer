@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "status": "verified-desktop-candidate-not-integrated-in-android",
+  "role": "L6 recognition-only on an already-cropped single text line; no text detection, ad classification or action authority",
+  "distribution": {
+    "project": "RapidAI/RapidOCR",
+    "version": "3.10.0",
+    "sourceCommit": "bd941dae09da793e76c6ba15c7aaf40f8424232a",
+    "wheel": "rapidocr-3.10.0-py3-none-any.whl",
+    "url": "https://files.pythonhosted.org/packages/59/07/203065283bba0c5e9c10af3602dc25ab3e59ee54dc2d1d22c8faeabf5ed8/rapidocr-3.10.0-py3-none-any.whl",
+    "bytes": 27288134,
+    "sha256": "2fc34e26cd0f48514804a94f8832283039c7334076bff60768b1fed9ad068050"
+  },
+  "model": {
+    "member": "rapidocr/models/PP-OCRv6_rec_small.onnx",
+    "bytes": 21234383,
+    "sha256": "6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884",
+    "upstream": "PaddlePaddle PP-OCRv6_small_rec",
+    "license": "Apache-2.0",
+    "weightLicenseEvidence": "rapidocr-3.10.0.dist-info/licenses/MODEL_LICENSES.md",
+    "weightLicenseEvidenceSha256": "c5fd0e8603d3df743355b546121e6fe0f4ef8ff455c5a85c1681fd3ae520e153",
+    "licenseMember": "rapidocr-3.10.0.dist-info/licenses/LICENSE",
+    "licenseSha256": "3e0af25fdd06aa9586ae97adb00ea927ebe5a3805ac77d2d3a81ce5f55693333"
+  },
+  "smokeFonts": [
+    {
+      "name": "NotoSansSC.ttf",
+      "gitBlob": "fb0637bafbcd804fe32152370a1225990745b4bc",
+      "bytes": 17772300,
+      "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+      "license": "OFL-1.1"
+    },
+    {
+      "name": "NotoSansJP.ttf",
+      "gitBlob": "cdd8f083c1f5928ff3361f8cda4d3fc9462cbe89",
+      "bytes": 9589900,
+      "sha256": "c2f3b4d463500a2ddcd3849cded1fceeb9fd6d1c32e6cbecd568453ba50fc68f",
+      "license": "OFL-1.1"
+    }
+  ],
+  "smokeFontLicense": {
+    "gitBlob": "1c9f43281b8f216c5461fe9ac729afbade7724e4",
+    "repository": "google/fonts",
+    "license": "OFL-1.1"
+  },
+  "runtime": {
+    "desktopVerification": "onnxruntime==1.23.2",
+    "imageFixture": "pillow==12.0.0",
+    "provider": "CPUExecutionProvider",
+    "intraOpThreads": 2,
+    "interOpThreads": 1,
+    "sequential": true,
+    "input": "float32 BGR normalized to [-1,1], NCHW batch=1 height=48; aspect-ratio resize and zero padding",
+    "output": "CTC; blank=0, embedded character list, appended space; 18710 classes"
+  },
+  "limits": [
+    "No Android device execution, sustained-power measurements or real-ad accuracy established",
+    "21.2 MB recognition model is not a nano ad detector",
+    "Synthetic multilingual smoke is only artifact/preprocessing/inference verification, not a trained ad-skip benchmark",
+    "Model licenses do not license upstream training data or third-party screenshots for redistribution",
+    "No L4 ad-specific CNN or L5 ad-specific nano detector selected or verified",
+    "No model is bundled in the APK, fetched by the app or granted click authority"
+  ]
+}
