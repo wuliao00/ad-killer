@@ -71,7 +71,7 @@ public final class GkdSharingTest {
             new JSONObject[]{rule(0),rule(1).put("actionCdKey",99)},
             new JSONObject[]{rule(0),rule(0).put("actionCdKey",0)},
             new JSONObject[]{rule(0).put("resetMatch","app"),rule(1).put("actionCdKey",0)},
-            new JSONObject[]{rule(0),rule(1).put("actionCdKey",0).put("preKeys",new JSONArray().put(0))},
+            new JSONObject[]{rule(0),rule(1).put("actionCdKey",0).put("preKeys",new JSONArray().put(99))},
             new JSONObject[]{rule(0),rule(1).put("actionCdKey",0).put("matches","[unknownProp=1]")},
             new JSONObject[]{rule(0),rule(1).put("actionCdKey",0).put("action","back")},
             new JSONObject[]{rule(0),rule(1).put("actionCdKey",0).put("actionDelay",-1)},

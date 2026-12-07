@@ -162,9 +162,9 @@ public final class GkdSourceSharingTest {
             for(int key:order){assertEquals((int)countIds.get(counts.get(key)),graph.members.get(key).countCell);assertEquals((int)cdIds.get(cds.get(key)),graph.members.get(key).cdCell);}
         }
     }
-    @Test public void budgetsUnsupportedDependenciesAndMixedResetRemainAtomicRefusals()throws Exception{
+    @Test public void budgetsDanglingDependenciesAndMixedResetRemainAtomicRefusals()throws Exception{
         for(String field:Arrays.asList("preKeys","scopeKeys")){
-            RuleImport.Report report=parse(new JSONObject(),rule(0).put("actionCdKey",1),rule(1).put("actionCdKey",0).put(field,new JSONArray().put(0)));
+            RuleImport.Report report=parse(new JSONObject(),rule(0).put("actionCdKey",1),rule(1).put("actionCdKey",0).put(field,new JSONArray().put(99)));
             assertTrue(report.rules.isEmpty());assertEquals(2,report.skipped);
         }
         assertTrue(parse(new JSONObject(),rule(0).put("actionCdKey",1).put("resetMatch","app"),rule(1).put("actionCdKey",0)).rules.isEmpty());

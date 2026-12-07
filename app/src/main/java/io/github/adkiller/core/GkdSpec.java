@@ -7,6 +7,7 @@ import java.util.*;
 public final class GkdSpec {
     private final JSONObject data,wire;
     public final GkdActivityScope activityScope;
+    public final GkdPrerequisites prerequisites;
     public final GkdOrder order;
     public final GkdQueryScope queryScope;
     public final GkdVersionName versionName;
@@ -22,6 +23,13 @@ public final class GkdSpec {
     public GkdSpec(JSONObject input) throws JSONException {
         wire=new JSONObject(input.toString());
         JSONObject payload=wire;
+        if("gkd-reference-v13".equals(payload.opt("engine"))){
+            if(!keys(payload,"engine","base","prerequisites"))throw new IllegalArgumentException("未知前置依赖包装条件");
+            prerequisites=new GkdPrerequisites(payload.getJSONObject("prerequisites"));
+            payload=payload.getJSONObject("base");
+            if(!knownBase(payload,true) && !Arrays.asList("gkd-reference-v7","gkd-reference-v9","gkd-reference-v10","gkd-reference-v11","gkd-reference-v12").contains(payload.opt("engine")))
+                throw new IllegalArgumentException("前置依赖包装必须为已知引用引擎且不可嵌套");
+        }else prerequisites=null;
         if("gkd-reference-v12".equals(payload.opt("engine"))){
             if(!keys(payload,"engine","base","activity"))throw new IllegalArgumentException("未知 Activity 包装条件");
             activityScope=new GkdActivityScope(payload.getJSONArray("activity"));
@@ -122,7 +130,7 @@ public final class GkdSpec {
     }
     public JSONObject json() throws JSONException {return new JSONObject(wire.toString());}
     public String expression(){return expression;}
-    public String description(){return expression+(activityScope==null?"":"\nactivity (group, rule; independent prefix override): "+activityScope.expression())+(versionName==null?"":"\nversionName (group, rule; "+(versionName.patternSchema?"RE2/J full match":"exact")+"): "+versionName.expression())+(versionCode==null?"":"\nversionCode (group, rule; integer): "+versionCode.expression());}
+    public String description(){return expression+(prerequisites==null?"":"\npreKeys (same group; last accepted trigger): "+prerequisites.expression())+(activityScope==null?"":"\nactivity (group, rule; independent prefix override): "+activityScope.expression())+(versionName==null?"":"\nversionName (group, rule; "+(versionName.patternSchema?"RE2/J full match":"exact")+"): "+versionName.expression())+(versionCode==null?"":"\nversionCode (group, rule; integer): "+versionCode.expression());}
     public boolean matches(NodeSelector.Node node,String pkg,String activity,long version,long elapsed){
         return !reference && contextMatches(pkg,activity,version,elapsed) && selector.matches(node);
     }

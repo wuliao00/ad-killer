@@ -8,7 +8,7 @@ import static org.junit.Assert.*;
 
 public final class ImportReportDisplayTest {
     private RuleImport.Report report()throws Exception{
-        return RuleImport.parseForApps("{name:'原始来源',version:652,globalGroups:[{key:1}],apps:[{id:'com.example.video',groups:[{rules:[\"[text='跳过广告']\",{matches:\"[text='跳过广告']\",preKeys:[0]}]}]}]}",
+        return RuleImport.parseForApps("{name:'原始来源',version:652,globalGroups:[{key:1}],apps:[{id:'com.example.video',groups:[{rules:[\"[text='跳过广告']\",{matches:\"[text='跳过广告']\",scopeKeys:[0]}]}]}]}",
                 Collections.singleton("com.example.video"),Collections.singleton("com.example.video"),SnapshotSelectors::validate);
     }
     private JSONObject data()throws Exception{return report().summary();}

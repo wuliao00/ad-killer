@@ -208,7 +208,7 @@ public final class RuleImport {
     }
     private static boolean ruleKeys(JSONObject rule,boolean extended){
         Set<String> allowed=new HashSet<>(Arrays.asList("key","name","desc","enable","matches","action","activityIds","excludeActivityIds","versionCodes","excludeVersionCodes","matchTime","actionMaximum","actionCd","resetMatch","forcedTime","priorityTime","order","fastQuery","quickFind","snapshotUrls","exampleUrls"));
-        if(extended)Collections.addAll(allowed,"anyMatches","excludeMatches","excludeAllMatches","matchDelay","actionDelay","actionCdKey","actionMaximumKey","matchRoot","versionName","versionNames","excludeVersionNames","versionCode");
+        if(extended)Collections.addAll(allowed,"anyMatches","excludeMatches","excludeAllMatches","matchDelay","actionDelay","actionCdKey","actionMaximumKey","matchRoot","versionName","versionNames","excludeVersionNames","versionCode","preKeys");
         Iterator<String> names=rule.keys();while(names.hasNext())if(!allowed.contains(names.next()))return false;return true;
     }
     private static void gkd(JSONObject object,Report r,Set<String> packageFilter,java.util.function.Consumer<String> referenceValidator)throws JSONException {
@@ -230,7 +230,7 @@ public final class RuleImport {
             }
             for(int j=0;j<groups.length();j++){
                 JSONObject group=groups.getJSONObject(j);JSONArray rules=array(group.opt("rules"));
-                if(referenceValidator!=null && hasSharing(group,rules)){
+                if(referenceValidator!=null && (hasSharing(group,rules) || hasPrerequisites(rules))){
                     sharedGroup(app,group,rules,pkg,r,referenceValidator);continue;
                 }
                 for(int k=0;k<rules.length();k++){
@@ -258,6 +258,10 @@ public final class RuleImport {
                 }
             }
         }
+    }
+    private static boolean hasPrerequisites(JSONArray rules){
+        for(int i=0;i<rules.length();i++){JSONObject rule=rules.optJSONObject(i);if(rule!=null && rule.has("preKeys"))return true;}
+        return false;
     }
     private static boolean hasSharing(JSONObject group,JSONArray rules){
         if(group.has("actionCdKey") || group.has("actionMaximumKey"))return true;
@@ -287,12 +291,18 @@ public final class RuleImport {
             if(hasTiming(app) || !layerKeys(app,true,true) || !layerKeys(group,false,true)
                     || rules.length()<1 || rules.length()>32 || report.rules.size()+rules.length()>500)
                 throw new IllegalArgumentException("共享组不在预算内");
-            JSONArray members=new JSONArray();List<JSONObject> definitions=new ArrayList<>();
+            boolean linked=hasSharing(group,rules),dependent=hasPrerequisites(rules);
+            JSONArray members=new JSONArray(),prerequisiteMembers=new JSONArray();List<JSONObject> definitions=new ArrayList<>();
             for(int i=0;i<rules.length();i++){
                 JSONObject rule=rules.getJSONObject(i);definitions.add(rule);
                 if(!ruleKeys(rule,true) || !supportedScheduling(app,group,rule) || !"click".equals(rule.has("action")?rule.get("action"):"click"))
                     throw new IllegalArgumentException("共享组含未实现条件");
                 JSONObject member=new JSONObject().put("key",GkdOrder.integer(rule.get("key"))).put("timing",sharingTiming(group,rule));
+                if(dependent){
+                    Object preKeys=rule.has("preKeys")?rule.get("preKeys"):new JSONArray();
+                    GkdPrerequisites.keys(preKeys); // Validate scalar/list source BEFORE canonicalization.
+                    prerequisiteMembers.put(new JSONObject().put("key",rule.get("key")).put("preKeys",preKeys));
+                }
                 for(String field:new String[]{"actionCdKey","actionMaximumKey"}){
                     // Validate shadowed group keys too. No coercion or silently dropped conditions.
                     if(group.has(field))GkdOrder.integer(group.get(field));
@@ -304,24 +314,34 @@ public final class RuleImport {
             }
             String scope=UUID.randomUUID().toString();List<Rule> converted=new ArrayList<>();
             for(JSONObject rule:definitions){
-                JSONObject graph=new JSONObject().put("scope",scope).put("key",rule.get("key")).put("members",members);
-                // Keep historical nonnegative one-hop imports on v5. The new schema is explicit:
-                // signed keys/chains/cycles bind cells once in source order, not by transitive union.
-                GkdSharing sharing;
-                try{sharing=new GkdSharing(graph);}catch(IllegalArgumentException legacyShape){graph.put("binding","source-order-v1");sharing=new GkdSharing(graph,true);}
-                JSONObject spec=compound(withoutLinks(rule),validator,app,withoutLinks(group),withoutLinks(rule)).json();
-                spec.remove("timing");spec.put("engine",sharing.sourceOrdered?"gkd-reference-v8":"gkd-reference-v5").put("sharing",sharing.json());
-                converted.add(new Rule("import-"+(report.rules.size()+converted.size()),pkg,"GKD 条件","",false,true,activityScoped(versionCoded(versionNamed(queryScoped(ordered(new GkdSpec(spec),group,rule),group,rule),group,rule),app,group,rule),app,group,rule)));
+                GkdSpec compiled;
+                if(linked){
+                    JSONObject graph=new JSONObject().put("scope",scope).put("key",rule.get("key")).put("members",members);
+                    // Keep historical v5/v8 sharing semantics independently of v13 prerequisites.
+                    GkdSharing sharing;
+                    try{sharing=new GkdSharing(graph);}catch(IllegalArgumentException legacyShape){graph.put("binding","source-order-v1");sharing=new GkdSharing(graph,true);}
+                    JSONObject spec=compound(withoutLinks(rule),validator,app,withoutLinks(group),withoutLinks(rule)).json();
+                    spec.remove("timing");spec.put("engine",sharing.sourceOrdered?"gkd-reference-v8":"gkd-reference-v5").put("sharing",sharing.json());
+                    compiled=new GkdSpec(spec);
+                }else compiled=compound(rule,validator,app,group,rule);
+                compiled=activityScoped(versionCoded(versionNamed(queryScoped(ordered(compiled,group,rule),group,rule),group,rule),app,group,rule),app,group,rule);
+                if(dependent){
+                    JSONObject graph=new JSONObject().put("scope",scope).put("key",rule.get("key")).put("members",prerequisiteMembers);
+                    compiled=new GkdSpec(new JSONObject().put("engine","gkd-reference-v13").put("base",compiled.json()).put("prerequisites",graph));
+                }
+                converted.add(new Rule("import-"+(report.rules.size()+converted.size()),pkg,"GKD 条件","",false,true,compiled));
             }
-            String versionSignature=converted.get(0).gkd.versionName==null?null:converted.get(0).gkd.versionName.signature;
-            for(Rule member:converted)if(!Objects.equals(versionSignature,member.gkd.versionName==null?null:member.gkd.versionName.signature))
-                throw new IllegalArgumentException("共享组版本名称条件必须一致");
-            String codeSignature=converted.get(0).gkd.versionCode==null?null:converted.get(0).gkd.versionCode.signature;
-            for(Rule member:converted)if(!Objects.equals(codeSignature,member.gkd.versionCode==null?null:member.gkd.versionCode.signature))
-                throw new IllegalArgumentException("共享组版本代码条件必须一致");
-            String activitySignature=converted.get(0).gkd.activityScope==null?null:converted.get(0).gkd.activityScope.signature;
-            for(Rule member:converted)if(!Objects.equals(activitySignature,member.gkd.activityScope==null?null:member.gkd.activityScope.signature))
-                throw new IllegalArgumentException("共享组 Activity 条件必须一致");
+            if(linked){
+                String versionSignature=converted.get(0).gkd.versionName==null?null:converted.get(0).gkd.versionName.signature;
+                for(Rule member:converted)if(!Objects.equals(versionSignature,member.gkd.versionName==null?null:member.gkd.versionName.signature))
+                    throw new IllegalArgumentException("共享组版本名称条件必须一致");
+                String codeSignature=converted.get(0).gkd.versionCode==null?null:converted.get(0).gkd.versionCode.signature;
+                for(Rule member:converted)if(!Objects.equals(codeSignature,member.gkd.versionCode==null?null:member.gkd.versionCode.signature))
+                    throw new IllegalArgumentException("共享组版本代码条件必须一致");
+                String activitySignature=converted.get(0).gkd.activityScope==null?null:converted.get(0).gkd.activityScope.signature;
+                for(Rule member:converted)if(!Objects.equals(activitySignature,member.gkd.activityScope==null?null:member.gkd.activityScope.signature))
+                    throw new IllegalArgumentException("共享组 Activity 条件必须一致");
+            }
             report.rules.addAll(converted);
             report.packageRules.put(pkg,report.packageRules.getOrDefault(pkg,0)+converted.size());
         }catch(IllegalArgumentException|JSONException invalid){

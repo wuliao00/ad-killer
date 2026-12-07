@@ -72,7 +72,8 @@ assert '"gkd-reference-v7".equals' in spec and 'if(!knownBase(payload,true))' in
 assert 'if(!knownBase(data,false))' in spec
 assert 'instanceof Boolean' in scope and 'rule.has("matchRoot")?rule.getBoolean' in scope
 assert 'queryScoped(ordered(compiled,group,rule),group,rule)' in importer
-assert 'queryScoped(ordered(new GkdSpec(spec),group,rule),group,rule)' in importer
+assert 'compiled=new GkdSpec(spec)' in importer
+assert 'compiled=activityScoped(versionCoded(versionNamed(queryScoped(ordered(compiled,group,rule)' in importer
 assert 'group.has("matchRoot") || rule.has("matchRoot")' in importer
 assert "existing full window-root snapshot" in engine
 assert '"matchRoot"' not in bridge  # No incorrect root-only filtering added to selector evaluation.
@@ -222,3 +223,26 @@ assert 'CascadeProbe.assertClicks(automation,hit?1:0)' in activity_probe
 for forbidden in ('HttpURLConnection','Socket(', 'FileOutputStream','dispatchGesture','takeScreenshot','Class.forName','ScriptEngine'):
     assert forbidden not in activity,forbidden
 print('PASS: explicit v12 prefix scope, independent include/exclude override, bounded raw layers, old exact rules unchanged, unknown-state/window revocation before dedup and all four reference context gates (source checks only)')
+
+prerequisites=(base/'core/GkdPrerequisites.java').read_text()
+for token in ('values.length()>32','GkdOrder.integer','parsed.keySet().containsAll(entry.getValue())',
+              'new IdentityHashMap<>()','!rule.enabled','first.signature.equals(p.signature)',
+              'found.equals(first.members.keySet())','previous.group==current.group','bindings.get(last)',
+              'public void accepted(Rule rule)','public void clear(){last=null;}'):
+    assert token in prerequisites,token
+assert '"gkd-reference-v13".equals(payload.opt("engine"))' in spec
+assert 'hasSharing(group,rules) || hasPrerequisites(rules)' in importer
+assert 'GkdPrerequisites.keys(preKeys)' in importer
+assert engine.count('!prerequisiteEligible(rule)')==3
+assert 'return prerequisiteEligible(rule) && (timing==null || timing.ready' in engine
+assert 'prerequisites=new io.github.adkiller.core.GkdPrerequisites.Runtime(config.rules)' in engine
+assert 'if(success)acceptedReference(reference)' in engine
+assert engine.index('boolean success = node.performAction') < engine.index('if(success)acceptedReference(reference)')
+assert 'if(accepted)acceptedReference(null)' in engine
+assert 'activityObservation.get(pkg,windowId)==null)prerequisites.clear()' in engine
+assert 'gate.recordAttempt(now); // Even a failed action consumes the session budget.' in engine
+pre_probe=Path('app/src/androidTest/java/io/github/adkiller/PrerequisitesProbe.java').read_text()
+assert 'scene<8' in pre_probe and 'Prerequisite rearmed one-attempt gate' in pre_probe
+for forbidden in ('android.', 'SystemClock','performAction','FileOutputStream','HttpURLConnection','Socket('):
+    assert forbidden not in prerequisites,forbidden
+print('PASS: explicit v13 complete enabled bounded same-group last-trigger OR graph; no historical-hit union, dangling fallback or multi-click budget bypass; acceptance after dispatch only (source checks only)')

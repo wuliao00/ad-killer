@@ -282,7 +282,7 @@ final class LocaleProbe {
         SharedPreferences prefs=test.getTargetContext().getSharedPreferences("local",0);Map<String,?> before=prefs.getAll();
         String dns=new PrivateDnsJournal(test.getTargetContext()).read();
         String source="{apps:[{id:'com.example.video',groups:[{activityIds:['.Player'],versionCode:{minimum:1234567,maximum:2345678},versionNames:['原文 v1'],order:-5,matchRoot:true,rules:["
-                +"{key:0,matches:\"[text='跳过广告']\",actionMaximumKey:1},{key:1,matches:\"[text='跳过广告']\",actionMaximumKey:0}]}]}]}";
+                +"{key:0,matches:\"[text='跳过广告']\",actionMaximumKey:1},{key:1,matches:\"[text='跳过广告']\",actionMaximumKey:0,preKeys:[0]}]}]}]}";
         for(boolean pattern:new boolean[]{false,true}){
             String document=pattern?source.replace("versionNames:['原文 v1']","versionName:{pattern:'原文 v.*',include:['原文 v1']}"):source;
             RuleImport.Report report=RuleImport.parseForApps(document,java.util.Collections.emptyList(),null,io.github.adkiller.selector.SnapshotSelectors::validate);
@@ -301,6 +301,8 @@ final class LocaleProbe {
                 check(containsSubstring(view,activity.getString(R.string.rules_version_code_hint)),"Missing localized modern version-code disclosure");
                 check(containsSubstring(view,activity.getString(R.string.rules_activity_prefix_hint)),"Missing localized v12 Activity scope disclosure");
                 check(rule.gkd.activityScope!=null && containsSubstring(view,".Player"),"Activity scope source metadata lost or translated");
+                check(rule.gkd.prerequisites!=null && containsSubstring(view,activity.getString(R.string.rules_prerequisites_hint)),"Missing localized v13 prerequisite disclosure");
+                check(containsSubstring(view,"preKeys"),"Prerequisite source metadata lost or translated");
                 check(containsSubstring(view,"1234567") && containsSubstring(view,"2345678"),"Version-code detail changed original integer bounds");
                 dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
             });}finally{onMain(test,dialog::dismiss);}

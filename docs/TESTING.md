@@ -992,3 +992,74 @@ still run once even when another fails. Offline injected-runner/reporter checks 
 prerelease policy/negative evidence checks136. All13 source/policy scripts, Java syntax parsing,
 shell syntax and diff checks passed locally; no local JDK/SDK exists. JVM/build/lint/device results
 for this change remain pending until hosted CI completes. No merge or release is justified yet.
+
+
+### v13 bounded same-group preKeys (hosted verification pending for this increment)
+
+Previous e2393d7f8fcec6dd65491096b5d8c337380b9b3c passed run47739705321 attempt1:
+build146367837100; API26job146368694920/check146371940746,
+API34job146368694997/check146374782185, API35job146368694894/check146373696166.
+Each actual manifest had13 unique successful stages,77 images,complete/passed true, no setup
+failure/watchdog. Those results establish v12 Activity scope only, not this new v13 increment,
+and do not prove that any historical selector/component timeout or absent callback was fixed.
+
+Pinned GKD301e7e0a2aeb6ede954dcb93dbf53e56ae45a57d ResolvedRule.bindGroupRules/status,
+RuleExecutionParameters and RuleRuntime establish: preKeys belongs to the rule, resolves in its
+scope, and ANY resolved prerequisite must be the LAST triggered rule identity. It is not a set
+of all historical matches or an all-parents requirement. RuleQuery calls completed only when
+result.result is true; AndroidMatchHost commits rule.trigger while holding current-page guards.
+The local implementation uses platform ACTION_CLICK acceptance, not selector hit/attempt or
+later disappearance confirmation; no upstream source files are copied or license inventory changed.
+
+Explicit outer `gkd-reference-v13` preserves a validated prerequisite table with a fresh UUID,
+member key and original scalar/list preKeys. Only reference imports with a rule preKeys field enter
+this atomic path:1..32 uniquely keyed rules, <=32 preKeys entries BEFORE deduplication, signed
+Int keys, every reference present. [] is a root. Group/app preKeys, scopeKeys/cross-group/global
+references, unsupported members/selectors/actions, dangling keys (even if upstream would silently
+resolve none), duplicates, unkeyed members or capacity overflow refuse the entire group. Cycles/
+self-dependencies are retained but never invent an initial trigger; an all-cyclic graph stays blocked.
+The existing diagnostic category for invalid atomic graphs is reused. Old stored formats are not
+migrated; no-reference imports keep their old per-rule conservative refusal.
+
+A private serialized Runtime requires complete enabled membership and identical graph signatures,
+uses Rule identity rather than a user-editable rule ID, isolates package+UUID groups, and remembers
+only the latest accepted rule. Missing/disabled/duplicate/conflicting membership blocks even roots.
+Unrelated accepted native/video/pause/Back actions invalidate the trigger. Different context,
+unknown Activity, app/reset/config revision clear it; same-window duplicate admission cannot
+preserve a revoked trigger. No trigger is saved to config/backup/IPC, no node is retained, and no
+new clock, network, permission or persistence is introduced. Event-based Activity observation is
+still not authoritative top-task lookup; there is no upstream current-page lock emulation claim.
+
+Prerequisites are checked before snapshot, before rule evaluation, during final full-tree checking
+and in the final clock/authorization-ready gate. Existing timing/sharing/version/Activity/order/
+query wrappers remain conjuncts; v5/v8 shared-count/CD semantics do not become prerequisite edges.
+Prerequisites alone may have different applicability; any shared counters still require existing
+uniform Activity/version conditions. No state is advanced on rejected/throwing platform actions.
+
+IMPORTANT: the independent ONE-ATTEMPT PER FOREGROUND SESSION CAP IS UNCHANGED, including failed
+actions. This does NOT implement automatic multi-action chains or full upstream preKeys scheduling.
+A root can run; a dependent cannot bypass the cap after it. Reset/context change cannot carry a
+trigger into a fresh session. The positive graph transition algorithm is JVM-tested, but there is
+no production multi-click-chain acceptance claim. Full GKD scheduler/global/cross-group/action
+support remains unfinished. Chinese/English/Japanese read-only details explicitly disclose this.
+
+GkdPrerequisitesTest adds13 JVM cases including80 seeded graphs/6400 transition steps against an
+independent last-trigger oracle, scalar/list/empty/OR/cycle semantics, budgets, malformed source/
+wire, complete enabled identity graph, package/scope/config isolation, backup, all wrapper layers
+and shared counters. Existing two shared-graph negative fixtures now use dangling preKeys99 rather
+than newly supported valid preKeys0; their atomic rejection/count assertions remain unchanged.
+The report-localization fixture uses still-unsupported scopeKeys instead of preKeys to retain its
+original unknown-field category. Unkeyed prerequisite/unsupported scheduler tests remain strict.
+
+Independent PrerequisitesProbe adds8 real-node scenes: matching child with absent root is blocked;
+higher-priority child cannot preempt root and cannot chain after root acceptance (distinct counters);
+disabled root; missing root; explicit [] root; cycles; final authorization refusal; sensitive input
+tree refusal. No trigger is injected to fake a real-node chain. Existing locale probe also verifies
+localized v13 detail and original preKeys in a combined source-order sharing/Activity/version fixture.
+
+Runner/reporter now require14 unique once-only stages, including prerequisites (120s process
+watchdog, NOT a recognition budget).77 layout screenshots, original20-minute matrix limit and
+all production/assertion budgets are unchanged.410 injected runner/reporter assertions and142
+prerelease policy/negative-evidence assertions pass locally, as do all13 source/policy scripts,
+Java syntax-only parsing, shell syntax and diff checks. There is no local JDK/SDK; hosted JVM,
+build/lint and API26/34/35 evidence for this new increment is pending. No merge/release yet.

@@ -31,6 +31,12 @@ public final class UiSmokeInstrumentation extends LearningCaptureInstrumentation
             finish(code,output);return;
         }
         if("capture".equals(scenario)){super.onStart();return;}
+        if("prerequisites".equals(scenario)){
+            Bundle output=new Bundle();int code=Activity.RESULT_CANCELED;
+            try{PrerequisitesProbe.run(this);output.putString("stream","PASS: bounded same-group prerequisites, blocked dependents, complete enabled graph and unchanged one-attempt/final authorization gates\n");code=Activity.RESULT_OK;}
+            catch(Throwable failure){output.putString("stream","FAIL: "+failure+"\n");}
+            finish(code,output);return;
+        }
         if("activity-scope".equals(scenario)){
             Bundle output=new Bundle();int code=Activity.RESULT_CANCELED;
             try{ActivityScopeProbe.run(this);output.putString("stream","PASS: bounded Activity prefix scope, independent override, unknown-event refusal and final action gates\n");code=Activity.RESULT_OK;}

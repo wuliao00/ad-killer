@@ -248,3 +248,11 @@ assert 'getString(R.string.rules_activity_prefix_hint)' in main
 assert 'Missing localized v12 Activity scope disclosure' in probe
 assert 'Activity scope source metadata lost or translated' in probe
 print('PASS: localized explicit v12 Activity prefix/override/unknown-event limitations, source metadata remains untranslated (source checks only)')
+
+for values in resources:
+    for token in ('v13','preKeys','32'):
+        assert token in values['rules_prerequisites_hint']
+assert 'getString(R.string.rules_prerequisites_hint)' in main
+assert 'Missing localized v13 prerequisite disclosure' in probe
+assert 'Prerequisite source metadata lost or translated' in probe
+print('PASS: localized read-only v13 same-group last-acceptance and one-attempt/no-chain limitations, original dependency data retained (source checks only)')

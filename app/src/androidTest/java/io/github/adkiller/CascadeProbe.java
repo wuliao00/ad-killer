@@ -481,7 +481,7 @@ final class CascadeProbe {
         check(result.getLong("nodesObserved")==0 && result.getLong("queries")==0,
                 "Unused permissive main buffer/query in "+scenario+": "+result);
     }
-    private static void assertSecondClicks(UiAutomation automation,int count){
+    static void assertSecondClicks(UiAutomation automation,int count){
         AccessibilityNodeInfo root=automation.getRootInActiveWindow();check(root!=null,"Ordered fixture root missing");
         try{
             java.util.List<AccessibilityNodeInfo> nodes=root.findAccessibilityNodeInfosByViewId(PKG+":id/click_second_count");

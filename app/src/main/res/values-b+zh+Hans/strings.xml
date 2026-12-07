@@ -576,4 +576,5 @@
     <string name="rules_version_code_hint">\n现代版本代码条件：规则整个 matcher 覆盖组，最小/最大值包含边界，排除优先，空 include 禁止全部。仅支持 0–2147483647 的整数，每列表最多 100 项；未知或动作前版本变化拒绝。不与旧 versionCodes/excludeVersionCodes 混用；这不是完整 GKD 上下文或调度器。以下条件原文不翻译。</string>
     <string name="rules_version_pattern_hint">"\n版本名称模式（v11）：RE2/J 整串匹配，与 include/exclude 共同收窄；规则整个覆盖组。模式与名称各最多256字符，列表各最多100项；不支持花括号语法、回溯引用或环视。无效或被覆盖的无效条件整条拒绝。未知/更新的版本在动作前拒绝；不是完整GKD。"</string>
     <string name="rules_activity_prefix_hint">"\nActivity 前缀范围（v12）：补全前导点后按原文 startsWith，不是精确名称或正则。规则的包含/排除字段分别覆盖组；空数组清除该字段，排除优先。仅组/规则，每列表最多100项、每前缀250字符；未知或不在应用包名前缀内的 Activity 拒绝。名称来自当前窗口事件，不是独立前台任务查询；最终仍完整树和权限复核。共享组有效范围必须相同；旧规则保持原精确交集语义。"</string>
+    <string name="rules_prerequisites_hint">"\n前置依赖（v13）：仅同组，最多32个有 key 成员，每个 preKeys 最多32项。任一所列 key 是本窗口最近一次平台接受的规则动作才可匹配，不是“曾匹配”或要求全部成功；空列表无前置。悬空/重复成员/缺失或禁用成员整组拒绝。未知状态、窗口/Activity/应用/配置变化或重置清空触发状态，其他动作使前置失效。旧格式不迁移。单会话仍最多尝试一次，所以不会自动执行后续动作链；跨组/全局/完整调度未实现。"</string>
 </resources>
