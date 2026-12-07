@@ -56,3 +56,16 @@ PYTHONPATH=.cache/model-verification/python python3 scripts/verify_recognition_m
   尚未验收。没有完成自动 L3–L6 共帧、只在 L1/L2 失败后截图、完整上下文成功记忆。
 - 在上述工作及授权/安全/隐私回归通过前，不将此候选连接到 NodeEngine 点击路径。
   模型选型核验取得进展，不代表用户要求的完整视觉级联已经交付。
+
+
+### 已排查但未作为 L4/L5 接入的来源
+
+查阅 [UIED 固定源码0a9862a7](https://github.com/MulongXie/UIED/tree/0a9862a7be69c9fd157e19c825a5a9e815f201cd)：
+顶层代码 Apache-2.0；`cnn/Config.py` 列出 Text/Non-Text 等通用类别及作者本地模型路径，
+`cnn/CNN.py` 的训练路径使用 ResNet50/ImageNet 与通用 GUI 类别，并非广告跳过分类器。
+README 的现行文字检测路径要求 Google Cloud OCR key，旧权重链接指向外部 Drive。
+不采用云 OCR，也不请求用户提供该 key；未下载或重新分发不明许可的外部数据/权重。
+这只能作为 GUI 元素算法参考，不能当成已训练、可核验的“小 CNN 跳过广告模型”。
+
+GitHub 关键词检索未找到经本次核验的广告专用 nano 权重/合法标注集，**不等于证明所有
+公开来源都不存在**。选型缺口仍保留，不以通用 COCO 检测器、AGPL 包或合成分类器替代验收。

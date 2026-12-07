@@ -42,7 +42,10 @@ def github_blob(sha):
     blob = json.loads(response.stdout)
     if blob['sha'] != sha or blob['encoding'] != 'base64':
         raise ValueError('Unexpected Git object')
-    return base64.b64decode(blob['content'])
+    data = base64.b64decode(blob['content'])
+    if hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest() != sha:
+        raise ValueError('Git blob content identity mismatch')
+    return data
 
 
 def percentile(values, quantile):
@@ -155,13 +158,17 @@ def main():
     (args.cache / 'MODEL_LICENSES.md').write_bytes(notice)
     (args.cache / 'LICENSE-RapidOCR').write_bytes(license_text)
     # A corruption check exercises fail-closed validation without keeping corrupt artifacts.
-    try:
-        verified(weights[:-1], model['bytes'], model['sha256'])
-    except ValueError:
-        pass
-    else:
-        raise AssertionError('Corrupt artifact accepted')
-    report = {'schema': 1, 'status': 'desktop-candidate-only', 'wheelSha256': dist['sha256'],
+    for corrupted in (weights[:-1], bytes([weights[0] ^ 1]) + weights[1:]):
+        try:
+            verified(corrupted, model['bytes'], model['sha256'])
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('Corrupt artifact accepted')
+    report = {'schema': 1, 'status': 'desktop-candidate-only',
+              'verificationScriptSha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+              'manifestSha256': hashlib.sha256((ROOT / 'models/recognition-candidate.json').read_bytes()).hexdigest(),
+              'wheelSha256': dist['sha256'],
               'modelSha256': model['sha256'], 'modelBytes': model['bytes'], 'weightLicense': model['license'],
               'weightNoticeSha256': model['weightLicenseEvidenceSha256'],
               'artifactIntegrityPassed': True, 'corruptArtifactRefused': True,
