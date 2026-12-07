@@ -182,6 +182,30 @@ public final class RuleImport {
         }
         return new GkdSpec(new JSONObject().put("engine","gkd-reference-v10").put("base",base.json()).put("versionCode",layers));
     }
+    private static boolean hasActivity(JSONObject...layers){
+        for(JSONObject layer:layers)if(layer.has("activityIds") || layer.has("excludeActivityIds"))return true;return false;
+    }
+    private static GkdSpec activityScoped(GkdSpec base,JSONObject app,JSONObject group,JSONObject rule)throws JSONException{
+        if(!hasActivity(app,group,rule))return base;
+        if(hasActivity(app))throw new IllegalArgumentException("v12 不支持应用层 Activity 条件");
+        JSONArray layers=new JSONArray();
+        for(JSONObject source:new JSONObject[]{group,rule}){
+            JSONObject layer=new JSONObject();
+            for(String field:new String[]{"activityIds","excludeActivityIds"})if(source.has(field))layer.put(field,source.get(field));
+            layers.put(layer);
+        }
+        GkdActivityScope scope=new GkdActivityScope(layers); // Validate BOTH raw layers before removing legacy copies.
+        JSONObject wire=base.json(),payload=wire;int depth=0;
+        while(payload.has("base")){
+            if(++depth>4)throw new IllegalArgumentException("Activity 基础包装超预算");
+            payload=payload.getJSONObject("base");
+        }
+        JSONArray contexts=payload.getJSONArray("contexts");
+        for(int i=0;i<contexts.length();i++){
+            contexts.getJSONObject(i).remove("activityIds");contexts.getJSONObject(i).remove("excludeActivityIds");
+        }
+        return new GkdSpec(new JSONObject().put("engine","gkd-reference-v12").put("base",wire).put("activity",scope.json()));
+    }
     private static boolean ruleKeys(JSONObject rule,boolean extended){
         Set<String> allowed=new HashSet<>(Arrays.asList("key","name","desc","enable","matches","action","activityIds","excludeActivityIds","versionCodes","excludeVersionCodes","matchTime","actionMaximum","actionCd","resetMatch","forcedTime","priorityTime","order","fastQuery","quickFind","snapshotUrls","exampleUrls"));
         if(extended)Collections.addAll(allowed,"anyMatches","excludeMatches","excludeAllMatches","matchDelay","actionDelay","actionCdKey","actionMaximumKey","matchRoot","versionName","versionNames","excludeVersionNames","versionCode");
@@ -220,13 +244,13 @@ public final class RuleImport {
                     }
                     if(!"click".equals(rule.optString("action","click"))){r.skip("非控件 click 动作不执行");continue;}
                     JSONArray matches=array(rule.opt("matches"));
-                    boolean combined=referenceValidator!=null && (hasTiming(app,group,rule) || group.has("order") || rule.has("order") || group.has("matchRoot") || rule.has("matchRoot") || hasVersionName(group,rule) || hasVersionCode(group,rule)) || matches.length()!=1 || rule.has("anyMatches") || rule.has("excludeMatches") || rule.has("excludeAllMatches");
+                    boolean combined=referenceValidator!=null && (hasTiming(app,group,rule) || group.has("order") || rule.has("order") || group.has("matchRoot") || rule.has("matchRoot") || hasVersionName(group,rule) || hasVersionCode(group,rule) || hasActivity(app,group,rule)) || matches.length()!=1 || rule.has("anyMatches") || rule.has("excludeMatches") || rule.has("excludeAllMatches");
                     if(referenceValidator==null && combined || !combined && !(matches.get(0) instanceof String)){
                         r.skip("多节点 matches / anyMatches / 缺失选择器不降级");continue;
                     }
                     try{
                         GkdSpec compiled=combined?compound(rule,referenceValidator,app,group,rule):spec(matches.getString(0),referenceValidator,app,group,rule);
-                        if(referenceValidator!=null)compiled=versionCoded(versionNamed(queryScoped(ordered(compiled,group,rule),group,rule),group,rule),app,group,rule);
+                        if(referenceValidator!=null)compiled=activityScoped(versionCoded(versionNamed(queryScoped(ordered(compiled,group,rule),group,rule),group,rule),app,group,rule),app,group,rule);
                         if(r.rules.size()>=500){r.skip("达到 500 条容量，未静默截断");continue;}
                         r.rules.add(new Rule("import-"+r.rules.size(),pkg,"GKD 条件","",false,true,compiled));
                         r.packageRules.put(pkg,r.packageRules.containsKey(pkg)?r.packageRules.get(pkg)+1:1);
@@ -287,7 +311,7 @@ public final class RuleImport {
                 try{sharing=new GkdSharing(graph);}catch(IllegalArgumentException legacyShape){graph.put("binding","source-order-v1");sharing=new GkdSharing(graph,true);}
                 JSONObject spec=compound(withoutLinks(rule),validator,app,withoutLinks(group),withoutLinks(rule)).json();
                 spec.remove("timing");spec.put("engine",sharing.sourceOrdered?"gkd-reference-v8":"gkd-reference-v5").put("sharing",sharing.json());
-                converted.add(new Rule("import-"+(report.rules.size()+converted.size()),pkg,"GKD 条件","",false,true,versionCoded(versionNamed(queryScoped(ordered(new GkdSpec(spec),group,rule),group,rule),group,rule),app,group,rule)));
+                converted.add(new Rule("import-"+(report.rules.size()+converted.size()),pkg,"GKD 条件","",false,true,activityScoped(versionCoded(versionNamed(queryScoped(ordered(new GkdSpec(spec),group,rule),group,rule),group,rule),app,group,rule),app,group,rule)));
             }
             String versionSignature=converted.get(0).gkd.versionName==null?null:converted.get(0).gkd.versionName.signature;
             for(Rule member:converted)if(!Objects.equals(versionSignature,member.gkd.versionName==null?null:member.gkd.versionName.signature))
@@ -295,6 +319,9 @@ public final class RuleImport {
             String codeSignature=converted.get(0).gkd.versionCode==null?null:converted.get(0).gkd.versionCode.signature;
             for(Rule member:converted)if(!Objects.equals(codeSignature,member.gkd.versionCode==null?null:member.gkd.versionCode.signature))
                 throw new IllegalArgumentException("共享组版本代码条件必须一致");
+            String activitySignature=converted.get(0).gkd.activityScope==null?null:converted.get(0).gkd.activityScope.signature;
+            for(Rule member:converted)if(!Objects.equals(activitySignature,member.gkd.activityScope==null?null:member.gkd.activityScope.signature))
+                throw new IllegalArgumentException("共享组 Activity 条件必须一致");
             report.rules.addAll(converted);
             report.packageRules.put(pkg,report.packageRules.getOrDefault(pkg,0)+converted.size());
         }catch(IllegalArgumentException|JSONException invalid){

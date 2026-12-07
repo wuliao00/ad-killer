@@ -938,3 +938,57 @@ The original screenshot component completion assertion still waits5s once and st
 failure message now distinguishes whether a Future was admitted, is done or cancelled. It does
 not sample a new recognition clock, retry, convert failure to success, or infer TIME/GC/queue
 causes from an absent result. Production LearningVisual and thread/budget settings are unchanged.
+
+
+### v12 bounded app-rule Activity prefix scope (pending hosted verification)
+
+Prior independent-suite commit d20e9d35c8defa57de4537dc1c945b89eccda441 passed run47732726705,
+attempt1: build146345577172; API26job146346556154/check146349499042;
+API34job146346556090/check146352035468; API35job146346556109/check146350627164.
+Each actual manifest had12 unique successful stages,77 images,complete/passed true, no setup
+failure or watchdog. All13 memo scenes actually ran on all three APIs. This does not resolve
+the historical selector/component timing failures above, and is not evidence for this new v12 code.
+
+New imports made WITH the reference validator and Activity fields now use explicit outer
+`gkd-reference-v12`, with original `[group, rule]` Activity layers and a canonical reference base.
+Pinned upstream301e7e0a2aeb6ede954dcb93dbf53e56ae45a57d `rule/AppRule.kt` and
+`rule/RuleScopePolicy.kt` establish literal startsWith after leading-dot package expansion and
+independent rule-over-group inclusion and exclusion. Empty arrays override that field to empty;
+empty includes are unrestricted, exclusions still win. This is not a regex or exact class lookup.
+Both raw layers are validated even if shadowed: maximum100 strings/list,250 characters/prefix,
+ASCII Java-style name segments (optional leading/trailing dot); malformed/null/foreign fields
+refuse. Unsupported app-layer Activity conditions refuse the reference import rather than vanish.
+
+Intentional limits: unknown Activity REFUSES, unlike upstream allowance. Only fully qualified
+names starting with the foreground package plus a dot are usable; app Activities implemented in
+external Java namespaces therefore refuse. Activity names come from accepted current-window
+STATE events, not authoritative top-task lookup. A same-window WINDOWS event retains a known
+name; unknown STATE or another window clears it BEFORE dedup, so a pending pass cannot reuse
+an old window/name. Reset clears the observation. Legacy currentActivity-based behavior is not
+changed. No event-driven observation can prove the Activity has not changed without an event;
+this is explicitly not full upstream Activity context/scheduler support.
+
+All four reference context checks conjunct the new scope, existing versions and10-second window;
+full tree recapture/selector, sensitive-node, config/revision, consent/lock and final authorization
+checks remain. Shared members must have identical effective raw prefix sets at import AND runtime
+(conservative: equivalent relative/full prefixes can still differ). Old stored v1-v11 formats and
+SDK-free/no-reference import keep original exact/intersection behavior, with no silent migration.
+Unknown/malformed/nested/misordered/mixed legacy wrappers refuse. Backup retains original source
+conditions and remains paused. Read-only Chinese/English/Japanese details disclose these limits;
+the original Activity source strings are not translated.
+
+GkdActivityScopeTest adds13 JVM cases including400 seeded independent fieldwise oracle scenes,
+budgets, shadowed invalids, legacy behavior, wrappers, backup, sharing and observation revocation.
+Independent ActivityScopeProbe adds10 real-node scenes: group replacement, inherited exclusion,
+empty inclusion, empty exclusion, dedup-time unknown STATE revocation, same-window WINDOWS
+retention, WINDOWS-only unknown, nonmatching prefix, final authorization refusal, and sensitive
+editable tree refusal. These inject event names: not OEM/top-task validation. Existing CascadeProbe
+assertions and all production deadlines remain unchanged. The locale probe also checks source
+metadata and localized v12 detail without editing or enabling imported rules.
+
+The once-only runner/reporter now require13 unique stages including `activity-scope` (120-second
+process watchdog, NOT recognition budget);77 screenshots remain unchanged. All previous stages
+still run once even when another fails. Offline injected-runner/reporter checks now385 assertions;
+prerelease policy/negative evidence checks136. All13 source/policy scripts, Java syntax parsing,
+shell syntax and diff checks passed locally; no local JDK/SDK exists. JVM/build/lint/device results
+for this change remain pending until hosted CI completes. No merge or release is justified yet.

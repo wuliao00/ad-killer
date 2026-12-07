@@ -70,6 +70,7 @@ public final class NodeEngine {
     private final PauseGate pauseGate = new PauseGate();
     private final PauseGate videoGate = new PauseGate();
     private String foreground, pendingPackage, currentActivity;
+    private final io.github.adkiller.core.GkdActivityScope.Observation activityObservation=new io.github.adkiller.core.GkdActivityScope.Observation();
     private boolean startupOpen;
     private long lastScan, foregroundSince, activitySince=-1;
     private long appVersion = -1;
@@ -113,7 +114,7 @@ public final class NodeEngine {
         pauseGate.leave(); videoGate.leave();
         gate.reset();
         budget.reset();
-        windowGate.reset();activeWindow=-1;index=null;memos.clear();timingStates.clear();timingRevision=Long.MIN_VALUE;sharedTiming=null;
+        windowGate.reset();activityObservation.clear();activeWindow=-1;index=null;memos.clear();timingStates.clear();timingRevision=Long.MIN_VALUE;sharedTiming=null;
         environment.windowEvents();
     }
 
@@ -188,6 +189,7 @@ public final class NodeEngine {
         if(type==WindowGate.STATE && activity!=null && activity.startsWith(pkg+".") && !activity.equals(currentActivity)){
             currentActivity=activity;activitySince=now;
         }
+        activityObservation.observe(pkg,activity,windowId,type==WindowGate.STATE);
         windowGate.foreground(pkg,config.localRevision);
         if(!allowed || (!(startupOpen && gate.canAttempt(pkg,now)) && !contextual(config) && !video(config))
                 || !windowGate.admit(windowId,currentActivity)){rejectedEvents++;return;}
@@ -305,6 +307,9 @@ public final class NodeEngine {
         if(sharedTiming!=null)sharedTiming.missing();
         for(io.github.adkiller.core.GkdTiming.State state:timingStates.values())state.missing();
     }
+    private String activityFor(io.github.adkiller.core.GkdSpec spec){
+        return spec.activityScope==null?currentActivity:activityObservation.get(foreground,activeWindow);
+    }
     private boolean tryReferences(String pkg,Config config){
         List<Rule> references=new ArrayList<>();
         RuleIndex ix=index(config,pkg);boolean ordered=ix.orderedSubscriptions;
@@ -313,7 +318,7 @@ public final class NodeEngine {
         if(timingRevision!=config.localRevision){timingStates.clear();sharedTiming=new io.github.adkiller.core.GkdSharing.Runtime(config.rules);timingRevision=config.localRevision;}
         // Do not pay for an additional complete Binder snapshot when every timed rule is waiting/expired.
         long eligibleAt=SystemClock.elapsedRealtime();
-        references.removeIf(rule->!rule.gkd.contextMatches(pkg,currentActivity,appVersion,appMetadata.name,eligibleAt-foregroundSince)
+        references.removeIf(rule->!rule.gkd.contextMatches(pkg,activityFor(rule.gkd),appVersion,appMetadata.name,eligibleAt-foregroundSince)
                 || !timingEligible(rule,eligibleAt));
         if(references.isEmpty())return false;
         referencePhase=ReferencePhase.CAPTURE;
@@ -327,7 +332,7 @@ public final class NodeEngine {
             try(GkdTree snapshot=GkdTree.capture(root,pkg,ordered)){
                 for(Rule rule:references){
                     if(++evaluated>32 || SystemClock.elapsedRealtime()-started>250)return false;
-                    if(!rule.gkd.contextMatches(pkg,currentActivity,appVersion,appMetadata.name,SystemClock.elapsedRealtime()-foregroundSince))continue;
+                    if(!rule.gkd.contextMatches(pkg,activityFor(rule.gkd),appVersion,appMetadata.name,SystemClock.elapsedRealtime()-foregroundSince))continue;
                     long observed=SystemClock.elapsedRealtime();
                     io.github.adkiller.core.GkdTiming.State timing=timingState(rule,observed);
                     if(rule.gkd.timing!=null && timing==null)continue;
@@ -351,14 +356,14 @@ public final class NodeEngine {
                         NodeCheck check=new NodeCheck(){
                           @Override public boolean matches(AccessibilityNodeInfo n,Config c){
                             if(c.localRevision!=config.localRevision || !c.rules.contains(rule) || !rule.enabled
-                                    || !rule.gkd.contextMatches(pkg,currentActivity,appVersion,appMetadata.name,SystemClock.elapsedRealtime()-foregroundSince))return false;
+                                    || !rule.gkd.contextMatches(pkg,activityFor(rule.gkd),appVersion,appMetadata.name,SystemClock.elapsedRealtime()-foregroundSince))return false;
                             if(initial[0]){initial[0]=false;return n.equals(node);}
                             boolean valid=referenceStillMatches(rule,n,pkg,ordered);
                             if(valid && (rule.gkd.versionName!=null || rule.gkd.versionCode!=null)){
                                 // Metadata IPC is BEFORE the final lock/config/clock-only gates.
                                 // A package update is never allowed to reuse an earlier admission.
                                 AppVersion fresh=readVersion(pkg);
-                                valid=appMetadata.same(fresh) && rule.gkd.contextMatches(pkg,currentActivity,fresh.code,fresh.name,
+                                valid=appMetadata.same(fresh) && rule.gkd.contextMatches(pkg,activityFor(rule.gkd),fresh.code,fresh.name,
                                         SystemClock.elapsedRealtime()-foregroundSince);
                             }
                             if(!valid && timing!=null)timing.missing();

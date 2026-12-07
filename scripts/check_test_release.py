@@ -117,11 +117,12 @@ with tempfile.TemporaryDirectory() as directory:
         (root / 'learning-capture.txt').write_text('PASS: real window screenshot\n' if api >= 34 else 'PASS: legacy ordinary service connects\n')
         (root / 'cascade.txt').write_text('PASS: bounded cascade\n')
         (root / 'memo.txt').write_text('PASS: scoped confirmed node hints\n')
+        (root / 'activity-scope.txt').write_text('PASS: bounded Activity prefix scope\n')
         (root / 'private-dns.txt').write_text('PASS: private DNS UID guard\n')
         (root / 'locales.txt').write_text('PASS: actual app locales\n')
         for name in ('default', 'dark', 'dark-dynamic', 'large-font', 'compact-large', 'reduced-motion', 'tablet'):
             (root / (name + '.txt')).write_text('PASS: launcher/icon\n')
-        stages = ('learning-capture','cascade','memo','private-dns','locales','default','dark','dark-dynamic','large-font','compact-large','reduced-motion','tablet')
+        stages = ('learning-capture','cascade','memo','activity-scope','private-dns','locales','default','dark','dark-dynamic','large-font','compact-large','reduced-motion','tablet')
         (root / 'suite-status.json').write_text(json.dumps({'schema':1,'complete':True,'passed':True,'setupFailures':[],
             'screenshotPullPassed':True,'screenshots':77,'stages':[{'name':n,'exitCode':0,'timedOut':False,'passed':True} for n in stages]}))
     def payload(api, prefix):
@@ -133,7 +134,7 @@ with tempfile.TemporaryDirectory() as directory:
         logs(api)
         p = payload(api, prefix)
         check(p['conclusion'] == 'success' and p['name'] == prefix + str(api) and p['head_sha'] == sha)
-        for name in ('learning-capture', 'cascade', 'memo', 'private-dns', 'locales', 'default', 'tablet'):
+        for name in ('learning-capture', 'cascade', 'memo', 'activity-scope', 'private-dns', 'locales', 'default', 'tablet'):
             path = root / (name + '.txt')
             saved = path.read_text()
             path.unlink()

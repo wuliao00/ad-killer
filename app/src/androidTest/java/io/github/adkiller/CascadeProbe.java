@@ -492,7 +492,7 @@ final class CascadeProbe {
     private static int launchFixture(Instrumentation test,UiAutomation automation,String activity)throws Exception{
         return launchFixture(test,automation,activity,false,false);
     }
-    private static int launchFixture(Instrumentation test,UiAutomation automation,String activity,boolean ordered,boolean editable)throws Exception{
+    static int launchFixture(Instrumentation test,UiAutomation automation,String activity,boolean ordered,boolean editable)throws Exception{
         // These cases isolate Activity clocks, not cold transition visibility. On API26 package/window
         // equality can precede the new tree (one observed node), so wait for idle and a visible target.
         test.getTargetContext().startActivity(new Intent(test.getTargetContext(),io.github.adkiller.ui.MainActivity.class)
@@ -534,7 +534,7 @@ final class CascadeProbe {
             return state;
         }finally{root.recycle();}
     }
-    private static void assertClicks(UiAutomation automation,int count){
+    static void assertClicks(UiAutomation automation,int count){
         AccessibilityNodeInfo root=automation.getRootInActiveWindow();check(root!=null,"Fixture root missing");
         try{
             List<AccessibilityNodeInfo> nodes=root.findAccessibilityNodeInfosByViewId(PKG+":id/click_count");
@@ -542,7 +542,7 @@ final class CascadeProbe {
             finally{for(AccessibilityNodeInfo node:nodes)node.recycle();}
         }finally{root.recycle();}
     }
-    private static void on(Handler handler,Runnable work) throws Exception {
+    static void on(Handler handler,Runnable work) throws Exception {
         CountDownLatch done=new CountDownLatch(1);Throwable[] failure={null};
         handler.post(()->{try{work.run();}catch(Throwable error){failure[0]=error;}finally{done.countDown();}});
         check(done.await(10,TimeUnit.SECONDS),"Engine thread timed out");

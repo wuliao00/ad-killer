@@ -104,7 +104,9 @@ public final class GkdVersionCodeTest {
         assertFalse(s.contextMatches("com.example.test","com.example.test.Page",6,"原文 v1",1));
         assertFalse(s.contextMatches("com.example.test","com.example.test.Page",3,"原文 v1",10001));
         assertFalse(s.contextMatches("com.example.test","com.example.test.Page",3,"原文 v1",-1));
-        assertEquals("gkd-reference-v9",s.json().getJSONObject("base").getString("engine"));
+        assertEquals("gkd-reference-v12",s.json().getString("engine"));
+        assertEquals("gkd-reference-v10",s.json().getJSONObject("base").getString("engine"));
+        assertEquals("gkd-reference-v9",s.json().getJSONObject("base").getJSONObject("base").getString("engine"));
     }
     @Test public void defensiveWireAndBackupKeepOriginalConditionsAndPausedState()throws Exception{
         JSONObject group=layer(new JSONObject().put("minimum",3));

@@ -107,12 +107,14 @@ public final class GkdSharing {
                 String versionSignature=versionSignature(group.get(0));
                 for(Rule rule:group){GkdSharing s=rule.gkd.sharing;if(!s.signature.equals(first.signature) || !found.add(s.key) || s.sourceOrdered && !rule.enabled
                         || !Objects.equals(versionSignature,versionSignature(rule))
-                        || !Objects.equals(codeSignature(group.get(0)),codeSignature(rule)))valid=false;}
+                        || !Objects.equals(codeSignature(group.get(0)),codeSignature(rule))
+                        || !Objects.equals(activitySignature(group.get(0)),activitySignature(rule)))valid=false;}
                 if(!valid || !found.equals(first.members.keySet()))continue;
                 Group state=new Group(first);for(Rule rule:group)rules.put(rule,state);
             }
         }
         private static String versionSignature(Rule rule){return rule.gkd.versionName==null?null:rule.gkd.versionName.signature;}
+        private static String activitySignature(Rule rule){return rule.gkd.activityScope==null?null:rule.gkd.activityScope.signature;}
         private static String codeSignature(Rule rule){return rule.gkd.versionCode==null?null:rule.gkd.versionCode.signature;}
         public GkdTiming.State state(Rule rule,long elapsed,long now){
             Group group=rules.get(rule);

@@ -240,3 +240,11 @@ for values in resources:
         assert token in values['rules_version_pattern_hint']
 assert 'pattern?R.string.rules_version_pattern_hint:R.string.rules_version_name_hint' in probe
 print('PASS: v11 bounded pattern detail localized independently of historical exact v9; original patterns remain source data')
+
+for values in resources:
+    for token in ('v12','Activity','100','250'):
+        assert token in values['rules_activity_prefix_hint']
+assert 'getString(R.string.rules_activity_prefix_hint)' in main
+assert 'Missing localized v12 Activity scope disclosure' in probe
+assert 'Activity scope source metadata lost or translated' in probe
+print('PASS: localized explicit v12 Activity prefix/override/unknown-event limitations, source metadata remains untranslated (source checks only)')

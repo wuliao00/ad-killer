@@ -32,7 +32,7 @@ def run_suite(root=Path('.test-screenshots'), execute=adb):
     root = Path(root)
     root.mkdir(parents=True, exist_ok=True)
     # Never let previous-attempt evidence stand in for an unexecuted stage.
-    for name in ('learning-capture', 'cascade', 'memo', 'private-dns', 'locales', *LAYOUTS):
+    for name in ('learning-capture', 'cascade', 'memo', 'activity-scope', 'private-dns', 'locales', *LAYOUTS):
         (root / (name + '.txt')).unlink(missing_ok=True)
     if (root / 'screenshots').exists():
         shutil.rmtree(root / 'screenshots')
@@ -84,6 +84,7 @@ def run_suite(root=Path('.test-screenshots'), execute=adb):
         control('restore-transition-animation', ['shell', 'settings', 'put', 'global', 'transition_animation_scale', '1.0'])
         instrument('cascade', 'cascade', 'PASS: bounded cascade', 420)
         instrument('memo', 'memo', 'PASS: scoped confirmed node hints', 180)
+        instrument('activity-scope', 'activity-scope', 'PASS: bounded Activity prefix scope', 120)
         instrument('private-dns', 'private-dns', 'PASS: private DNS UID guard', 180)
         control('clear-locale-crash-buffer', ['logcat', '-b', 'crash', '-c'])
         instrument('locales', 'locales', 'PASS: actual app locales', 300)
@@ -110,7 +111,7 @@ def run_suite(root=Path('.test-screenshots'), execute=adb):
         status['screenshotPullPassed'] = pull_ok
         status['screenshots'] = len(list((root / 'screenshots').rglob('*.png')))
         status['passed'] = (not status['setupFailures'] and pull_ok and status['screenshots'] == 77
-                            and len(status['stages']) == 12 and all(s['passed'] for s in status['stages']))
+                            and len(status['stages']) == 13 and all(s['passed'] for s in status['stages']))
     finally:
         # Same cleanup as the outer shell trap, also covered by offline fault injection.
         for name, arguments in (

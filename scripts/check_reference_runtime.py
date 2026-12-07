@@ -199,3 +199,26 @@ assert 'RE2J_JAR' in Path('scripts/check_core.sh').read_text()
 print('PASS: explicit bounded v11 full-name RE2/J patterns, legacy exact schema retained, invalid shadowed conditions refuse, original version/action gates reused (source checks only)')
 
 assert probe.count('PackageInfo installed=')==1 and probe.count('AppVersion fixtureVersion=')==1
+
+activity=(base/'core/GkdActivityScope.java').read_text()
+for token in ('input.length()!=2','values.length()>100','((String)item).length()>250',
+              'include=inc;exclude=exc','activity.startsWith(fix(pkg,prefix))','if(!known(pkg,activity))return false',
+              'state && known(pkg,activity)?activity:null','window==this.window && Objects.equals(pkg,this.pkg)',
+              'new JSONArray(data.toString())'):
+    assert token in activity,token
+assert '"gkd-reference-v12".equals(payload.opt("engine"))' in spec
+assert 'activityScope!=null && !activityScope.matches(pkg,activity)' in spec
+assert 'activityScope!=null && (layer.has("activityIds")' in spec
+assert 'activityScoped(versionCoded(versionNamed(queryScoped(ordered(' in importer
+assert '共享组 Activity 条件必须一致' in importer
+assert '!Objects.equals(activitySignature(group.get(0)),activitySignature(rule))' in sharing
+assert engine.index('activityObservation.observe(')<engine.index('windowGate.foreground(pkg,config.localRevision)')
+assert 'activityObservation.clear()' in engine
+assert 'spec.activityScope==null?currentActivity:activityObservation.get(foreground,activeWindow)' in engine
+assert engine.count('contextMatches(pkg,activityFor(rule.gkd)')==4
+activity_probe=Path('app/src/androidTest/java/io/github/adkiller/ActivityScopeProbe.java').read_text()
+assert 'scene<10' in activity_probe and 'current==4' in activity_probe and 'current==6?WindowGate.WINDOWS' in activity_probe
+assert 'CascadeProbe.assertClicks(automation,hit?1:0)' in activity_probe
+for forbidden in ('HttpURLConnection','Socket(', 'FileOutputStream','dispatchGesture','takeScreenshot','Class.forName','ScriptEngine'):
+    assert forbidden not in activity,forbidden
+print('PASS: explicit v12 prefix scope, independent include/exclude override, bounded raw layers, old exact rules unchanged, unknown-state/window revocation before dedup and all four reference context gates (source checks only)')
