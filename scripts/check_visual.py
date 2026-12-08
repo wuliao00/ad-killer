@@ -131,12 +131,14 @@ for forbidden in ('android.', 'FileOutputStream', 'Socket(', 'HttpURLConnection'
 assert 'MAX_BULK_PIXELS=16384,MAX_BULK_ROWS=64' in reader
 assert 'selectedHeight<=MAX_BULK_ROWS && (long)rowWidth*selectedHeight<=MAX_BULK_PIXELS' in reader
 assert 'source.read(buffer,roi.left,top,rowWidth,rows)' in reader
+assert reader.index('budget.tick(buffer.length)') < reader.index('source.read(buffer,roi.left,top,rowWidth,rows)') < reader.index('budget.tick(1)')
 assert 'ensureCurrent();cachedTop=top' in reader and 'else if(changedRow)ensureCurrent()' in reader
 assert 'roi=null;buffer=null' in reader and 'catch(RuntimeException unavailable){fail();throw unavailable;}' in reader
 component_worker=worker.split('public static Future<?> components(',1)[1].split('public static Future<?> remember(',1)[0]
 assert component_worker.index('new RoiTemplate.Budget(1000000,150000000L)') < component_worker.index('new io.github.adkiller.core.RoiPixelBuffer(')
 assert 'bitmap.getPixels(destination,0,width,left,top,width,height)' in component_worker
 assert 'RoiComponents.analyze(buffer,roi(frame,selected),budget)' in component_worker
+assert '},current,budget)' in component_worker
 for key in ('learning_components_reads','learning_components_buffer'):
     assert 'setTag(R.id.'+key+',null)' in preview
 assert 'Small component ROI did not use exactly one native read' in Path('app/src/androidTest/java/io/github/adkiller/RoiComponentsProbe.java').read_text()

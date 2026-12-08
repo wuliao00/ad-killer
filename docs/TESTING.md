@@ -1124,8 +1124,17 @@ now prove exactly1 source read and9000 buffered pixels, while retaining exact64x
 3840foreground/1920largest and success under the same150ms/1M budget. Budget starts before adapter
 construction; no read is pre-paid outside its deadline. Sample-row y division is hoisted out of x
 without changing samples or any budget charge/check. Generation/cancel/late callback diagnostics
-are still cleared.14 new JVM cases include100 seeded source equivalence scenes and fake-clock
+are still cleared.15 new JVM cases include100 seeded source equivalence scenes and fake-clock
 native-read deadline refusal. New source guards are supplemental, not compilation evidence.
 The ca71c5f failure above is retained. This is a real read-path change, not an unchanged rerun or
 an assertion/timeout relaxation; reduced native crossings are not proof of a scheduling/GC root
 cause. Await the new commit's actual full matrix before drawing a regression conclusion.
+
+
+Budget-accounting follow-up: the adapter now requires the SAME caller-owned RoiTemplate.Budget,
+precharges the actual native transferred pixel count and ticks once immediately after the read.
+This is stricter than charging only logical sampled pixels: a low remaining allowance cannot copy
+a whole small ROI uncharged. Native read time/interruption is checked before returning any cached
+pixel, with no new deadline. Unit cases assert exact old kernel charges plus transferred pixels /
+post-read checks, no copy when precharge fails, and no partial result when the post-read check fails.
+This accounts for the implementation's changed read granularity rather than relaxing any budget.

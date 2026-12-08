@@ -15,14 +15,13 @@ public final class RoiPixelBufferTest {
             calls++;transferred+=width*height;maxRows=Math.max(maxRows,height);
             for(int y=0;y<height;y++)System.arraycopy(data,(top+y)*this.width+left,destination,y*width,width);
         }
-        RoiPixelBuffer buffer(RoiTemplate.Roi roi){allowed=roi;return new RoiPixelBuffer(width,height,this,()->true);}
+        RoiPixelBuffer buffer(RoiTemplate.Roi roi){allowed=roi;return new RoiPixelBuffer(width,height,this,()->true,new RoiTemplate.Budget(1000000,150000000L,()->0L));}
     }
     private RoiTemplate.Budget budget(){return new RoiTemplate.Budget(1000000,150000000L,()->0L);}
     private void same(RoiComponents.Result a,RoiComponents.Result b){
         assertEquals(a.failure,b.failure);assertEquals(a.sampledWidth,b.sampledWidth);assertEquals(a.sampledHeight,b.sampledHeight);
         assertEquals(a.darkCount,b.darkCount);assertEquals(a.lightCount,b.lightCount);
         assertEquals(a.foregroundCells,b.foregroundCells);assertEquals(a.largestCells,b.largestCells);
-        assertEquals(a.checkpoint.chargedOperations,b.checkpoint.chargedOperations);
     }
     private RoiTemplate.Pixels direct(Image image){return new RoiTemplate.Pixels(){
         public int width(){return image.width;}public int height(){return image.height;}
@@ -33,7 +32,7 @@ public final class RoiPixelBufferTest {
         Image image=new Image(256,100);RoiTemplate.Roi roi=new RoiTemplate.Roi(50,10,200,70);
         for(int y=10;y<70;y++)for(int x=50;x<200;x++)image.data[y*256+x]=x<125?0xff000000:0xffffffff;
         RoiPixelBuffer pixels=image.buffer(roi);
-        RoiComponents.Result result=RoiComponents.analyze(pixels,roi,budget());
+        RoiComponents.Result result=RoiComponents.analyze(pixels,roi,pixels.budget);
         assertTrue(result.complete());assertEquals(64,result.sampledWidth);assertEquals(60,result.sampledHeight);
         assertEquals(1,result.darkCount);assertEquals(1,result.lightCount);assertEquals(3840,result.foregroundCells);assertEquals(1920,result.largestCells);
         assertEquals(1,image.calls);assertEquals(1,pixels.sourceReads());assertEquals(9000,image.transferred);assertEquals(9000,pixels.bufferedPixels());
@@ -42,12 +41,13 @@ public final class RoiPixelBufferTest {
             public int width(){return image.width;}public int height(){return image.height;}
             public int argb(int x,int y){if(y!=oldY[0]){oldReads[0]++;oldY[0]=y;}return image.data[y*256+x];}
         };
-        same(result,RoiComponents.analyze(old,roi,budget()));assertEquals(60,oldReads[0]);
+        RoiComponents.Result baseline=RoiComponents.analyze(old,roi,budget());same(result,baseline);assertEquals(60,oldReads[0]);
+        assertEquals(baseline.checkpoint.chargedOperations+9001,result.checkpoint.chargedOperations);
     }
     @Test public void limitsChooseRowFallbackWithoutAllocatingOrReadingWholeLargeRoi(){
         for(int[] shape:new int[][]{{256,64},{257,64},{1,65},{512,96},{2,4096}}){
             Image image=new Image(shape[0],shape[1]);RoiTemplate.Roi roi=new RoiTemplate.Roi(0,0,image.width,image.height);
-            RoiPixelBuffer pixels=image.buffer(roi);RoiComponents.Result result=RoiComponents.analyze(pixels,roi,budget());assertTrue(result.complete());
+            RoiPixelBuffer pixels=image.buffer(roi);RoiComponents.Result result=RoiComponents.analyze(pixels,roi,pixels.budget);assertTrue(result.complete());
             boolean bulk=image.height<=64 && (long)image.width*image.height<=16384;
             assertEquals(bulk?1:Math.min(64,image.height),image.calls);
             assertEquals(bulk?image.width*image.height:image.width,pixels.bufferedPixels());
@@ -64,7 +64,9 @@ public final class RoiPixelBufferTest {
             int left=random.nextInt(image.width-1),top=random.nextInt(image.height-1);
             RoiTemplate.Roi roi=new RoiTemplate.Roi(left,top,left+1+random.nextInt(image.width-left),top+1+random.nextInt(image.height-top));
             RoiPixelBuffer pixels=image.buffer(roi);
-            same(RoiComponents.analyze(direct(image),roi,budget()),RoiComponents.analyze(pixels,roi,budget()));
+            RoiComponents.Result baseline=RoiComponents.analyze(direct(image),roi,budget());
+            RoiComponents.Result actual=RoiComponents.analyze(pixels,roi,pixels.budget);same(baseline,actual);
+            assertEquals(baseline.checkpoint.chargedOperations+image.transferred+image.calls,actual.checkpoint.chargedOperations);
             assertTrue(pixels.bufferedPixels()<=16384);
         }
     }
@@ -104,14 +106,14 @@ public final class RoiPixelBufferTest {
     }
     @Test public void revocationDuringNativeReadDiscardsEvenFullyWrittenBuffer(){
         boolean[] current={true};int[] reads={0};RoiTemplate.Roi roi=new RoiTemplate.Roi(0,0,8,6);
-        RoiPixelBuffer pixels=new RoiPixelBuffer(8,6,(destination,l,t,w,h)->{reads[0]++;Arrays.fill(destination,0xff000000);current[0]=false;},()->current[0]);
+        RoiPixelBuffer pixels=new RoiPixelBuffer(8,6,(destination,l,t,w,h)->{reads[0]++;Arrays.fill(destination,0xff000000);current[0]=false;},()->current[0],budget());
         pixels.prepare(roi);refused(()->pixels.argb(0,0));assertEquals(1,reads[0]);assertEquals(0,pixels.bufferedPixels());
         current[0]=true;refused(()->pixels.argb(0,0));refused(()->pixels.prepare(roi));
     }
     @Test public void cacheHitsStillCheckRevocationAndInterruptionOnEachSourceRow(){
         for(boolean interrupt:new boolean[]{false,true}){
             Image image=new Image(8,6);RoiTemplate.Roi roi=new RoiTemplate.Roi(0,0,8,6);image.allowed=roi;boolean[] current={true};
-            RoiPixelBuffer pixels=new RoiPixelBuffer(8,6,image,()->current[0]);pixels.prepare(roi);pixels.argb(0,0);
+            RoiPixelBuffer pixels=new RoiPixelBuffer(8,6,image,()->current[0],budget());pixels.prepare(roi);pixels.argb(0,0);
             if(interrupt)Thread.currentThread().interrupt();else current[0]=false;
             try{refused(()->pixels.argb(0,1));assertEquals(1,image.calls);assertEquals(0,pixels.bufferedPixels());
                 if(interrupt)assertTrue(Thread.currentThread().isInterrupted());}
@@ -122,28 +124,44 @@ public final class RoiPixelBufferTest {
         int[] calls={0};RoiTemplate.Roi roi=new RoiTemplate.Roi(0,0,8,65);
         RoiPixelBuffer pixels=new RoiPixelBuffer(8,65,(destination,l,t,w,h)->{
             Arrays.fill(destination,0xff000000);if(++calls[0]==2)throw new IllegalStateException("read failed");
-        },()->true);
+        },()->true,budget());
         pixels.prepare(roi);pixels.argb(0,0);refused(()->pixels.argb(0,1));refused(()->pixels.argb(0,0));
         assertEquals(2,calls[0]);assertEquals(0,pixels.bufferedPixels());
     }
     @Test public void invalidDimensionsAndExpiredGenerationRefuseWithoutSourceReads(){
         for(int[] size:new int[][]{{0,1},{1,0},{8193,1},{4000,4000}})
-            refused(()->new RoiPixelBuffer(size[0],size[1],(d,l,t,w,h)->fail("unexpected source read"),()->true));
-        refused(()->new RoiPixelBuffer(1,1,null,()->true));refused(()->new RoiPixelBuffer(1,1,(d,l,t,w,h)->{},null));
-        RoiPixelBuffer expired=new RoiPixelBuffer(1,1,(d,l,t,w,h)->fail("unexpected source read"),()->false);
+            refused(()->new RoiPixelBuffer(size[0],size[1],(d,l,t,w,h)->fail("unexpected source read"),()->true,budget()));
+        refused(()->new RoiPixelBuffer(1,1,null,()->true,budget()));refused(()->new RoiPixelBuffer(1,1,(d,l,t,w,h)->{},null,budget()));
+        RoiPixelBuffer expired=new RoiPixelBuffer(1,1,(d,l,t,w,h)->fail("unexpected source read"),()->false,budget());
         refused(()->expired.prepare(new RoiTemplate.Roi(0,0,1,1)));assertEquals(0,expired.sourceReads());
     }
     @Test public void nativeReadTimeStillCountsTowardTheOriginalUnrenewedDeadline(){
         long[] now={0};RoiTemplate.Roi roi=new RoiTemplate.Roi(0,0,8,6);
-        RoiPixelBuffer pixels=new RoiPixelBuffer(8,6,(destination,l,t,w,h)->{Arrays.fill(destination,0xff000000);now[0]=150000000L;},()->true);
-        RoiComponents.Result report=RoiComponents.analyze(pixels,roi,new RoiTemplate.Budget(1000000,150000000L,()->now[0]));
+        RoiTemplate.Budget budget=new RoiTemplate.Budget(1000000,150000000L,()->now[0]);
+        RoiPixelBuffer pixels=new RoiPixelBuffer(8,6,(destination,l,t,w,h)->{Arrays.fill(destination,0xff000000);now[0]=150000000L;},()->true,budget);
+        RoiComponents.Result report=RoiComponents.analyze(pixels,roi,budget);
         assertEquals(RoiComponents.Failure.TIME,report.failure);assertFalse(report.complete());assertEquals(1,pixels.sourceReads());
         assertEquals(0,report.sampledWidth+report.sampledHeight+report.darkCount+report.lightCount+report.foregroundCells+report.largestCells);
     }
     @Test public void exhaustedBudgetRefusesBeforeAnyNativeReadAndDoesNotRenew(){
-        Image image=new Image(8,6);RoiTemplate.Roi roi=new RoiTemplate.Roi(0,0,8,6);RoiPixelBuffer pixels=image.buffer(roi);
-        RoiComponents.Result report=RoiComponents.analyze(pixels,roi,new RoiTemplate.Budget(2,150000000L,()->0L));
+        Image image=new Image(8,6);RoiTemplate.Roi roi=new RoiTemplate.Roi(0,0,8,6);image.allowed=roi;
+        RoiTemplate.Budget budget=new RoiTemplate.Budget(2,150000000L,()->0L);
+        RoiPixelBuffer pixels=new RoiPixelBuffer(8,6,image,()->true,budget);
+        RoiComponents.Result report=RoiComponents.analyze(pixels,roi,budget);
         assertEquals(RoiComponents.Failure.OPERATIONS,report.failure);assertEquals(0,image.calls);
         assertEquals(2,report.checkpoint.chargedOperations);
+    }
+    @Test public void nativeTransferIsPrechargedAndPostReadCheckCanStillRefuse(){
+        for(int operations:new int[]{10,58}){
+            Image image=new Image(8,6);RoiTemplate.Roi roi=new RoiTemplate.Roi(0,0,8,6);image.allowed=roi;
+            RoiTemplate.Budget budget=new RoiTemplate.Budget(operations,150000000L,()->0L);
+            RoiPixelBuffer pixels=new RoiPixelBuffer(8,6,image,()->true,budget);
+            RoiComponents.Result report=RoiComponents.analyze(pixels,roi,budget);
+            assertEquals(RoiComponents.Failure.OPERATIONS,report.failure);
+            assertEquals(operations==10?0:1,image.calls);assertEquals(operations,report.checkpoint.chargedOperations);
+            assertEquals(0,report.sampledWidth+report.sampledHeight+report.darkCount+report.lightCount+report.foregroundCells+report.largestCells);
+            assertEquals(0,pixels.bufferedPixels());
+        }
+        refused(()->new RoiPixelBuffer(1,1,(d,l,t,w,h)->{},()->true,null));
     }
 }

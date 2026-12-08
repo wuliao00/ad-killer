@@ -68,7 +68,7 @@ public final class LearningVisual {
                         (destination,left,top,width,height)->{
                             if(bitmap.isRecycled())throw new IllegalStateException("Private image no longer readable");
                             bitmap.getPixels(destination,0,width,left,top,width,height);
-                        },current);
+                        },current,budget);
                 report=io.github.adkiller.core.RoiComponents.analyze(buffer,roi(frame,selected),budget);
             }catch(RuntimeException|OutOfMemoryError unavailable){ /* No partial structural report. */ }
             long cpuEnd=threadCpuNanos(),wallEnd=System.nanoTime();

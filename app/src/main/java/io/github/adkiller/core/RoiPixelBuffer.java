@@ -15,14 +15,15 @@ public final class RoiPixelBuffer implements RoiTemplate.Pixels {
     private final int width,height;
     private final Source source;
     private final BooleanSupplier current;
+    final RoiTemplate.Budget budget;
     private RoiTemplate.Roi roi;
     private int[] buffer;
     private int rowWidth,rows,cachedTop=-1,observedY=-1,reads;
     private boolean failed;
-    public RoiPixelBuffer(int width,int height,Source source,BooleanSupplier current){
+    public RoiPixelBuffer(int width,int height,Source source,BooleanSupplier current,RoiTemplate.Budget budget){
         if(width<1 || height<1 || width>8192 || height>8192 || (long)width*height>8000000
-                || source==null || current==null)throw new IllegalArgumentException("Invalid private pixel source");
-        this.width=width;this.height=height;this.source=source;this.current=current;
+                || source==null || current==null || budget==null)throw new IllegalArgumentException("Invalid private pixel source");
+        this.width=width;this.height=height;this.source=source;this.current=current;this.budget=budget;
     }
     @Override public int width(){return width;}
     @Override public int height(){return height;}
@@ -50,8 +51,11 @@ public final class RoiPixelBuffer implements RoiTemplate.Pixels {
             if(changedRow)ensureCurrent();
             if(cachedTop<0 || y<cachedTop || y>=cachedTop+rows){
                 int top=rows==1?y:roi.top;
-                reads++;
+                // Charge the actual native pixel transfer BEFORE it starts, not merely the
+                // logical 64-column samples. Read completion checks the SAME clock/allowance.
+                budget.tick(buffer.length);reads++;
                 source.read(buffer,roi.left,top,rowWidth,rows);
+                budget.tick(1);
                 // Never publish even a filled cache when the generation changed during native IPC.
                 ensureCurrent();cachedTop=top;
             }else if(changedRow)ensureCurrent();
