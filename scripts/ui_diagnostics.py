@@ -59,7 +59,11 @@ for name, marker in [('learning-capture', capture_marker), ('cascade', 'PASS: bo
     path = pathlib.Path(os.environ.get('REPORT_DIRECTORY', '.test-screenshots')) / (name + '.txt')
     data = path.read_text(errors='replace') if path.exists() else 'Stage did not run'
     if marker not in data or 'FAIL:' in data:
-        failure_details.append(name + ':\n' + data[-1600:])
+        detail = name + ':\n' + data[-1600:]
+        runtime = path.with_name(name + '-runtime.log')
+        if runtime.exists():
+            detail += '\nEmulator runtime diagnostics (cumulative, not assertion-cause proof):\n' + runtime.read_text(errors='replace')[-2400:]
+        failure_details.append(detail)
 summary = ('Failed or missing stages (retained even when later stages pass):\n' + '\n'.join(failure_details) + '\n' + text[-23000:]) if failure_details else text[-45000:]
 payload = {'name':os.environ.get('CHECK_PREFIX','Emulator UI diagnostics API ')+os.environ['API_LEVEL'], 'head_sha':os.environ['GITHUB_SHA'], 'status':'completed', 'conclusion':'success' if ok else 'failure', 'output':{'title':'Android API '+os.environ['API_LEVEL']+' UI smoke results', 'summary':summary or 'Emulator did not reach instrumentation; inspect setup step.'}}
 previews = {}

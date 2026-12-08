@@ -33,6 +33,10 @@ class Device:
 
     def __call__(self, args, timeout):
         self.calls.append((args, timeout))
+        if args == ['shell', 'getprop', 'ro.kernel.qemu']:
+            return 0, '1\n', False
+        if args[:3] == ['logcat', '-d', '-t']:
+            return 0, 'Synthetic fixture runtime diagnostic sentinel\n', False
         if args == ['shell', 'getprop', 'ro.build.version.sdk']:
             return 0, str(self.api) + '\r\n', False
         if 'instrument' in args:
@@ -143,6 +147,22 @@ with tempfile.TemporaryDirectory() as directory:
     invalid = Device(root, api=0)
     check(run(invalid) == 1 and invalid.stages == [])
     check(report(root, 35)['conclusion'] == 'failure')
+
+    # Runtime diagnostics must neither erase a refusal nor authorize a physical-device log read.
+    device=Device(root,api=36,failure='cascade')
+    check(run(device)==1)
+    check('Synthetic fixture runtime diagnostic sentinel' in report(root,36)['output']['summary'])
+    check((root/'cascade-runtime.log').exists())
+    class Physical(Device):
+        def __call__(self,args,timeout):
+            if args==['shell','getprop','ro.kernel.qemu']:
+                self.calls.append((args,timeout));return 0,'0\n',False
+            return super().__call__(args,timeout)
+    device=Physical(root,api=36,failure='cascade')
+    check(run(device)==1)
+    check(not (root/'cascade-runtime.log').exists())
+    check(not any(args[:3]==['logcat','-d','-t'] for args,_ in device.calls))
+    check('Synthetic fixture runtime diagnostic sentinel' not in report(root,36)['output']['summary'])
 
 shell = (ROOT / 'scripts/emulator_smoke.sh').read_text()
 check(shell.index('rm -f .test-screenshots/suite-status.json') < shell.index('adb install -r'))

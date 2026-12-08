@@ -34,6 +34,7 @@ def run_suite(root=Path('.test-screenshots'), execute=adb):
     # Never let previous-attempt evidence stand in for an unexecuted stage.
     for name in ('learning-capture', 'cascade', 'memo', 'activity-scope', 'prerequisites', 'advanced', 'private-dns', 'locales', *LAYOUTS):
         (root / (name + '.txt')).unlink(missing_ok=True)
+        (root / (name + '-runtime.log')).unlink(missing_ok=True)
     if (root / 'screenshots').exists():
         shutil.rmtree(root / 'screenshots')
     status = {'complete': False, 'schema': 1, 'stages': [], 'setupFailures': [], 'screenshotPullPassed': False,
@@ -50,6 +51,18 @@ def run_suite(root=Path('.test-screenshots'), execute=adb):
         save()
         return code == 0 and not timed_out
 
+    def failure_runtime(name):
+        # Diagnostic reads only after an actual failure, never a retry or acceptance input.
+        # Do not collect runtime logs from a connected physical/private device.
+        code, qemu, timed_out = execute(['shell', 'getprop', 'ro.kernel.qemu'], timeout=30)
+        if code != 0 or timed_out or qemu.strip() != '1':
+            return
+        code, text, timed_out = execute(['logcat', '-d', '-t', '120', 'AndroidRuntime:E',
+                                         'ActivityTaskManager:W', '*:S'], timeout=30)
+        details = ('Emulator-only cumulative runtime snapshot, not proof of assertion cause; '
+                   f'exitCode={code} timedOut={timed_out}\n') + text[-6000:]
+        (root / (name + '-runtime.log')).write_text(details)
+
     def instrument(name, scenario, marker, timeout):
         code, text, timed_out = execute(['shell', 'am', 'instrument', '-w', '-e', 'scenario', scenario, RUNNER], timeout=timeout)
         if code != 0 or timed_out:
@@ -59,6 +72,8 @@ def run_suite(root=Path('.test-screenshots'), execute=adb):
         print(text, end='', flush=True)
         status['stages'].append({'name': name, 'exitCode': code, 'timedOut': timed_out, 'passed': passed})
         save()
+        if not passed:
+            failure_runtime(name)
         if timed_out:
             # Killing the ADB client alone can leave instrumentation running on the emulator.
             control('stop-timed-out-' + name, ['shell', 'am', 'force-stop', 'io.github.adkiller'])

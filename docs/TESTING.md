@@ -1357,3 +1357,19 @@ signedReleaseTestApis保持[35]，不伪造正式签名Android16验收；历史�
 
 实际无线调试Shizuku、OEM后台限制、ARM ABI、签名升级与功耗仍需授权真机独立验证。
 不将用户提供的设备截图、具体型号/ROM或其他个人设备信息写入公开证据文件。
+
+#### API36 首轮失败与仅模拟器的失败诊断
+
+[dbb3ee6 / run48003500314 / API36 check147270542351](evidence/android16-dbb3ee6-api36-ci.json)
+实际15阶段全部执行但7项失败、66图（非77）：capture/cascade/memo/activity-scope/
+prerequisites/advanced未观察到fixture前台，default未观察到手动菜单。locales、Private DNS
+provider与其他应用内布局独立通过，不能冲销这些失败；capture提前停止，未取得该轮API36
+原生OCR验收。尚未证实窗口启动限制或fixture崩溃，不凭包名残留猜根因。
+同轮API35 check147272727576的locales仍有COMPONENTS TIME：wall160916160ns/
+CPU7487977ns/queueWait151111682ns/3slices，未放宽150ms断言。
+
+后续失败时，suite仅在ro.kernel.qemu明确为1时读取最多120条AndroidRuntime:E与
+ActivityTaskManager:W日志，保留末6000字符到独立*-runtime.log。物理设备/读取未知不采集。
+REST失败摘要另保留每失败阶段末2400字符，标注累计快照不能证明断言根因。不会重试原测试、
+修改生产设置、扩大成功条件或把日志采集失败当作该阶段成功；下轮开始删除旧快照防串证据。
+新增离线断言验证模拟器原失败保留、诊断可读、物理设备不读及旧日志删除。
