@@ -41,9 +41,10 @@ public final class LearningVisual {
         public final io.github.adkiller.core.RoiComponents.Result result;
         public final io.github.adkiller.core.WorkTiming timing;
         public final int sourceReads,bufferedPixels;
+        public final io.github.adkiller.core.WorkerRuntimeCounters runtimeDelta;
         private ComponentInspection(io.github.adkiller.core.RoiComponents.Result result,io.github.adkiller.core.WorkTiming timing,
-                int sourceReads,int bufferedPixels){
-            this.result=result;this.timing=timing;this.sourceReads=sourceReads;this.bufferedPixels=bufferedPixels;
+                int sourceReads,int bufferedPixels,io.github.adkiller.core.WorkerRuntimeCounters runtimeDelta){
+            this.result=result;this.timing=timing;this.sourceReads=sourceReads;this.bufferedPixels=bufferedPixels;this.runtimeDelta=runtimeDelta;
         }
     }
     private static long threadCpuNanos(){
@@ -59,11 +60,15 @@ public final class LearningVisual {
             io.github.adkiller.core.RoiPixelBuffer buffer=null;
             if(!current.getAsBoolean())return;
             long wallStart=System.nanoTime(),cpuStart=threadCpuNanos();
+            io.github.adkiller.core.WorkerRuntimeCounters runtimeBefore=null;
             try{
                 validate(bitmap,frame);
                 // Start BEFORE constructing the adapter. Allocation and all native reads stay
                 // within the original shared deadline, never deferred to an uncharged pre-pass.
                 RoiTemplate.Budget budget=new RoiTemplate.Budget(1000000,150000000L);
+                // Debug observer overhead is charged too, never moved before the deadline.
+                // Release capture is a no-op; neither snapshot decides recognition or deadlines.
+                runtimeBefore=ComponentRuntimeProbe.capture();
                 buffer=new io.github.adkiller.core.RoiPixelBuffer(bitmap.getWidth(),bitmap.getHeight(),
                         (destination,left,top,width,height)->{
                             if(bitmap.isRecycled())throw new IllegalStateException("Private image no longer readable");
@@ -72,6 +77,8 @@ public final class LearningVisual {
                 report=io.github.adkiller.core.RoiComponents.analyze(buffer,roi(frame,selected),budget);
             }catch(RuntimeException|OutOfMemoryError unavailable){ /* No partial structural report. */ }
             long cpuEnd=threadCpuNanos(),wallEnd=System.nanoTime();
+            io.github.adkiller.core.WorkerRuntimeCounters runtimeDelta=io.github.adkiller.core.WorkerRuntimeCounters.between(
+                    runtimeBefore,ComponentRuntimeProbe.capture());
             // Measurement surrounds the worker operation, NOT queue wait or UI delivery. It never
             // replaces the 150ms kernel deadline or renews it after allocation/native reads.
             io.github.adkiller.core.WorkTiming timing=io.github.adkiller.core.WorkTiming.between(wallStart,wallEnd,cpuStart,cpuEnd);
@@ -81,7 +88,7 @@ public final class LearningVisual {
             try{LearningPerformance.componentCompleted(timing,report,callbackEligible);}
             catch(RuntimeException|OutOfMemoryError diagnosticsUnavailable){ /* Diagnostics must not replace a result. */ }
             if(callbackEligible && current.getAsBoolean() && !Thread.currentThread().isInterrupted())
-                completed.accept(new ComponentInspection(report,timing,buffer==null?0:buffer.sourceReads(),buffer==null?0:buffer.bufferedPixels()));
+                completed.accept(new ComponentInspection(report,timing,buffer==null?0:buffer.sourceReads(),buffer==null?0:buffer.bufferedPixels(),runtimeDelta));
         });}catch(RejectedExecutionException busy){return null;}
     }
     /** Explicit extraction only; caller must separately confirm and publish to its scoped memory slot. */

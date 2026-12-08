@@ -167,6 +167,7 @@ public final class LearningActivity extends LocalizedActivity {
                     visualStatus.setTag(R.id.learning_components_checkpoint,report==null?null:report.checkpoint);
                     visualStatus.setTag(R.id.learning_components_reads,inspection==null?null:inspection.sourceReads);
                     visualStatus.setTag(R.id.learning_components_buffer,inspection==null?null:inspection.bufferedPixels);
+                    visualStatus.setTag(R.id.learning_components_runtime,inspection==null?null:inspection.runtimeDelta);
                     visualStatus.setTag(report==null?"UNAVAILABLE":report.failure.name());
                     visualStatus.setTag(R.id.learning_components,report==null?"UNAVAILABLE":report.stage.name());
                     visualStatus.setText(report!=null && report.complete()
@@ -244,6 +245,7 @@ public final class LearningActivity extends LocalizedActivity {
             visualStatus.setTag(R.id.learning_components_checkpoint,null);
             visualStatus.setTag(R.id.learning_components_reads,null);
             visualStatus.setTag(R.id.learning_components_buffer,null);
+            visualStatus.setTag(R.id.learning_components_runtime,null);
             visualStatus.setText(getString(R.string.learn_visual_idle));
         }
     }

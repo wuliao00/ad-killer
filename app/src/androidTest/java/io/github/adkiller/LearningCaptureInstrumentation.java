@@ -142,10 +142,12 @@ public class LearningCaptureInstrumentation extends Instrumentation {
             String componentOutcome=components[0]==null || components[0].result==null?"UNAVAILABLE":components[0].result.failure.name();
             String componentCheckpoint=components[0]==null || components[0].result==null || components[0].result.checkpoint==null
                     ?"checkpoint=UNAVAILABLE":components[0].result.checkpoint.diagnostic();
+            String componentRuntime=components[0]==null?"runtime=UNAVAILABLE":components[0].runtimeDelta.diagnostic();
+            String pixelReads=components[0]==null?"sourceReads=UNAVAILABLE":"sourceReads="+components[0].sourceReads+" bufferedPixels="+components[0].bufferedPixels;
             Bundle metrics=new Bundle();metrics.putString("stream","INFO: captured component worker "+componentTiming+" phase="+componentPhase
-                    +" outcome="+componentOutcome+" "+componentCheckpoint+"\n");sendStatus(0,metrics);
+                    +" outcome="+componentOutcome+" "+componentCheckpoint+" "+pixelReads+" "+componentRuntime+"\n");sendStatus(0,metrics);
             check(components[0]!=null && components[0].result!=null && components[0].result.complete(),
-                    "Actual screenshot did not produce a complete structural report: "+componentOutcome+" phase="+componentPhase+" "+componentTiming+" "+componentCheckpoint);
+                    "Actual screenshot did not produce a complete structural report: "+componentOutcome+" phase="+componentPhase+" "+componentTiming+" "+componentCheckpoint+" "+pixelReads+" "+componentRuntime);
             check(components[0].timing.wallNanos>=0 && components[0].timing.cpuNanos>=0,"Actual component worker clocks unavailable");
             check(components[0].result.checkpoint!=null
                     && components[0].result.checkpoint.basis==io.github.adkiller.core.RoiTemplate.Checkpoint.Basis.LAST_ACCEPTED

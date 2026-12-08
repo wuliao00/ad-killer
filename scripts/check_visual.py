@@ -143,3 +143,27 @@ for key in ('learning_components_reads','learning_components_buffer'):
     assert 'setTag(R.id.'+key+',null)' in preview
 assert 'Small component ROI did not use exactly one native read' in Path('app/src/androidTest/java/io/github/adkiller/RoiComponentsProbe.java').read_text()
 print('PASS: component ROI bulk native read <=64KiB/64 source rows, row fallback, per-row revocation, same-budget allocation/read and strict actual read-count assertion (source checks only)')
+
+
+# Debug-only scheduler/ART brackets are diagnostic observations, not excuses to accept TIME.
+runtime=(base/'core/WorkerRuntimeCounters.java').read_text()
+debug_probe=Path('app/src/debug/java/io/github/adkiller/learning/ComponentRuntimeProbe.java').read_text()
+release_probe=Path('app/src/release/java/io/github/adkiller/learning/ComponentRuntimeProbe.java').read_text()
+for forbidden in ('System.nanoTime(', 'android.', 'FileInputStream', 'Thread', 'Bitmap', 'RoiTemplate', 'BooleanSupplier'):
+    assert forbidden not in runtime,forbidden
+for forbidden in ('FileOutputStream','setThreadPriority','Thread.sleep','System.gc(', 'getPid(', 'myPid(', 'myTid(',
+                  'exec(', 'executeShellCommand', 'takeScreenshot', 'performAction', 'android.util.Log', 'System.out'):
+    assert forbidden not in debug_probe,forbidden
+assert 'new FileInputStream("/proc/thread-self/schedstat")' in debug_probe and 'new byte[256]' in debug_probe
+assert 'Debug.getRuntimeStat(key)' in debug_probe
+assert 'return WorkerRuntimeCounters.UNKNOWN;' in release_probe
+for forbidden in ('/proc/', 'android.os.', 'FileInputStream', 'getRuntimeStat'):
+    assert forbidden not in release_probe,forbidden
+assert component_worker.count('ComponentRuntimeProbe.capture()')==2
+assert component_worker.index('new RoiTemplate.Budget(1000000,150000000L)') < component_worker.index('runtimeBefore=ComponentRuntimeProbe.capture()')
+assert 'WorkerRuntimeCounters.between(' in component_worker and 'setTag(R.id.learning_components_runtime,null)' in preview
+assert 'runtimeDelta' not in metrics and 'WorkerRuntimeCounters' not in collector
+for folder in ('service','privileged'):
+    for file in (base/folder).glob('*.java'):
+        assert 'ComponentRuntimeProbe' not in file.read_text() and 'WorkerRuntimeCounters' not in file.read_text(),file
+print('PASS: debug-only bounded self-thread scheduler/process-GC brackets, release no-op, unknown/reset-safe deltas, same deadline, no PID/content/history/authority (source checks only)')

@@ -19,4 +19,5 @@
     <item name="learning_components_checkpoint" type="id" />
     <item name="learning_components_reads" type="id" />
     <item name="learning_components_buffer" type="id" />
+    <item name="learning_components_runtime" type="id" />
 </resources>

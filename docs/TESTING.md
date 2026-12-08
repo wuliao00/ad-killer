@@ -1138,3 +1138,27 @@ a whole small ROI uncharged. Native read time/interruption is checked before ret
 pixel, with no new deadline. Unit cases assert exact old kernel charges plus transferred pixels /
 post-read checks, no copy when precharge fails, and no partial result when the post-read check fails.
 This accounts for the implementation's changed read granularity rather than relaxing any budget.
+
+### Follow-up evidence: read batching is not a complete TIME root-cause fix
+
+9c7f41b /47959336257 attempt1 built successfully (14 new reader JVM cases), but API34/35 still
+failed cascade/locales; API26 passed. API35 strict component SAMPLE TIME reported wall211936054ns,
+CPU4706298ns, gap145439874ns, sourceReads1/bufferedPixels9000. API34 COMPONENTS TIME reported
+wall175994774ns/CPU11022417ns/gap156002835ns, also sourceReads1. This rules out claiming that merely
+reducing repeated getPixels calls eliminates all pauses. API35 cascade also refused TREE_TIME;
+API34 cascade refused SELECTOR_TIME. No assertions/budgets were changed or these failures rerun away.
+
+c65a01e /47959813379 attempt1 built successfully (15 reader JVM cases); API26/34 passed all stages,
+API35 failed cascade: reset fixture observed2 passes instead of the strict expected1, first-pass
+wall281058544ns/CPU1135724ns. The exact strict assertion remains. The API35 component/locale stage
+passed with the1-read9000-pixel invariant and chargedOps62748 (53747 logical plus9000 transfer+1
+post-read check). That particular component success is not a whole-matrix or root-cause pass.
+
+Next diagnostic adds Debug-only bounded reads of /proc/thread-self/schedstat and ART process GC
+counters around component work. Seven nonnegative numeric deltas only, no PID/TID/name/content or
+absolute clocks. Counter resets/unavailable fields stay unknown(-1);7 JVM cases cover arithmetic,
+unknowns, schema and labels. Initial observer overhead is INSIDE the unchanged recognition deadline
+and may itself perturb the debug workload; do not use these brackets as exact kernel-phase timing
+or proof that all process GC time paused this worker. The release source-set implementation is a
+no-op. No new permission, sampler thread, disk output, priority, warmup, retry or result exception.
+Generation/cancel/late callback clearing still applies; no new retention in128-ring or engines.
