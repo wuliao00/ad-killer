@@ -2,8 +2,10 @@ package io.github.adkiller.core;
 
 import io.github.adkiller.data.Config;
 import io.github.adkiller.selector.SnapshotSelectors;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -11,9 +13,16 @@ import static org.junit.Assert.*;
 /** Imports the actual human-supplied fixture pack, not a different inline sample. */
 public final class ManualFixtureRulesTest {
     private RuleImport.Report parse()throws Exception{
-        Path path=Path.of("docs/manual-fixture-rules.json");
-        if(!Files.isRegularFile(path))path=Path.of("../docs/manual-fixture-rules.json");
-        return RuleImport.parseForApps(Files.readString(path),Collections.emptyList(),null,SnapshotSelectors::validate);
+        File file=new File("docs/manual-fixture-rules.json");
+        if(!file.isFile())file=new File("../docs/manual-fixture-rules.json");
+        try(FileInputStream input=new FileInputStream(file);ByteArrayOutputStream output=new ByteArrayOutputStream()){
+            byte[] bytes=new byte[1024];int count;
+            while((count=input.read(bytes))!=-1){
+                if(output.size()+count>16384)throw new AssertionError("Oversized manual fixture pack");
+                output.write(bytes,0,count);
+            }
+            return RuleImport.parseForApps(new String(output.toByteArray(),StandardCharsets.UTF_8),Collections.emptyList(),null,SnapshotSelectors::validate);
+        }
     }
     @Test public void shippedPackImportsOnlyThreeDisabledFixtureRules()throws Exception{
         RuleImport.Report report=parse();assertEquals(3,report.rules.size());

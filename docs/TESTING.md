@@ -1337,3 +1337,8 @@ jingqi-debug-apk artifact。artifact产生于build后，**不表示随后UI矩�
 前次85254b1/run47984096767 build/check147201457028失败为依赖下载：
 jsr305:3.0.2的Maven POM返回HTTP429。没有当前SHA设备结果，不能借用4f4bbda绿灯。
 不将依赖失败冒称为本地代码断言失败，也不关闭任何检查或换不可信依赖镜像来掩盖。
+
+首次手动fixture提交470b3ed/run47998541824未通过build（check147248514663）：
+新增JVM测试使用了Android编译stub中不存在的Files.readString(Path)，未执行设备矩阵。
+改为有16KiB上限的FileInputStream/ByteArrayOutputStream读取实际规则文件；不改导入断言、
+规则、运行时、预算或设备测试流程。修正是否通过以其新SHA结果为准，不重跑旧SHA掩盖失败。
