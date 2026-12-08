@@ -1242,7 +1242,7 @@ packageRelease三个缺签名负向检查。其设备矩阵需单独看最终结
   签名与发布作业跳过，PR仍OPEN/unmerged；完整GKD、自动L3–L6、真实Shizuku/OEM、广告精度、
   功耗、人工多语言和正式签名升级仍未验收，不能发布为完整稳定版。
 
-### Android 离线单行识别增量（设备结果待当前代码CI）
+### Android 离线单行识别增量与确切SHA回归
 
 新增OcrLineTest的12项JVM：精确BGR/零填充、带偏移像素中心bilinear独立oracle、两行读取上限、
 比例/尺寸/边界拒绝、透明/撤销/中断、CTC重复/blank/补充平面字符/空行/无效概率/形状/字典与取消。
@@ -1269,3 +1269,21 @@ idle释放probe会在原75秒观察窗内等待IDLE→CLOSING→ABSENT，不能�
 ORT CPU arena与memory-pattern缓存显式关闭；只保留session/权重/字典/options，而不是为速度缓存图像派生
 中间缓冲。该隐私配置改动必须重新跑真实JNI/三API矩阵，不沿用此前addCPU(true)的延迟或释放证据。
 不承诺native/JVM/OS已回收内存的字节安全擦除；本地模型不是隔离不可信代码或物理内存取证的安全边界。
+
+
+#### 已获取的原生结果与保留失败
+
+- [7c970e5 / 47972625040](evidence/ocr-android-7c970e5-ci.json)：历史全矩阵SUCCESS，arena开启。
+- [e6f8649 / 47973436239](evidence/ocr-android-e6f8649-ci.json)：FAILURE，API35 locales组件SAMPLE TIME；
+  wall156762780ns/CPU4367188ns/queueWait152298110ns，GC计数变化0；独立OCR通过不冲销此失败。
+- 90e8990 / 47974740658：历史全矩阵SUCCESS，仍是arena开启配置。
+- [447d6b8 / 47975376527](evidence/ocr-android-447d6b8-ci.json)：关闭两种缓存后的build/JVM/Lint通过，
+  API26/34全部15阶段通过，API35在locales组件SAMPLE TIME失败，其他阶段包括capture/OCR通过；
+  各API都拉取77图，但**77图/complete只说明采集齐全，不说明阶段全通过**。
+  失败wall159822270ns/CPU6161128ns/queueWait135417610ns/6个sched slices，过程GC变化0。
+  大部分括号时间可见scheduler queue wait，不据此杜撰具体宿主机/GPU根因或保证下一次不会发生。
+- 当前缓存配置三API均有5个严格匹配的自绘OCR样例、冷加载与四次复用、真实idle ABSENT；
+  API34/35实际预览按钮和清除门通过。load/inference/wall原始纳秒数在JSON，不继承历史配置性能。
+  一个冷样例/四个不同复用样例不足以估计P50/P95；x86_64不代表arm64、真机、广告或电量验收。
+- 全部证据为各自SHA。后续文档/测试门禁提交不能冒称曾由这些run构建；未经重新完整回归不写当前HEAD全绿。
+  失败仍阻止合并/稳定发布，不放宽150ms、不预热、不提高优先级、不重试刷绿。

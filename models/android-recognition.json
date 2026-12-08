@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "implementation-pending-exact-sha-android-tests",
+  "status": "manual-native-fixtures-validated-full-matrix-failed-component-time",
   "role": "manual private-frame single-line recognition only; no detection or action authority",
   "runtime": {
     "maven": "com.microsoft.onnxruntime:onnxruntime-android:1.23.2",
@@ -42,7 +42,15 @@
     "Image/Text/Tensor never cached, persisted, uploaded or used to authorize actions.",
     "Native run cannot be hard-preempted; cancellation/expiry discards output before delivery.",
     "Global ORT environment/JNI library may remain after model/session/options/dictionary close; not a process RSS or power guarantee.",
-    "No Android ABI/latency/real-ad/power/physical-device result implied by this implementation manifest.",
+    "Only the linked exact-SHA emulator fixture timings are observed; no other ABI, real-ad, power or physical-device result implied.",
     "CPU arena and memory-pattern caching disabled; freeing tensors is not a guarantee of secure byte erasure by native/JVM/OS allocators."
-  ]
+  ],
+  "validation": {
+    "sourceCommit": "447d6b8e170819ab26fe7eb9aa6800999417610d",
+    "workflowRun": 47975376527,
+    "evidence": "docs/evidence/ocr-android-447d6b8-ci.json",
+    "wholeMatrix": "failure: API35 locales component SAMPLE TIME; API26/34 success",
+    "ocrOnly": "five exact synthetic text fixtures, cold/reuse and real idle close passed on API26/34/35; actual preview UI passed on API34/35",
+    "abi": "x86_64 emulator only; no arm64 or physical-device acceptance"
+  }
 }

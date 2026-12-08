@@ -84,3 +84,33 @@ print('PASS: offline pinned asset/license corruption guards; bounded real biline
 main=(base/'ui/MainActivity.java').read_text()
 assert 'getString(R.string.license_ort_notices),getString(R.string.license_ocr_attribution)' in main
 assert 'out.size()+n>524288' in main
+
+# Recorded evidence is per-source-SHA, not inherited by later commits. These are structural
+# guards only; hashes and check IDs still need to be audited against the linked GitHub run.
+from ocr_evidence import validate
+reports={}
+for path in sorted((root/'docs/evidence').glob('ocr-android-*-ci.json')):
+    report=json.loads(path.read_text());validate(report);reports[report['sourceCommit']]=report
+validation=android['validation'];current=reports[validation['sourceCommit']]
+assert (root/validation['evidence']).resolve()==(root/'docs/evidence/ocr-android-447d6b8-ci.json').resolve()
+assert current['workflowRun']==validation['workflowRun'] and current['conclusion']=='failure'
+assert android['status']=='manual-native-fixtures-validated-full-matrix-failed-component-time'
+assert current['runtime']['cpuArenaEnabled'] is False and current['runtime']['memoryPatternEnabled'] is False
+assert android['runtime']['cpuArenaAllocator'] is False and android['runtime']['memoryPatternOptimization'] is False
+assert current['runtime']['weightSha256']==model['sha256']
+# Corruption tests: complete screenshot collection and native OCR success must never hide
+# a locale/component failure; neither stale cold/reuse nor duplicated cases count as evidence.
+mutations=[]
+bad=copy.deepcopy(current);bad['conclusion']='success';mutations.append(bad)
+bad=copy.deepcopy(current);bad['apis'][-1]['suite']['passed']=True;mutations.append(bad)
+bad=copy.deepcopy(current);bad['apis'][-1]['conclusion']='success';mutations.append(bad)
+bad=copy.deepcopy(current);bad['apis'][0]['nativeOcrOwnFixtureSamples'][0]['reused']=True;mutations.append(bad)
+bad=copy.deepcopy(current);bad['apis'][0]['nativeOcrOwnFixtureSamples'][1]['syntheticCase']=0;mutations.append(bad)
+bad=copy.deepcopy(current);bad['apis'][0]['suite']['stages'][1]=bad['apis'][0]['suite']['stages'][0];mutations.append(bad)
+bad=copy.deepcopy(current);bad['apis'][0]['idleReleaseObservation']['state']='CLOSING';mutations.append(bad)
+bad=copy.deepcopy(current);bad['apis'][0]['idleReleaseObservation']['idleReleaseObservedMs']=75000;mutations.append(bad)
+for bad in mutations:
+    try:validate(bad)
+    except ValueError:pass
+    else:raise AssertionError('Corrupt evidence accepted')
+print('PASS: historical/current OCR evidence consistency and eight corruption refusals; whole-matrix failure preserved (offline checks, not live provenance or new device acceptance)')

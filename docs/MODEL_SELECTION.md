@@ -1,4 +1,4 @@
-# L4–L6 模型选型与证据（未完成 Android 接入）
+# L4–L6 模型选型与证据（已接入手动OCR，自动链未完成）
 
 ## 已核验的 L6 候选
 
@@ -14,7 +14,7 @@
   PaddleOCR 权重权利人与 RapidOCR 代码是不同作品，该列出的权重适用 Apache-2.0。
   不是仅根据仓库顶层 LICENSE 猜测模型许可。保存候选文件时也保存该声明与完整许可证。
 - Apache-2.0 可与本项目 GPL-3.0 结合，但后续若随 APK 分发，必须附完整许可证、权利归属、
-  模型来源与修改说明；目前没有把权重或 ONNX Runtime 放进 APK。
+  模型来源与修改说明；下文Android增量已将固定权重与ONNX Runtime放入APK。
 - 验证固定 manifest：[models/recognition-candidate.json](../models/recognition-candidate.json)。
   此处的许可核验不授权重新分发训练集、第三方应用截图或未列出的其他权重。
 
@@ -53,7 +53,7 @@ PYTHONPATH=.cache/model-verification/python python3 scripts/verify_recognition_m
 - 尚未建立包含“跳过/关闭/领奖/安装/支付”等相似控件的、可合法使用且按应用分组留出的
   真实广告数据集；不能发布准确率、召回率或“零误触”结论。
 - Android ONNX Runtime 的 ABI/体积、真实图像缩放、延迟、两线程、惰性加载与闲置60秒释放
-  尚未验收。没有完成自动 L3–L6 共帧、只在 L1/L2 失败后截图、完整上下文成功记忆。
+  仅有下文x86_64模拟器固定fixture验证，尚无真机/ARM/功耗验收。没有完成自动 L3–L6 共帧、只在 L1/L2 失败后截图、完整上下文成功记忆。
 - 在上述工作及授权/安全/隐私回归通过前，不将此候选连接到 NodeEngine 点击路径。
   模型选型核验取得进展，不代表用户要求的完整视觉级联已经交付。
 
@@ -70,15 +70,22 @@ README 的现行文字检测路径要求 Google Cloud OCR key，旧权重链接�
 GitHub 关键词检索未找到经本次核验的广告专用 nano 权重/合法标注集，**不等于证明所有
 公开来源都不存在**。选型缺口仍保留，不以通用 COCO 检测器、AGPL 包或合成分类器替代验收。
 
-## Android 手动识别接入增量（本节覆盖前文“未放入APK”的历史状态，验证待CI）
+## Android 手动识别接入增量（模拟器OCR通过，整轮回归失败）
 
 现已编写CPU-only Android运行时和私有预览独立入口。构建按原候选固定身份生成model asset，
 并随包带权重专属声明/Apache2全文；无运行时联网。ORT Android1.23.2固定源
 `a83fc4d58cb48eb68890dd689f94f28288cf2278`，MIT及完整第三方声明入licenses，身份/输入输出约定见
 [models/android-recognition.json](../models/android-recognition.json)。没有新增其他检测/分类权重、训练集或字体资产。
 
-该manifest的实现状态不是已通过证据：实际Android API26/34/35将运行系统字体自绘的5条中英日/安装/领奖文字，
-检查真实模型输出与冷加载/复用、真实静置60秒后的session关闭，API34/35另走预览按钮/选择清除和配置不变。
+[447d6b8 / run47975376527证据](evidence/ocr-android-447d6b8-ci.json)记录关闭CPU arena与memory-pattern后的
+真实JNI：API26/34/35 x86_64模拟器的5条中英日/安装/领奖自绘文字严格匹配、冷加载/复用、真实idle关闭，
+API34/35另通过预览按钮/选择清除和配置不变。不是ARM测试或真实广告准确率。
+**整轮结论是failure**：API35 locales严格组件SAMPLE TIME（wall159822270ns/CPU6161128ns，
+queueWait135417610ns；仅debug括号统计，不证明host/GPU/GC根因）。API26/34整轮通过。
+没有改预算、调优线程优先级、重试或删断言。
 不将其中可正确读出的Install/领取奖励当作允许操作；应用根本没有将此输出接入动作路径。
-首次设备结果必须记录确切代码SHA及完整矩阵；桌面旧报告和许可证审核不能代替JNI、体积/ABI或释放验收。
+历史[7c970e5](evidence/ocr-android-7c970e5-ci.json)全绿但使用arena-enabled配置；
+[e6f8649](evidence/ocr-android-e6f8649-ci.json)有独立API35组件TIME失败；90e8990/run47974740658全绿也不是当前配置的稳定证明。
+单轮只有一次冷加载/四个不同复用案例，不计算P50/P95或发布性能优越结论；idle观察原点在UI/调用完成后，
+约59秒观察值不等于提前于60秒策略关闭。完整矩阵/失败均保留，不能只挑通过轮次。
 完整自动视觉链、广告专用L4/L5合法数据/权重、真实广告留出集精度及真机功耗仍受原门禁阻止交付。
