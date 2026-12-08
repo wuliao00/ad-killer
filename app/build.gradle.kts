@@ -53,7 +53,10 @@ dependencies {
 gradle.taskGraph.whenReady {
     if (allTasks.any { it.project == project &&
             (it.name.startsWith("assembleRelease") || it.name.startsWith("bundleRelease") ||
-             it.name.startsWith("packageRelease") || it.name.startsWith("signRelease")) }) {
+             // Resource/asset processing and unit-test resources are not distributable APKs.
+             // A broad packageRelease* check incorrectly blocks unsigned release compilation.
+             it.name in setOf("packageRelease", "packageReleaseBundle", "packageReleaseUniversalApk") ||
+             it.name.startsWith("signRelease")) }) {
         listOf("ANDROID_KEYSTORE_PATH", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_ALIAS", "ANDROID_KEY_PASSWORD").forEach {
             check(!System.getenv(it).isNullOrBlank()) { "Formal release signing input missing: $it" }
         }

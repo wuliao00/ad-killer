@@ -18,6 +18,16 @@ assert tasks == [':app:compileReleaseJavaWithJavac', ':app:testReleaseUnitTest',
 for forbidden in ('secrets.', 'assembleRelease', 'packageRelease', 'signRelease', 'KEYSTORE', '|| true'):
     assert forbidden not in release_step, forbidden
 assert 'app/build/reports/lint-results-release.html' in workflow
+signing_step = workflow.split('      - name: Release signing must fail closed without secrets\n', 1)[1].split('      - name:', 1)[0]
+assert 'for task in assembleRelease bundleRelease packageRelease; do' in signing_step
+assert 'Formal release signing input missing:' in signing_step and 'exit 1' in signing_step
+# Resource tasks have no distributable artifact and must not be mistaken for packageRelease.
+gradle = Path('app/build.gradle.kts').read_text()
+assert 'it.name.startsWith("packageRelease")' not in gradle
+assert 'it.name in setOf("packageRelease", "packageReleaseBundle", "packageReleaseUniversalApk")' in gradle
+for prefix in ('assembleRelease', 'bundleRelease', 'signRelease'):
+    assert f'it.name.startsWith("{prefix}")' in gradle
+assert 'it.project == project' in gradle
 step = workflow.split('      - name: Publish current-attempt build diagnostics as a check\n', 1)[1].split('  ui-smoke:', 1)[0]
 assert 'if: always()' in step and 'BUILD_STATUS: ${{ job.status }}' in step
 builder = textwrap.dedent(step.split("          python3 - <<'PY'\n", 1)[1].split('\n          PY\n', 1)[0])
@@ -56,6 +66,37 @@ with tempfile.TemporaryDirectory() as directory:
                     assert 'No signed release APK was validated by this job' in summary
                 else:
                     assert ('HTTP 429' if has_log else 'Build did not start') in summary
+                    assert 'JUnit summary: suites=0 tests=0 failuresAndErrors=0 skipped=0' in summary
+        # Reproduce a compiler/lint/task-graph failure after many successful test suites.
+        # Previously their raw XML displaced the only build error in the tail of the check.
+        results = root / 'app/build/test-results/testDebugUnitTest'
+        results.mkdir(parents=True)
+        for index in range(220):
+            (results / f'TEST-pass-{index:03}.xml').write_text(
+                '<testsuite tests="2" failures="0" errors="0" skipped="1">'
+                '<testcase name="pass"/><system-out>' + 'successful noise ' * 400 + '</system-out></testsuite>')
+        (results / 'TEST-failure.xml').write_text(
+            '<testsuite tests="1" failures="1" errors="0" skipped="0"><testcase classname="Example" name="broken">'
+            '<failure message="assertion failed">Expected one, got two</failure></testcase></testsuite>')
+        (results / 'TEST-corrupt.xml').write_text('<not-closed')
+        (root / 'build.log').write_text('older noise ' * 10000 + '\nCURRENT BUILD FAILURE: task-graph signing guard\n')
+        (root / 'core-checks.log').write_text('core tail retained\n')
+        with patch.dict(os.environ, {**environment, 'BUILD_STATUS': 'failure'}):
+            exec(compile(script, 'android.yml populated diagnostics', 'exec'), {})
+        payload = json.loads((root / 'payload.json').read_text())
+        summary = payload['output']['summary']
+        assert 'CURRENT BUILD FAILURE: task-graph signing guard' in summary
+        assert 'core tail retained' in summary and 'Example.broken' in summary
+        assert 'Expected one, got two' in summary and 'Unreadable test result:' in summary
+        assert 'suites=221 tests=441 failuresAndErrors=1 skipped=220' in summary
+        assert 'successful noise' not in summary
+        assert payload['conclusion'] == 'failure' and len(summary.encode('utf-8')) < 65535
+        # Multibyte failures respect GitHub's byte limit and remain valid UTF-8.
+        (root / 'build.log').write_text('超时诊断' * 40000)
+        with patch.dict(os.environ, {**environment, 'BUILD_STATUS': 'failure'}):
+            exec(compile(script, 'android.yml multibyte diagnostics', 'exec'), {})
+        summary = json.loads((root / 'payload.json').read_text())['output']['summary']
+        assert len(summary.encode('utf-8')) < 65535 and '\ufffd' not in summary
     finally:
         os.chdir(old)
 print('PASS: actual workflow diagnostic payload follows current build status/attempt, preserves failures, separates UI checks (offline, no GitHub writes)')

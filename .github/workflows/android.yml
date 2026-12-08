@@ -36,10 +36,12 @@ jobs:
       - name: Release signing must fail closed without secrets
         run: |
           set -euo pipefail
-          if ./gradlew assembleRelease > release-negative.log 2>&1; then
-            echo 'Unsigned release build unexpectedly succeeded'; exit 1
-          fi
-          grep -F 'Formal release signing input missing:' release-negative.log
+          for task in assembleRelease bundleRelease packageRelease; do
+            if ./gradlew ":app:$task" > "release-negative-$task.log" 2>&1; then
+              echo "Unsigned release artifact task unexpectedly succeeded: $task"; exit 1
+            fi
+            grep -F 'Formal release signing input missing:' "release-negative-$task.log"
+          done
       - name: SDK-free core safety assertions
         env:
           GH_TOKEN: ${{ github.token }}
@@ -120,11 +122,31 @@ jobs:
           attempt = os.environ['GITHUB_RUN_ATTEMPT']
           details = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}/attempts/{attempt}"
           log = pathlib.Path('build.log')
-          text = ((log.read_text(errors='replace') if log.exists() else '') + (pathlib.Path('core-checks.log').read_text(errors='replace') if pathlib.Path('core-checks.log').exists() else ''))[-48000:] if log.exists() else 'Build did not start; inspect the failed setup step.'
+          # Reserve space for the build failure. Hundreds of successful suite XML files must
+          # never evict the compiler/lint/task-graph cause from this REST-readable check.
+          def tail_utf8(value, limit): return value.encode('utf-8')[-limit:].decode('utf-8', errors='ignore')
+          text = tail_utf8(log.read_text(errors='replace'), 36000) if log.exists() else 'Build did not start; inspect the failed setup step.'
+          core = pathlib.Path('core-checks.log')
+          if core.exists(): text += '\nSDK-free safety tail:\n' + tail_utf8(core.read_text(errors='replace'), 4000)
+          import xml.etree.ElementTree as ET
+          failures, suites, tests, errors, skipped = [], 0, 0, 0, 0
           for root in ['app/build/test-results', 'selector/build/test-results']:
-              for result in pathlib.Path(root).rglob('TEST-*.xml'):
-                  text += '\n' + result.read_text(errors='replace')[:8000]
-          text=text[-58000:]
+              for result in sorted(pathlib.Path(root).rglob('TEST-*.xml')):
+                  try:
+                      suite = ET.parse(result).getroot()
+                      suites += 1
+                      tests += int(suite.get('tests', '0'))
+                      errors += int(suite.get('errors', '0')) + int(suite.get('failures', '0'))
+                      skipped += int(suite.get('skipped', '0'))
+                      for case in suite.findall('testcase'):
+                          for failure in list(case.findall('failure')) + list(case.findall('error')):
+                              failures.append(f'{result}: {case.get("classname", "?")}.{case.get("name", "?")}\n{failure.get("message", "")}\n{failure.text or ""}')
+                  except (ET.ParseError, ValueError, OSError):
+                      failures.append(f'Unreadable test result: {result}')
+          text += f'\nJUnit summary: suites={suites} tests={tests} failuresAndErrors={errors} skipped={skipped}\n'
+          text += '\n'.join(failures).encode('utf-8')[:16000].decode('utf-8', errors='ignore')
+          # GitHub limits the UTF-8 byte count, not Python characters. Keep fencing headroom.
+          text = text.encode('utf-8')[:60000].decode('utf-8', errors='ignore')
           if conclusion == 'success': text = 'Current build job succeeded: debug/release unit tests and lint, unsigned release-source compilation, debug/test APKs, release-signing negative gate, SDK-free safety and source/manifest checks completed. No signed release APK was validated by this job. UI matrix results are separate checks. Earlier attempt failures are retained in the run history.'
           payload = {'name':'Android build diagnostics', 'head_sha':os.environ['GITHUB_SHA'], 'external_id':f"{os.environ['GITHUB_RUN_ID']}:{attempt}:build", 'details_url':details, 'status':'completed', 'conclusion':conclusion, 'output':{'title':f'Build attempt {attempt}: {conclusion}', 'summary':'```text\n' + text + '\n```'}}
           pathlib.Path('/tmp/check.json').write_text(json.dumps(payload))
