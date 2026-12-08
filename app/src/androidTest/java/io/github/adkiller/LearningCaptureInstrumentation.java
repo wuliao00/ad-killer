@@ -107,31 +107,38 @@ public class LearningCaptureInstrumentation extends Instrumentation {
             check(captured[0]!=null && captured[0].frame.packageName.equals("io.github.adkiller.fixture") && captured[0].frame.targets.size()==1,
                     "Window screenshot did not preserve the exact safe skip target");
             check(captured[0].bitmap.getWidth()==captured[0].frame.width && captured[0].bitmap.getHeight()==captured[0].frame.height,"Image/node coordinate mismatch");
+            // A callback/latch (or FutureTask completion) can precede the executor worker's
+            // return to SynchronousQueue.poll. Explicitly serialize this fixture's independent
+            // operations; busy rejection is intentional, not permission to retry a kernel.
+            java.util.concurrent.atomic.AtomicReference<Thread> visualWorker=new java.util.concurrent.atomic.AtomicReference<>();
+            java.util.function.BooleanSupplier activeWorker=()->{visualWorker.set(Thread.currentThread());return true;};
             java.util.concurrent.CountDownLatch visualDone=new java.util.concurrent.CountDownLatch(1);
             final io.github.adkiller.core.RoiTemplate.Result[] visual={null};
             java.util.concurrent.Future<?> visualTask=io.github.adkiller.learning.LearningVisual.analyze(captured[0].bitmap,captured[0].frame,
-                    captured[0].frame.targets.get(0),()->true,report->{visual[0]=report;visualDone.countDown();});
+                    captured[0].frame.targets.get(0),activeWorker,report->{visual[0]=report;visualDone.countDown();});
             check(visualTask!=null && visualDone.await(5,java.util.concurrent.TimeUnit.SECONDS),"Actual captured ROI analysis did not finish");
             check(visual[0]!=null && visual[0].status==io.github.adkiller.core.RoiTemplate.Status.COMPLETE && visual[0].scores.size()==1,
                     "Actual captured image failed bounded ROI processing");
+            awaitVisualWorkerReturn(visualTask,visualWorker);
             // No late completion is allowed to consume a revoked/expired private frame.
             java.util.concurrent.atomic.AtomicInteger stale=new java.util.concurrent.atomic.AtomicInteger();
             java.util.concurrent.Future<?> canceled=io.github.adkiller.learning.LearningVisual.analyze(captured[0].bitmap,captured[0].frame,
-                    captured[0].frame.targets.get(0),()->false,report->stale.incrementAndGet());
-            check(canceled!=null,"Canceled analysis was unexpectedly queued");canceled.get(5,java.util.concurrent.TimeUnit.SECONDS);
+                    captured[0].frame.targets.get(0),()->{activeWorker.getAsBoolean();return false;},report->stale.incrementAndGet());
+            check(canceled!=null,"Canceled analysis was unexpectedly queued");awaitVisualWorkerReturn(canceled,visualWorker);
             check(stale.get()==0,"Revoked visual request published a result");
             java.util.concurrent.CountDownLatch extracted=new java.util.concurrent.CountDownLatch(1);
             final io.github.adkiller.core.RoiTemplate.Extraction[] reference={null};
             java.util.concurrent.Future<?> extraction=io.github.adkiller.learning.LearningVisual.remember(captured[0].bitmap,captured[0].frame,
-                    captured[0].frame.targets.get(0),()->true,result->{reference[0]=result;extracted.countDown();});
+                    captured[0].frame.targets.get(0),activeWorker,result->{reference[0]=result;extracted.countDown();});
             check(extraction!=null && extracted.await(5,java.util.concurrent.TimeUnit.SECONDS),"Actual reference extraction did not finish");
             check(reference[0]!=null && reference[0].template!=null && reference[0].failure==io.github.adkiller.core.RoiTemplate.Failure.NONE,
                     "Actual screenshot did not produce a complete reference descriptor");
+            awaitVisualWorkerReturn(extraction,visualWorker);
             io.github.adkiller.learning.LearningPerformance.clear();
             java.util.concurrent.CountDownLatch componentsDone=new java.util.concurrent.CountDownLatch(1);
             final io.github.adkiller.learning.LearningVisual.ComponentInspection[] components={null};
             java.util.concurrent.Future<?> componentTask=io.github.adkiller.learning.LearningVisual.components(captured[0].bitmap,captured[0].frame,
-                    captured[0].frame.targets.get(0),()->true,report->{components[0]=report;componentsDone.countDown();});
+                    captured[0].frame.targets.get(0),activeWorker,report->{components[0]=report;componentsDone.countDown();});
             boolean componentAdmitted=componentTask!=null;
             boolean componentCallback=componentAdmitted && componentsDone.await(5,java.util.concurrent.TimeUnit.SECONDS);
             check(componentAdmitted && componentCallback,"Actual captured components did not finish; admitted="+componentAdmitted
@@ -155,19 +162,20 @@ public class LearningCaptureInstrumentation extends Instrumentation {
                     && components[0].result.checkpoint.gapSinceAcceptedNanos==-1,"Actual budget checkpoint unavailable: "+componentCheckpoint);
             check(io.github.adkiller.learning.LearningPerformance.components().all.samples==1
                     && io.github.adkiller.learning.LearningPerformance.components().complete.samples==1,"Actual complete worker did not enter manual metrics");
+            awaitVisualWorkerReturn(componentTask,visualWorker);
             java.util.concurrent.Future<?> revokedComponents=io.github.adkiller.learning.LearningVisual.components(captured[0].bitmap,captured[0].frame,
-                    captured[0].frame.targets.get(0),()->false,report->stale.incrementAndGet());
-            check(revokedComponents!=null,"Revoked component inspection was unexpectedly queued");revokedComponents.get(5,java.util.concurrent.TimeUnit.SECONDS);
+                    captured[0].frame.targets.get(0),()->{activeWorker.getAsBoolean();return false;},report->stale.incrementAndGet());
+            check(revokedComponents!=null,"Revoked component inspection was unexpectedly queued");awaitVisualWorkerReturn(revokedComponents,visualWorker);
             check(stale.get()==0,"Revoked components published a result");
             check(io.github.adkiller.learning.LearningPerformance.components().all.samples==1,"Revoked-before-start work entered manual worker metrics");
             java.util.concurrent.atomic.AtomicInteger checks=new java.util.concurrent.atomic.AtomicInteger();
             java.util.concurrent.Future<?> revokedAfterStart=io.github.adkiller.learning.LearningVisual.components(captured[0].bitmap,captured[0].frame,
-                    captured[0].frame.targets.get(0),()->checks.incrementAndGet()==1,report->stale.incrementAndGet());
-            check(revokedAfterStart!=null,"Revoked-after-start component task was unexpectedly queued");revokedAfterStart.get(5,java.util.concurrent.TimeUnit.SECONDS);
+                    captured[0].frame.targets.get(0),()->activeWorker.getAsBoolean() && checks.incrementAndGet()==1,report->stale.incrementAndGet());
+            check(revokedAfterStart!=null,"Revoked-after-start component task was unexpectedly queued");awaitVisualWorkerReturn(revokedAfterStart,visualWorker);
             io.github.adkiller.core.ComponentPerformanceWindow.Snapshot manual=io.github.adkiller.learning.LearningPerformance.components();
             check(stale.get()==0 && manual.all.samples==2 && manual.incomplete.samples==1 && manual.callbackEligible==1,
                     "Revoked-at-end work was dropped from metrics or delivered a stale callback");
-            check(io.github.adkiller.learning.LearningVisual.components(null,captured[0].frame,captured[0].frame.targets.get(0),()->true,report->stale.incrementAndGet())==null,
+            check(io.github.adkiller.learning.LearningVisual.components(null,captured[0].frame,captured[0].frame.targets.get(0),activeWorker,report->stale.incrementAndGet())==null,
                     "Invalid manual component request was accepted");
             check(io.github.adkiller.learning.LearningPerformance.components().all.samples==2,"Invalid unstarted work entered manual metrics");
             io.github.adkiller.learning.LearningPerformance.clear();check(io.github.adkiller.learning.LearningPerformance.components().all.samples==0,"Manual metrics clear failed");
@@ -181,6 +189,21 @@ public class LearningCaptureInstrumentation extends Instrumentation {
             }finally{root.recycle();}
         }
         runOnMainSync(AdAccessibilityService::clearLearningCapture);
+    }
+    /** Test synchronization only: no image request/resubmission, deadline change or warmup. */
+    private void awaitVisualWorkerReturn(java.util.concurrent.Future<?> task,
+            java.util.concurrent.atomic.AtomicReference<Thread> observed) throws Exception {
+        check(task!=null,"Visual fixture task was not admitted");
+        task.get(5,java.util.concurrent.TimeUnit.SECONDS);
+        Thread worker=observed.get();check(worker!=null,"Visual fixture did not observe its own worker");
+        waitUntil(()->{
+            if(!worker.isAlive())return true; // Existing idle timeout; never force a worker exit.
+            Thread.State state=worker.getState();
+            if(state!=Thread.State.WAITING && state!=Thread.State.TIMED_WAITING)return false;
+            for(StackTraceElement frame:worker.getStackTrace())
+                if(frame.getClassName().startsWith("java.util.concurrent.SynchronousQueue"))return true;
+            return false;
+        },5000,"Completed visual worker did not return to the no-queue handoff");
     }
     private String shell(String command) throws Exception {
         try(InputStream input=new ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command));ByteArrayOutputStream bytes=new ByteArrayOutputStream()){

@@ -1186,3 +1186,36 @@ and may itself perturb the debug workload; do not use these brackets as exact ke
 or proof that all process GC time paused this worker. The release source-set implementation is a
 no-op. No new permission, sampler thread, disk output, priority, warmup, retry or result exception.
 Generation/cancel/late callback clearing still applies; no new retention in128-ring or engines.
+
+### 36347ca：运行时诊断矩阵失败与任务接纳衔接
+
+[47962750607 / attempt1](https://github.com/wuliao00/ad-killer/actions/runs/47962750607)
+的 build/API26/API35通过，API34失败；不是完整矩阵通过。匿名数值证据见
+[evidence/component-runtime-36347ca-ci.json](evidence/component-runtime-36347ca-ci.json)。
+API34 learning-capture 为 `admitted=false workerDone=false workerCancelled=false`，
+尚未进入组件任务，不能解释为组件 TIME；其后的11条独立预览组件日志全部完成。
+API35真实截图组件完成，另有11条预览组件完成。其中一条预览墙钟120407350ns、
+线程CPU6296295ns、debug scheduler queue-wait109210875ns，过程GC变化为0；这些
+非精确对齐括号支持该条存在调度等待，但不证明历史 TIME 的原因，更不表示已修复。
+REST summary 中重复打印的 INFO 行仅去重保存一次，不能当作独立重复实验或P95基准。
+
+源码核对发现真实截图 fixture 在 worker 内的 callback 发出 latch 后，立即提交下一项任务。
+回调返回、FutureTask完成、worker执行完afterExecute并回到SynchronousQueue等待是不同时间点。
+零队列/最多2线程的executor允许在前两项仍返回时拒绝新工作；不能因此改成排队或UI线程执行。
+新增纯JVM `DirectHandoffTest` 用两个显式阻塞的afterExecute，确定性验证“两个callback已发出且
+future已done，第三项仍应拒绝”的契约；这是独立并发测试，不是预热真实内核。
+
+fixture现额外等待每个已接纳任务future完成，并仅检查该测试自己观察到的worker是否已进入
+SynchronousQueue的WAITING/TIMED_WAITING（或已按原空闲策略退出），再提交下一项独立操作。
+最多5秒的同步等待失败仍终止测试；不重提图像任务、不增加计算预算、不改变正式线程池/队列/
+优先级、不添加预热。线程引用/栈只在测试本地用于同步，不输出或保留线程身份/栈内容。
+原实际截图、完整组件报告、150ms/1M预算、取消不回调、精确统计和零点击断言仍保留。
+这修正的是fixture对无队列接纳条件的假设；当前SHA仍须完整矩阵验证，历史TIME依旧未关闭。
+
+### Release 编译门修正后的首次结果
+
+`72d7f4e923c6f3820c121a62601681f2de788f0e` 的
+[47964600816](https://github.com/wuliao00/ad-killer/actions/runs/47964600816) build已通过，
+包括Debug/Release单测和Lint、Release专属Java编译，以及assembleRelease、bundleRelease、
+packageRelease三个缺签名负向检查。其设备矩阵需单独看最终结论；不能把此build结果套用到
+后续fixture同步改动，也不等于签名APK或真机验收。

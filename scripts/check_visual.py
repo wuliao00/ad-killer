@@ -167,3 +167,19 @@ for folder in ('service','privileged'):
     for file in (base/folder).glob('*.java'):
         assert 'ComponentRuntimeProbe' not in file.read_text() and 'WorkerRuntimeCounters' not in file.read_text(),file
 print('PASS: debug-only bounded self-thread scheduler/process-GC brackets, release no-op, unknown/reset-safe deltas, same deadline, no PID/content/history/authority (source checks only)')
+
+# The capture fixture must observe worker return, not assume its in-worker callback makes
+# a zero-capacity executor ready. This does not retry an image task or alter production limits.
+capture_probe=Path('app/src/androidTest/java/io/github/adkiller/LearningCaptureInstrumentation.java').read_text()
+handoff=capture_probe.split('private void awaitVisualWorkerReturn(',1)[1].split('private String shell(',1)[0]
+assert 'task.get(5,java.util.concurrent.TimeUnit.SECONDS)' in handoff
+assert 'worker.getState()' in handoff and 'worker.getStackTrace()' in handoff
+assert 'java.util.concurrent.SynchronousQueue' in handoff
+for forbidden in ('LearningVisual.', '.submit(', '.execute(', '.cancel(', 'setThreadPriority', '.interrupt(', 'setCorePoolSize', 'prestart'):
+    assert forbidden not in handoff,forbidden
+for task in ('visualTask','canceled','extraction','componentTask','revokedComponents','revokedAfterStart'):
+    assert f'awaitVisualWorkerReturn({task},visualWorker)' in capture_probe,task
+assert capture_probe.index('awaitVisualWorkerReturn(extraction,visualWorker)') < capture_probe.index('Future<?> componentTask=')
+assert 'componentAdmitted && componentCallback' in capture_probe
+assert 'components[0].result.complete()' in capture_probe
+print('PASS: capture fixture waits for actual no-queue worker handoff between independent tasks; no image retry, TIME acceptance or production executor change (source checks only)')
