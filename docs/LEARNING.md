@@ -227,6 +227,7 @@ v7 回归 `3a65035` 的 API26/34成功，而 API35再次出现 `TIME phase=COMPO
   仅折叠连续相同索引，blank会分开重复字符。检查形状、有限[0,1]概率和近似概率和；任何失败不输出部分文字。
   字符均值置信度不是广告概率、安全概率或点击许可；安装、支付、领奖也可能被正确/错误读出。
 - ONNX Runtime Android1.23.2 CPU provider，intra2/inter1/sequential，两类线程spinning关闭。
+  CPU arena与memory-pattern优化显式关闭，避免模型60秒缓存期间保留可复用的图像派生中间缓冲；释放不等于底层分配器安全擦除。
   第一次**有效**明确识别才校验/加载权重，后续复用一份session/字典/options；同时间只允许一项原生识别，忙则拒绝，不排截图。
 - 完成后单次安排60秒idle释放；新请求撤销旧timer并换generation，旧回调不得关闭新lease。
   关闭发生在cleanup线程，不阻塞UI；关闭失败进入不可用而非不断创建native资源。session/options/字典释放，

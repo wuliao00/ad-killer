@@ -1264,3 +1264,8 @@ idle释放probe会在原75秒观察窗内等待IDLE→CLOSING→ABSENT，不能�
 
 新增运行时第三方声明/权重归属两个菜单项也使用三语资源；locale场景读取实际adapter逐语言检查二者，
 不依赖菜单滚动位置。OCR披露明确系统挂起可能延后60秒idle回调；不改变60秒策略或添加唤醒锁。
+
+
+ORT CPU arena与memory-pattern缓存显式关闭；只保留session/权重/字典/options，而不是为速度缓存图像派生
+中间缓冲。该隐私配置改动必须重新跑真实JNI/三API矩阵，不沿用此前addCPU(true)的延迟或释放证据。
+不承诺native/JVM/OS已回收内存的字节安全擦除；本地模型不是隔离不可信代码或物理内存取证的安全边界。

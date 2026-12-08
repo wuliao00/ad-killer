@@ -75,7 +75,10 @@ public final class OcrRuntime {
         OrtEnvironment env=OrtEnvironment.getEnvironment();
         OrtSession.SessionOptions options=new OrtSession.SessionOptions();OrtSession session=null;
         try{
-            options.addCPU(true);
+            // Do not cache allocator arenas containing image-derived intermediate tensors
+            // for the entire model idle lifetime. Freed memory is NOT secure erasure.
+            options.addCPU(false);options.setCPUArenaAllocator(false);
+            options.setMemoryPatternOptimization(false);
             options.setIntraOpNumThreads(2);options.setInterOpNumThreads(1);
             options.setExecutionMode(OrtSession.SessionOptions.ExecutionMode.SEQUENTIAL);
             options.addConfigEntry("session.intra_op.allow_spinning","0");

@@ -48,7 +48,7 @@ assert 'first=new int[width],second=new int[width]' in codec
 assert '(y+.5)*height/HEIGHT-.5' in codec and '(x+.5)*width/resized-.5' in codec
 assert 'resized>WIDTH' in codec and 'best!=0 && best!=previous' in codec and 'Float.isFinite(value)' in codec
 assert 'FloatBuffer.wrap(input.bgr),new long[]{1,3,48,320}' in runtime
-for token in ('options.addCPU(true)','setIntraOpNumThreads(2)','setInterOpNumThreads(1)','ExecutionMode.SEQUENTIAL',
+for token in ('options.addCPU(false)','setCPUArenaAllocator(false)','setMemoryPatternOptimization(false)','setIntraOpNumThreads(2)','setInterOpNumThreads(1)','ExecutionMode.SEQUENTIAL',
               '"session.intra_op.allow_spinning","0"','"session.inter_op.allow_spinning","0"',
               'GATE.begin()==0','GATE.finish(SystemClock.elapsedRealtime())','GATE.expire(',
               'IdleModelGate.IDLE_MS,TimeUnit.MILLISECONDS','setRemoveOnCancelPolicy(true)',

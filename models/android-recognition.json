@@ -13,7 +13,9 @@
     "interOpThreads": 1,
     "executionMode": "SEQUENTIAL",
     "spinning": false,
-    "idleModelReleaseMs": 60000
+    "idleModelReleaseMs": 60000,
+    "cpuArenaAllocator": false,
+    "memoryPatternOptimization": false
   },
   "weightManifest": "models/recognition-candidate.json",
   "input": {
@@ -40,6 +42,7 @@
     "Image/Text/Tensor never cached, persisted, uploaded or used to authorize actions.",
     "Native run cannot be hard-preempted; cancellation/expiry discards output before delivery.",
     "Global ORT environment/JNI library may remain after model/session/options/dictionary close; not a process RSS or power guarantee.",
-    "No Android ABI/latency/real-ad/power/physical-device result implied by this implementation manifest."
+    "No Android ABI/latency/real-ad/power/physical-device result implied by this implementation manifest.",
+    "CPU arena and memory-pattern caching disabled; freeing tensors is not a guarantee of secure byte erasure by native/JVM/OS allocators."
   ]
 }
