@@ -187,7 +187,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [26, 34, 35]
+        api: [26, 34, 35, 36]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -397,7 +397,7 @@ jobs:
           assert evidence['workflowRun']==int(os.environ['GITHUB_RUN_ID'])
           assert evidence['version']==os.environ['VERSION']
           assert evidence['channel']=='prerelease' and evidence['complete'] is False
-          assert evidence['signedReleaseTestApis']==[35] and evidence['debugTestApis']==[26,34,35]
+          assert evidence['signedReleaseTestApis']==[35] and evidence['debugTestApis']==[26,34,35,36]
           PY
       - name: Create a NEW prerelease draft, upload assets, then publish (never stable or overwrite)
         env:

@@ -1342,3 +1342,18 @@ jsr305:3.0.2的Maven POM返回HTTP429。没有当前SHA设备结果，不能借�
 新增JVM测试使用了Android编译stub中不存在的Files.readString(Path)，未执行设备矩阵。
 改为有16KiB上限的FileInputStream/ByteArrayOutputStream读取实际规则文件；不改导入断言、
 规则、运行时、预算或设备测试流程。修正是否通过以其新SHA结果为准，不重跑旧SHA掩盖失败。
+
+### Android 16 / API36 覆盖增量（待对应SHA结果）
+
+Debug模拟器矩阵新增API36，与26/34/35完全相同的15个独立阶段、77图、20分钟job上限、
+各进程watchdog和严格TIME断言。不是allow-failure探索lane，不提高生产预算、不预热或重试。
+使用相同的x86_64/default系统镜像配置；镜像不可用、启动失败或兼容性断言失败均须保留，
+不以API35通过替代。check_emulator_suite.py增加API36完整合成suite/reporter及workflow强制门禁核对。
+
+这次没有升级compileSdk/targetSdk（仍35），只测试现有APK在Android16系统上的运行兼容性；
+不是targetSdk36行为迁移验收。未来显式触发的预发布证据debugTestApis与必需矩阵同步为
+[26,34,35,36]，仅在四API矩阵成功后才可进入原候选流程。正式签名候选仍独立测试API35，
+signedReleaseTestApis保持[35]，不伪造正式签名Android16验收；历史证据不改写。
+
+实际无线调试Shizuku、OEM后台限制、ARM ABI、签名升级与功耗仍需授权真机独立验证。
+不将用户提供的设备截图、具体型号/ROM或其他个人设备信息写入公开证据文件。

@@ -96,7 +96,7 @@ sha = '1' * 40
 report = {'name': 'Signed release UI diagnostics API 35', 'conclusion': 'success', 'head_sha': sha}
 proof = policy.evidence(original, sha, '123', report, cert)
 check(proof['sourceCommit'] == sha and proof['channel'] == 'prerelease' and proof['complete'] is False)
-check(proof['debugTestApis'] == [26, 34, 35] and proof['signedReleaseTestApis'] == [35])
+check(proof['debugTestApis'] == [26, 34, 35, 36] and proof['signedReleaseTestApis'] == [35])
 for field, value in (('name', 'Emulator UI diagnostics API 35'), ('conclusion', 'failure'), ('head_sha', '2' * 40)):
     bad = dict(report)
     bad[field] = value
@@ -168,5 +168,14 @@ check("'[signing-check]'" in presence and 'environment: formal-release' in prese
 for forbidden in ('base64 --decode', 'printf', 'keytool', 'gradlew', 'gh ', 'upload-artifact', 'path:', 'echo "${!name}"'):
     check(forbidden not in presence)
 check('::error::Required signing Secret unavailable' in presence)
+
+
+# Future prerelease metadata must describe the actual mandatory debug matrix, not inherit
+# a historical three-API list. Signed validation remains API35 only and must not claim API36.
+import ast, re
+matrix=ast.literal_eval(re.search(r'api: (\[[0-9, ]+\])',workflow).group(1))
+check(proof['debugTestApis']==matrix)
+check("evidence['debugTestApis']==[26,34,35,36]" in workflow)
+check("evidence['signedReleaseTestApis']==[35]" in workflow)
 
 print(f'PASS: {count} prerelease policy/signature/version/evidence/UI negative assertions; no stable-gate bypass or credential/GitHub access')

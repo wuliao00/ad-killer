@@ -75,7 +75,7 @@ def run(device):
 
 with tempfile.TemporaryDirectory() as directory:
     root = Path(directory)
-    for api in (26, 34, 35):
+    for api in (26, 34, 35, 36):
         device = Device(root, api)
         check(run(device) == 0)
         check(device.stages == list(STAGES))
@@ -148,4 +148,14 @@ shell = (ROOT / 'scripts/emulator_smoke.sh').read_text()
 check(shell.index('rm -f .test-screenshots/suite-status.json') < shell.index('adb install -r'))
 check('python3 scripts/emulator_suite.py' in shell and 'set -euo pipefail' in shell)
 check('timeout-minutes: 20' in (ROOT / '.github/workflows/android.yml').read_text())
+
+# Android16 must execute the same strict complete suite, not an optional allow-failure lane.
+workflow=(ROOT / '.github/workflows/android.yml').read_text()
+ui=workflow.split('  ui-smoke:',1)[1].split('  test-candidate:',1)[0]
+check('api: [26, 34, 35, 36]' in ui)
+check('continue-on-error:' not in ui.split('    steps:',1)[0] and 'fail-fast: false' in ui)
+emulator=ui.split('      - uses: reactivecircus/android-emulator-runner@v2',1)[1].split('      - uses:',1)[0]
+check('continue-on-error:' not in emulator)
+check('api-level: ${{ matrix.api }}' in ui and 'script: ./scripts/emulator_smoke.sh' in ui)
+
 print(f'PASS: {count} offline independent-stage/transport/watchdog/cleanup/stale-evidence/strict-reporter assertions; no device or GitHub writes')

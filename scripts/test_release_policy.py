@@ -78,7 +78,7 @@ def evidence(policy, sha, run, report, cert):
     return {'schema': 'signed-test-release-v1', 'version': policy['version'], 'versionCode': policy['versionCode'],
             'applicationId': 'io.github.adkiller', 'channel': 'prerelease', 'complete': False,
             'sourceCommit': sha, 'workflowRun': int(run), 'signingCertSha256': fingerprint(cert),
-            'debugTestApis': [26, 34, 35], 'signedReleaseTestApis': [35],
+            'debugTestApis': [26, 34, 35, 36], 'signedReleaseTestApis': [35],
             'realDeviceShizuku': 'not-validated', 'power': 'not-measured', 'automaticVision': 'not-connected'}
 
 
