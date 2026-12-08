@@ -113,5 +113,4 @@
     <string name="tools_title">"Tools"</string>
     <string name="transfer_replace_notice">"Validated file:\n%1$d rules\n%2$d selected apps\n%3$d allowlisted apps\n\nReplaces existing rules and app selections; cannot be undone. Import turns off the main switch, video/manual-exit/pause scenarios and logging, and selects the ordinary engine. Existing action history is unchanged."</string>
     <string name="video_app_count">"%1$d apps; exact “跳过广告” / “Skip ad” only, small upper-right controls"</string>
-    <string name="tools_diagnostics_body">"Jingqi %1$s\nAndroid API %2$d\nAccessibility: %3$s\nShizuku: %4$s\nMain switch: %5$s\nPrivileged engine: %6$s\nSelected apps: %7$d / allowlist: %8$d\nRules: %9$d / video apps: %10$d\nNotifications allowed: %11$s\n\nNo physical-device battery measurements; background residency is not inferred."</string>
 </resources>

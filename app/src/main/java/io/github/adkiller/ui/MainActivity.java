@@ -966,12 +966,7 @@ public final class MainActivity extends LocalizedActivity {
         divider(body);
         action(body,"≡",getString(R.string.tools_import_report),getString(R.string.tools_import_report_hint),getString(R.string.common_view),this::importReportDialog);
         divider(body);
-        action(body,"i",getString(R.string.tools_diagnostics),getString(R.string.tools_diagnostics_hint),getString(R.string.common_view),()->{
-            Config c=store.load();
-            message(getString(R.string.tools_diagnostics_title),getString(R.string.tools_diagnostics_body,
-                    io.github.adkiller.BuildConfig.VERSION_NAME,Build.VERSION.SDK_INT,String.valueOf(accessibilityEnabled()),shizukuStatus(),String.valueOf(c.master),String.valueOf(c.privileged),
-                    c.enabledApps.size(),c.whitelist.size(),c.rules.size(),c.videoApps.size(),String.valueOf(getSystemService(android.app.NotificationManager.class).areNotificationsEnabled())));
-        });
+        action(body,"i",getString(R.string.tools_diagnostics),getString(R.string.tools_diagnostics_hint),getString(R.string.common_view),this::diagnosticsDialog);
         divider(body);
         action(body,"i",getString(R.string.tools_performance),getString(R.string.tools_performance_hint),getString(R.string.common_view),this::scanPerformanceDialog);
         action(body,"i",getString(R.string.component_metrics_title),getString(R.string.component_metrics_hint),getString(R.string.common_view),this::componentPerformanceDialog);
@@ -990,6 +985,12 @@ public final class MainActivity extends LocalizedActivity {
         action(body,"×",getString(R.string.tools_clear),getString(R.string.tools_clear_hint),getString(R.string.common_clear),()->{AdAccessibilityService.clearLearningCapture();local().edit().remove("structureSnapshot").remove("windowEvents").remove("lastImportReport").apply();toast(getString(R.string.history_cleared));});
         marginAdd(body,text(getString(R.string.tools_incomplete),13,MUTED,false),20);
         return new AlertDialog.Builder(this).setTitle(getString(R.string.tools_title)).setView(dialogBody(body)).setPositiveButton(getString(R.string.common_done),null).show();
+    }
+
+    private AlertDialog diagnosticsDialog(){
+        return new AlertDialog.Builder(this).setTitle(getString(R.string.tools_diagnostics_title))
+                .setMessage(DeviceDiagnosticsUi.text(this,DeviceDiagnosticsReader.read(this),io.github.adkiller.BuildConfig.VERSION_NAME))
+                .setPositiveButton(getString(R.string.common_done),null).show();
     }
 
     private AlertDialog scanPerformanceDialog(){

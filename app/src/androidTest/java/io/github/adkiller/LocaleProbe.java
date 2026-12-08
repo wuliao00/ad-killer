@@ -60,6 +60,7 @@ final class LocaleProbe {
                     exerciseToolPanels(test,main);
                     ComponentMetricsProbe.run(test,main);
                     ScanMetricsProbe.run(test,main);
+                    DeviceDiagnosticsProbe.run(test,main);
                     LearningStatusProbe.run(test,main);
                     StatusHistoryProbe.run(test,main);
                     exerciseNotificationUi(test,main);
@@ -249,7 +250,6 @@ final class LocaleProbe {
                         }
                         check(runtimeNotice && weightNotice,"Runtime/weight notices were not localized");
                     }
-                    check(activity.getString(R.string.tools_diagnostics_body,"version",35,"true","原始状态","false","false",1,2,3,4,"true").contains("原始状态"),"Broken diagnostic format or translated raw status");
                     // No picker/browser launch, screenshot arm, Back, selector submission or tool-data clearing.
                     dialog.cancel();
                 });test.waitForIdleSync();

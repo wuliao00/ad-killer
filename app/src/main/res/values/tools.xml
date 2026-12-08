@@ -113,5 +113,4 @@
     <string name="tools_title">"工具"</string>
     <string name="transfer_replace_notice">"已校验文件：\n%1$d 条规则\n%2$d 个已选应用\n%3$d 个白名单应用\n\n将覆盖现有规则和应用选择，无法撤销。导入后总开关、视频/手动退出/暂停场景与记录功能关闭，切回普通引擎；操作历史不变。"</string>
     <string name="video_app_count">"%1$d 个应用；仅精确“跳过广告” / “Skip ad”，右上方小控件"</string>
-    <string name="tools_diagnostics_body">"净启 %1$s\nAndroid API %2$d\n无障碍：%3$s\nShizuku：%4$s\n总开关：%5$s\n特权引擎：%6$s\n已选应用：%7$d / 白名单：%8$d\n规则：%9$d / 视频应用：%10$d\n通知允许：%11$s\n\n没有真机耗电测量，不推断保活成功。"</string>
 </resources>

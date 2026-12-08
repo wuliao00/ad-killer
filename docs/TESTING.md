@@ -1287,3 +1287,14 @@ ORT CPU arena与memory-pattern缓存显式关闭；只保留session/权重/字�
   一个冷样例/四个不同复用样例不足以估计P50/P95；x86_64不代表arm64、真机、广告或电量验收。
 - 全部证据为各自SHA。后续文档/测试门禁提交不能冒称曾由这些run构建；未经重新完整回归不写当前HEAD全绿。
   失败仍阻止合并/稳定发布，不放宽150ms、不预热、不提高优先级、不重试刷绿。
+
+#### 后续记录与人可读设备诊断回归
+
+- 0b90117 / run47978529983 的完整结果仍为FAILURE：API26/35通过，API34
+  check147190394382在locales严格组件COMPONENTS TIME，wall203456411ns/
+  CPU9668946ns/queueWait193000418ns/9个sched slices、GC变化0。保留失败，不视为OCR回归
+  已稳定、不推断某个host/GPU根因。未改150ms或增加自动重试。
+- 本轮新增DeviceDiagnosticsTest的8项纯JVM测试，以及DeviceDiagnosticsProbe（沿用独立locales
+  阶段、原watchdog/15阶段/77图门禁不变）。覆盖本地化三态、5类Shizuku观察、8类人工建议、
+  API截图能力边界；实际只读系统查询和诊断页取消不改变偏好、DNS、引擎或截图状态与统计。
+  未运行的测试不算通过；语法解析、资源/source guards不代替JVM或实际Android回归。

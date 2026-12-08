@@ -256,3 +256,37 @@ assert 'getString(R.string.rules_prerequisites_hint)' in main
 assert 'Missing localized v13 prerequisite disclosure' in probe
 assert 'Prerequisite source metadata lost or translated' in probe
 print('PASS: localized read-only v13 same-group last-acceptance and one-attempt/no-chain limitations, original dependency data retained (source checks only)')
+
+# Human-readable diagnostics are detached display-only data; raw booleans, stored engine
+# strings and OEM guesses must not turn into execution authority or permission requests.
+diag=(base/'DeviceDiagnosticsUi.java').read_text()
+reader=(base/'DeviceDiagnosticsReader.java').read_text()
+model=Path('app/src/main/java/io/github/adkiller/core/DeviceDiagnostics.java').read_text()
+for source in (diag,reader,model):
+    for forbidden in ('Build.MODEL','Build.MANUFACTURER','Build.SERIAL','ANDROID_ID','getSerial(',
+                      'setMaster(','.save(','.edit(','.apply(','.commit(','.record(','.clear(',
+                      'startActivity(', 'startService(', 'startForegroundService(', 'requestPermission(',
+                      'requestBack(', 'armSnapshot(', 'armLearningCapture(', 'bindUserService(',
+                      'performAction(', 'dispatchGesture(', 'takeScreenshot(', 'FileOutputStream',
+                      'HttpURLConnection','CookieManager','ClipboardManager','System.out','android.util.Log'):
+        assert forbidden not in source,forbidden
+for forbidden in ('getSystemService','Shizuku.','new Store(','SystemClock','System.nanoTime','EngineHostService.'):
+    assert forbidden not in diag,forbidden
+assert 'Flag.UNKNOWN' in reader and 'catch(RuntimeException unavailable)' in reader
+assert 'getEnabledAccessibilityServiceList' in reader and 'Shizuku.pingBinder()' in reader
+assert 'areNotificationsEnabled()' in reader and 'isIgnoringBatteryOptimizations' in reader and 'isDeviceLocked()' in reader
+assert 'EngineHostService.started' in reader and 'EngineHostService.running' in reader
+assert 'DeviceDiagnosticsReader.read(this)' in main and 'this::diagnosticsDialog' in main
+assert 'tools_diagnostics_body' not in main and 'String.valueOf(accessibilityEnabled())' not in main
+assert 'DeviceDiagnosticsProbe.run(test,main)' in probe
+for file in Path('app/src/main/java/io/github/adkiller').rglob('*.java'):
+    if file.parent.name in ('service','privileged','engine'):
+        assert 'DeviceDiagnostics' not in file.read_text(),file
+for values in resources:
+    for key in ('device_diag_notice','device_diag_oem','device_diag_limits','device_diag_accessibility',
+                'device_diag_host','device_diag_notifications','device_diag_battery'):
+        assert len(values[key])>40,key
+    for token in ('Android ID','Cookie','DNS','OEM','Shizuku'):
+        assert token.lower() in values['device_diag_limits'].lower(),token
+    assert '14+' in values['device_diag_capture_supported'] and '14+' in values['device_diag_capture_unsupported']
+print('PASS: localized typed read-only device/OEM guidance, independent unknown observations, no identifiers/settings writes/engine or action authority (source checks only)')

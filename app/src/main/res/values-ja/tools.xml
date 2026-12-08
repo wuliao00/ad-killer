@@ -113,5 +113,4 @@
     <string name="tools_title">"ツール"</string>
     <string name="transfer_replace_notice">"検証済みのファイル：\n%1$d ルール\n%2$d 対象アプリ\n%3$d 許可リストのアプリ\n\n既存のルールと対象アプリを置き換え、取り消せません。インポート後はメインスイッチ、動画・手動終了・一時停止画面の処理、履歴記録をオフにし、通常エンジンに切り替えます。既存の操作履歴は変更しません。"</string>
     <string name="video_app_count">"%1$d アプリ。厳密な「跳过广告」／「Skip ad」の右上の小さいコントロールのみ"</string>
-    <string name="tools_diagnostics_body">"Jingqi %1$s\nAndroid API %2$d\nユーザー補助：%3$s\nShizuku：%4$s\nメインスイッチ：%5$s\n特権エンジン：%6$s\n対象アプリ：%7$d / 許可リスト：%8$d\nルール：%9$d / 動画アプリ：%10$d\n通知の許可：%11$s\n\n実機の電池測定はなく、常駐できていると推測しません。"</string>
 </resources>
