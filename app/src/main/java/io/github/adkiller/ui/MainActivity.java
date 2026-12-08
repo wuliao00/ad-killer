@@ -931,7 +931,7 @@ public final class MainActivity extends LocalizedActivity {
                 }).show();
     }
     private AlertDialog licensesDialog() {
-        String[] titles={getString(R.string.license_project),"Shizuku API · MIT","RE2/J · BSD-3-Clause","Kotlin · Apache-2.0",getString(R.string.license_gradle),"ONNX Runtime · MIT","ONNX Runtime · Third-party notices","PaddleOCR / RapidOCR · Weight attribution","OCR · Apache-2.0"};
+        String[] titles={getString(R.string.license_project),"Shizuku API · MIT","RE2/J · BSD-3-Clause","Kotlin · Apache-2.0",getString(R.string.license_gradle),"ONNX Runtime · MIT",getString(R.string.license_ort_notices),getString(R.string.license_ocr_attribution),"OCR · Apache-2.0"};
         String[] files={"GKD-GPL-3.0.txt","Shizuku-API-MIT.txt","RE2J-LICENSE.txt","Kotlin-Apache-2.0.txt","Gradle-Apache-2.0.txt","ONNX-Runtime-MIT.txt","ONNX-Runtime-ThirdPartyNotices.txt","OCR-MODEL-LICENSES.md","OCR-Apache-2.0.txt"};
         return new AlertDialog.Builder(this).setTitle(getString(R.string.license_title))
                 .setItems(titles,(d,w)->worker.execute(()->{

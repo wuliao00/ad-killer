@@ -80,3 +80,7 @@ for forbidden in ('GATE.', 'expire(', 'setThreadPriority', 'System.gc(', 'presta
     assert forbidden not in probe,forbidden
 assert 'python3 scripts/check_ocr.py' in (root/'.github/workflows/android.yml').read_text()
 print('PASS: offline pinned asset/license corruption guards; bounded real bilinear BGR/CTC, explicit CPU2 lazy/idle lifecycle and manual-only no-action/no-sink boundaries (source checks, not inference acceptance)')
+
+main=(base/'ui/MainActivity.java').read_text()
+assert 'getString(R.string.license_ort_notices),getString(R.string.license_ocr_attribution)' in main
+assert 'out.size()+n>524288' in main

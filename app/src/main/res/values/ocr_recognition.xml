@@ -1,9 +1,11 @@
 <resources>
     <string name="learn_ocr_analyze">"离线识别所选行 · 不执行动作"</string>
-    <string name="learn_ocr_notice">"单独点击后，才用当前私有定格中所选 ROI 识别一行文字；不新增截图或检测广告。内置经许可核验的 21.2 MB 识别权重，首次按需加载、CPU 推理 2 线程、闲置 60 秒后释放模型。文字仅在本预览内存显示，不保存、上传或写入规则。可能误读安装、支付或领奖文字；置信度不是安全或点击授权，也不是自动 L3–L6。"</string>
+    <string name="learn_ocr_notice">"单独点击后，才用当前私有定格中所选 ROI 识别一行文字；不新增截图或检测广告。内置经许可核验的 21.2 MB 识别权重，首次按需加载、CPU 推理 2 线程、计划闲置 60 秒后释放模型（系统挂起时可能延后）。文字仅在本预览内存显示，不保存、上传或写入规则。可能误读安装、支付或领奖文字；置信度不是安全或点击授权，也不是自动 L3–L6。"</string>
     <string name="learn_ocr_running">"正在离线识别；首次包含模型校验与加载。切换候选、离开或图片到期会丢弃结果；已开始的原生推理不保证可立即中止。"</string>
     <string name="learn_ocr_report">"识别文字：%1$s
 平均 CTC 字符置信度：%2$.3f（不是广告或安全概率）。仅供核对；没有执行动作、创建规则或保存文字。"</string>
     <string name="learn_ocr_empty">"已完成识别，但没有输出文字；不代表没有广告或此处可安全点击。"</string>
     <string name="learn_ocr_incomplete">"识别未完成：可能已取消、工作线程忙、行过长、模型不可用或图像不可读。不输出部分文字，不将失败当作没有广告。"</string>
+    <string name="license_ort_notices">"ONNX Runtime · 第三方声明"</string>
+    <string name="license_ocr_attribution">"PaddleOCR / RapidOCR · 权重归属"</string>
 </resources>

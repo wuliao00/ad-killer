@@ -239,6 +239,16 @@ final class LocaleProbe {
                     if(list!=null)for(int row=0;row<list.getAdapter().getCount();row++)found|=list.getAdapter().getItem(row).toString().contains(activity.getString(content[index]));
                     check(found,"Tool disclosure missing or not localized: "+panels[index]);
                     if(index==2)check(list!=null && list.getAdapter().getItem(0).toString().equals("com.example.video"),"Video app package was translated");
+                    if(index==7){
+                        boolean runtimeNotice=false,weightNotice=false;
+                        check(list!=null,"License menu missing");
+                        for(int row=0;row<list.getAdapter().getCount();row++){
+                            String label=list.getAdapter().getItem(row).toString();
+                            runtimeNotice|=label.equals(activity.getString(R.string.license_ort_notices));
+                            weightNotice|=label.equals(activity.getString(R.string.license_ocr_attribution));
+                        }
+                        check(runtimeNotice && weightNotice,"Runtime/weight notices were not localized");
+                    }
                     check(activity.getString(R.string.tools_diagnostics_body,"version",35,"true","原始状态","false","false",1,2,3,4,"true").contains("原始状态"),"Broken diagnostic format or translated raw status");
                     // No picker/browser launch, screenshot arm, Back, selector submission or tool-data clearing.
                     dialog.cancel();
