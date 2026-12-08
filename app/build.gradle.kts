@@ -51,14 +51,17 @@ dependencies {
 
 // A release task must never silently produce an unsigned or Debug-signed artifact.
 gradle.taskGraph.whenReady {
-    if (allTasks.any { it.project == project &&
-            (it.name.startsWith("assembleRelease") || it.name.startsWith("bundleRelease") ||
-             // Resource/asset processing and unit-test resources are not distributable APKs.
-             // A broad packageRelease* check incorrectly blocks unsigned release compilation.
-             it.name in setOf("packageRelease", "packageReleaseBundle", "packageReleaseUniversalApk") ||
-             it.name.startsWith("signRelease")) }) {
+    // Pinned AGP 8.7.3, one release variant, no product flavors. Match actual distributable
+    // artifact tasks, not packageReleaseResources or bundleReleaseLocalLintAar (lint input).
+    val formalArtifactTasks = allTasks.filter { it.project == project && it.name in setOf(
+        "assembleRelease", "bundleRelease", "packageRelease", "packageReleaseBundle",
+        "packageReleaseUniversalApk", "signRelease", "signReleaseBundle"
+    ) }
+    if (formalArtifactTasks.isNotEmpty()) {
         listOf("ANDROID_KEYSTORE_PATH", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_ALIAS", "ANDROID_KEY_PASSWORD").forEach {
-            check(!System.getenv(it).isNullOrBlank()) { "Formal release signing input missing: $it" }
+            check(!System.getenv(it).isNullOrBlank()) {
+                "Formal release signing input missing: $it; artifact tasks: ${formalArtifactTasks.joinToString { task -> task.path }}"
+            }
         }
         check(file(System.getenv("ANDROID_KEYSTORE_PATH")).isFile) { "Formal release keystore is not a file" }
     }

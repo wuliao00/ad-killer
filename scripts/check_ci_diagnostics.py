@@ -23,11 +23,16 @@ assert 'for task in assembleRelease bundleRelease packageRelease; do' in signing
 assert 'Formal release signing input missing:' in signing_step and 'exit 1' in signing_step
 # Resource tasks have no distributable artifact and must not be mistaken for packageRelease.
 gradle = Path('app/build.gradle.kts').read_text()
-assert 'it.name.startsWith("packageRelease")' not in gradle
-assert 'it.name in setOf("packageRelease", "packageReleaseBundle", "packageReleaseUniversalApk")' in gradle
-for prefix in ('assembleRelease', 'bundleRelease', 'signRelease'):
-    assert f'it.name.startsWith("{prefix}")' in gradle
-assert 'it.project == project' in gradle
+import re
+artifact_gate = gradle.split('val formalArtifactTasks = ', 1)[1].split('if (formalArtifactTasks.isNotEmpty())', 1)[0]
+assert 'startsWith' not in artifact_gate and 'it.project == project && it.name in setOf(' in artifact_gate
+artifact_tasks = set(re.findall(r'"([A-Za-z0-9]+)"', artifact_gate))
+assert artifact_tasks == {'assembleRelease', 'bundleRelease', 'packageRelease', 'packageReleaseBundle',
+                          'packageReleaseUniversalApk', 'signRelease', 'signReleaseBundle'}
+for non_artifact in ('compileReleaseJavaWithJavac', 'packageReleaseResources', 'bundleReleaseLocalLintAar',
+                     'packageReleaseUnitTestForUnitTest', 'testReleaseUnitTest', 'lintRelease'):
+    assert non_artifact not in artifact_tasks
+assert 'formalArtifactTasks.joinToString { task -> task.path }' in gradle
 step = workflow.split('      - name: Publish current-attempt build diagnostics as a check\n', 1)[1].split('  ui-smoke:', 1)[0]
 assert 'if: always()' in step and 'BUILD_STATUS: ${{ job.status }}' in step
 builder = textwrap.dedent(step.split("          python3 - <<'PY'\n", 1)[1].split('\n          PY\n', 1)[0])

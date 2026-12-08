@@ -20,9 +20,16 @@
 在新增 Release 编译/单测/Lint 步骤失败；不能写作 Release 已通过。原 REST build check 被
 大量成功 JUnit XML 挤掉构建日志，无法从该 check 确认失败栈；外部日志/产物下载在此沙箱 EOF。
 源码检查同时发现旧签名门使用 `packageRelease*` 前缀，错误包含无分发产物的资源处理任务。
-改为明确 APK/Bundle/通用 APK 打包任务名，保留 assemble/bundle/sign 门；CI 另对
-assembleRelease、bundleRelease、packageRelease 分别要求因缺签名失败，不能靠任务不存在通过。
-修正后能否完整编译、单测、Lint 仍以新提交 hosted 结果为准，不把推断当作历史失败栈。
+`cfe42808092236a5e9f86e4fdec1a5b032f8b11b` 的
+[47964072565 / attempt 1](https://github.com/wuliao00/ad-killer/actions/runs/47964072565)
+仍在同一步失败；修复后的 REST check `147134390726` 保留了真实异常：
+`Formal release signing input missing: ANDROID_KEYSTORE_PATH`，确认是 task-graph 门提前中止，
+不是编译/单测通过。该次52个suite/434个用例零失败仅属于之前 Debug/JVM 步骤。
+继续检查发现原 `bundleRelease*` 前缀还包含 `bundleReleaseLocalLintAar`（Lint 输入）。
+现在仅匹配固定 AGP8.7.3、无flavor的7个实际发布任务名，错误信息附任务路径（不附签名值）；
+资源/单测资源/Lint 输入不要求私钥。CI 另对 assembleRelease、bundleRelease、packageRelease
+分别要求因缺签名失败，不能靠任务不存在通过。修正后能否完整编译、单测、Lint 仍以新提交
+hosted 结果为准，不把源码推断当作前次失败时具体触发任务的实测栈。
 
 构建失败 check 现在为构建日志尾部、SDK-free 尾部与失败 JUnit 分别保留 UTF-8 **字节**空间，
 成功套件仅输出合计，不再拼接所有成功 XML。离线执行真实 payload builder，覆盖220个成功套件、
