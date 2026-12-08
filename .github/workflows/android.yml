@@ -82,6 +82,7 @@ jobs:
           python3 scripts/check_cascade.py
           python3 scripts/check_advanced.py
           python3 scripts/check_model_candidate.py
+          python3 scripts/check_ocr.py
           python3 scripts/check_reference_runtime.py
           python3 scripts/check_private_dns.py
           python3 scripts/check_localization.py

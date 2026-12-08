@@ -242,3 +242,11 @@ L3–L6、自动截图复用、模型推理与视觉命中记忆均未接入，�
 原存储v5不迁移，v8关键标记防止降级解释；规则详情提供三语边界提示。
 仍受一会话一次尝试、三次窗口观察、完整树与动作前安全校验约束。preKeys、scopeKeys、跨组/混合重置、
 全局组、动态调度和完整动作链尚未完成，不是完整GKD。[具体语义](docs/CASCADE.md#声明次序共享单元gkd-reference-v8不是完整调度器)。
+
+### 正在验证：Android 离线单行识别
+
+私有定格预览增加独立按钮触发的所选行OCR，使用已核验许可/哈希的PP-OCRv6识别权重与CPU-only
+ONNX Runtime；真bilinear/BGR、CTC、按需加载和60秒idle释放的Android验证见[学习文档](docs/LEARNING.md)
+及[模型边界](docs/MODEL_SELECTION.md)。当前改动不能凭源码宣称设备已通过。
+**这是手动recognition-only，不是自动L3–L6或广告检测；不新增截图、联网、坐标或点击权限。**
+模型/运行时会增加APK大小，权重与runtime完整声明随包；自动级联、专用广告模型/合法数据与真机功耗仍未完成。

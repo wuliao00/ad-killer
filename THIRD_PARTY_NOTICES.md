@@ -44,3 +44,26 @@ Python ONNX Runtime (MIT) and Pillow (MIT-CMU) are optional developer-installed 
 not new Android dependencies. See docs/MODEL_SELECTION.md for sources, exact hashes and limits.
 This candidate review does not authorize other weights, datasets or third-party screenshots, and
 is not evidence of a working Android visual cascade or an ad-specific model.
+
+## Offline Android recognition-only path (implementation under device validation)
+
+- **ONNX Runtime Android 1.23.2**, MIT, Microsoft Corporation. Fixed source tag `v1.23.2`,
+  commit `a83fc4d58cb48eb68890dd689f94f28288cf2278`, Maven coordinate
+  `com.microsoft.onnxruntime:onnxruntime-android:1.23.2`. Unmodified runtime dependency.
+  Full upstream MIT and third-party notices: `licenses/ONNX-Runtime-MIT.txt` and
+  `licenses/ONNX-Runtime-ThirdPartyNotices.txt` (the latter includes components not enabled
+  in the Android CPU build; it is not a claim that GPU/cloud providers are used).
+- The Android build now stages the **unchanged** reviewed PP-OCRv6 small recognition ONNX
+  from the exact RapidOCR wheel above. `scripts/prepare_ocr_assets.py` verifies wheel,
+  model and weight-specific license identities before staging ignored generated assets.
+  `OCR-MODEL-LICENSES.md` and the complete `OCR-Apache-2.0.txt` ship with the weight and are
+  accessible in the license menu, alongside runtime notices. Weights remain copyright
+  Baidu/PaddleOCR rights holders; no training data, font or third-party app image is bundled.
+- Independent Java pixel-centre bilinear BGR preprocessing and greedy CTC decoding adapt
+  the published input/output contract. No upstream training code or arbitrary custom operators.
+  This does not make the network an ad detector or authorize any action.
+
+This section supersedes the earlier historical statement that the desktop-verifier increment
+added no Android dependency/assets. Desktop reports remain desktop-only evidence. Actual
+Android inference, ABI/size, idle release and physical-device/power acceptance must be read
+from the corresponding code-SHA test results, not inferred from artifact licensing.

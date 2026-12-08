@@ -39,6 +39,7 @@ public class LearningCaptureInstrumentation extends Instrumentation {
                 check(!LearningBuffer.available(),"Legacy system silently fell back to screenshot capture");
             }
             check(!store.load().master && store.load().rules.isEmpty(),"Screenshot handshake clicked, enabled or saved a rule");
+            OcrProbe.run(this);
             output.putString("stream",android.os.Build.VERSION.SDK_INT>=34
                     ?"PASS: real window screenshot service/API handshake, editable and secure-window rejection; no image exported\n"
                     :"PASS: legacy ordinary service connects; window screenshot learning refused without fallback\n");

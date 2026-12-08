@@ -1,0 +1,413 @@
+{
+  "schema": 1,
+  "sourceCommit": "1482adb285143ec435d378a1ab11a0cb8d65ef71",
+  "workflowRun": 47965627416,
+  "attempt": 1,
+  "conclusion": "success",
+  "url": "https://github.com/wuliao00/ad-killer/actions/runs/47965627416",
+  "buildJob": {
+    "id": 147138632844,
+    "conclusion": "success",
+    "requiredSteps": [
+      {
+        "name": "Unit tests, lint and debug APK",
+        "conclusion": "success"
+      },
+      {
+        "name": "Release sources, unit tests and lint without signing",
+        "conclusion": "success"
+      },
+      {
+        "name": "Release signing must fail closed without secrets",
+        "conclusion": "success"
+      },
+      {
+        "name": "SDK-free core safety assertions",
+        "conclusion": "success"
+      },
+      {
+        "name": "Verify merged manifest privacy invariants",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "apis": [
+    {
+      "api": 26,
+      "checkRunId": 147144853017,
+      "conclusion": "success",
+      "summarySha256": "ddd4d26ee854f4fda8387285b2712b51ad887f0eb9bad1eacc666a0b52d92324",
+      "suite": {
+        "complete": true,
+        "passed": true,
+        "schema": 1,
+        "screenshotPullPassed": true,
+        "screenshots": 77,
+        "setupFailures": [],
+        "stages": [
+          {
+            "exitCode": 0,
+            "name": "learning-capture",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "cascade",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "memo",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "activity-scope",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "prerequisites",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "advanced",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "private-dns",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "locales",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "default",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "dark",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "dark-dynamic",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "large-font",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "compact-large",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "reduced-motion",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "tablet",
+            "passed": true,
+            "timedOut": false
+          }
+        ]
+      },
+      "uniqueCapturedComponentSamples": []
+    },
+    {
+      "api": 34,
+      "checkRunId": 147146650694,
+      "conclusion": "success",
+      "summarySha256": "31487bd431e3f77736e328c66940740b6bd26d39d8c8fa521c71efffd7efbe1d",
+      "suite": {
+        "complete": true,
+        "passed": true,
+        "schema": 1,
+        "screenshotPullPassed": true,
+        "screenshots": 77,
+        "setupFailures": [],
+        "stages": [
+          {
+            "exitCode": 0,
+            "name": "learning-capture",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "cascade",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "memo",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "activity-scope",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "prerequisites",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "advanced",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "private-dns",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "locales",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "default",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "dark",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "dark-dynamic",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "large-font",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "compact-large",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "reduced-motion",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "tablet",
+            "passed": true,
+            "timedOut": false
+          }
+        ]
+      },
+      "uniqueCapturedComponentSamples": [
+        {
+          "phase": "COMPLETE",
+          "outcome": "NONE",
+          "wallNs": 5761813,
+          "threadCpuNs": 5645390,
+          "observedElapsedNs": 5685255,
+          "gapSinceAcceptedNs": -1,
+          "chargedOps": 105337,
+          "requestedOps": 0,
+          "sourceReads": 64,
+          "bufferedPixels": 289,
+          "schedRunNs": 5645390,
+          "schedQueueWaitNs": 84575,
+          "schedSlices": 1,
+          "processGcCount": 0,
+          "processGcMs": 0,
+          "processBlockingGcCount": 0,
+          "processBlockingGcMs": 0
+        }
+      ]
+    },
+    {
+      "api": 35,
+      "checkRunId": 147147237087,
+      "conclusion": "success",
+      "summarySha256": "833c0cd830a8ef24173d22710197313eb6d2f9e703295cf4eccdab1f3c2cb9ea",
+      "suite": {
+        "complete": true,
+        "passed": true,
+        "schema": 1,
+        "screenshotPullPassed": true,
+        "screenshots": 77,
+        "setupFailures": [],
+        "stages": [
+          {
+            "exitCode": 0,
+            "name": "learning-capture",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "cascade",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "memo",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "activity-scope",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "prerequisites",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "advanced",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "private-dns",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "locales",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "default",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "dark",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "dark-dynamic",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "large-font",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "compact-large",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "reduced-motion",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "tablet",
+            "passed": true,
+            "timedOut": false
+          }
+        ]
+      },
+      "uniqueCapturedComponentSamples": [
+        {
+          "phase": "COMPLETE",
+          "outcome": "NONE",
+          "wallNs": 26562838,
+          "threadCpuNs": 12425835,
+          "observedElapsedNs": 26380476,
+          "gapSinceAcceptedNs": -1,
+          "chargedOps": 106625,
+          "requestedOps": 0,
+          "sourceReads": 64,
+          "bufferedPixels": 289,
+          "schedRunNs": 12321961,
+          "schedQueueWaitNs": 13583249,
+          "schedSlices": 6,
+          "processGcCount": 0,
+          "processGcMs": 0,
+          "processBlockingGcCount": 0,
+          "processBlockingGcMs": 0
+        }
+      ]
+    }
+  ],
+  "acceptance": {
+    "signedReleaseApk": false,
+    "physicalShizukuOem": false,
+    "realAdAccuracy": false,
+    "powerMeasured": false,
+    "fullGkd": false,
+    "automaticL3ThroughL6": false,
+    "historicalTimeRootCauseResolved": false
+  },
+  "limitations": [
+    "Exact-code-SHA first-attempt emulator/JVM/build evidence only; documentation evidence was added after the run.",
+    "Worker handoff synchronization is fixture-only; production executor, rejection, 150ms/1M kernel budgets and strict complete-result assertions unchanged.",
+    "Anonymous numeric timing brackets are not exact phase timings, independent repetitions, real-device latency or power measurements.",
+    "Earlier failures remain in docs/TESTING.md and component-runtime-36347ca-ci.json; a green matrix does not establish the cause or absence of historical intermittent TIME.",
+    "PR remains open and unmerged; signing and publishing jobs skipped."
+  ]
+}

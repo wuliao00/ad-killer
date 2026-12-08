@@ -13,6 +13,7 @@ android {
     }
     buildFeatures { aidl = true; buildConfig = true }
     sourceSets.getByName("main").assets.srcDir(rootProject.file("licenses"))
+    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/ocrAssets"))
     signingConfigs {
         create("formal") {
             val path = System.getenv("ANDROID_KEYSTORE_PATH")
@@ -42,6 +43,7 @@ android {
 
 dependencies {
     implementation(project(":selector"))
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.23.2")
     implementation("com.google.re2j:re2j:1.8") // Same bounded regex engine/license already shipped by :selector.
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
@@ -66,3 +68,13 @@ gradle.taskGraph.whenReady {
         check(file(System.getenv("ANDROID_KEYSTORE_PATH")).isFile) { "Formal release keystore is not a file" }
     }
 }
+
+// Fixed reviewed artifact downloaded by the build host, NEVER by the Android app.
+val prepareOcrAssets by tasks.registering(Exec::class) {
+    inputs.files(rootProject.file("scripts/prepare_ocr_assets.py"), rootProject.file("scripts/verify_recognition_model.py"),
+        rootProject.file("models/recognition-candidate.json"))
+    outputs.dir(layout.buildDirectory.dir("generated/ocrAssets"))
+    commandLine("python3", rootProject.file("scripts/prepare_ocr_assets.py").absolutePath,
+        "--output", layout.buildDirectory.dir("generated/ocrAssets").get().asFile.absolutePath)
+}
+tasks.named("preBuild").configure { dependsOn(prepareOcrAssets) }

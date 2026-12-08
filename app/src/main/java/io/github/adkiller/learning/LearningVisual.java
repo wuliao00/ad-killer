@@ -91,6 +91,19 @@ public final class LearningVisual {
                 completed.accept(new ComponentInspection(report,timing,buffer==null?0:buffer.sourceReads(),buffer==null?0:buffer.bufferedPixels(),runtimeDelta));
         });}catch(RejectedExecutionException busy){return null;}
     }
+    /** Explicit recognition-only on the existing private frame; no new screenshot or action path. */
+    public static Future<?> recognize(android.content.res.AssetManager assets,Bitmap bitmap,LearningFrame frame,
+            LearningFrame.Target selected,BooleanSupplier current,Consumer<OcrRuntime.Report> completed){
+        if(assets==null || bitmap==null || frame==null || !frame.targets.contains(selected)
+                || frame.targets.size()>32 || current==null || completed==null)return null;
+        try{return WORKERS.submit(()->{
+            if(!current.getAsBoolean() || Thread.currentThread().isInterrupted())return;
+            OcrRuntime.Report report=null;
+            try{validate(bitmap,frame);report=OcrRuntime.recognize(assets,bitmap,roi(frame,selected),current);}
+            catch(RuntimeException|OutOfMemoryError unavailable){ /* No partial text from a mismatched private frame. */ }
+            if(current.getAsBoolean() && !Thread.currentThread().isInterrupted())completed.accept(report);
+        });}catch(RejectedExecutionException busy){return null;}
+    }
     /** Explicit extraction only; caller must separately confirm and publish to its scoped memory slot. */
     public static Future<?> remember(Bitmap bitmap,LearningFrame frame,LearningFrame.Target selected,
             BooleanSupplier current,Consumer<RoiTemplate.Extraction> completed){

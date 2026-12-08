@@ -1219,3 +1219,40 @@ SynchronousQueue的WAITING/TIMED_WAITING（或已按原空闲策略退出），�
 包括Debug/Release单测和Lint、Release专属Java编译，以及assembleRelease、bundleRelease、
 packageRelease三个缺签名负向检查。其设备矩阵需单独看最终结论；不能把此build结果套用到
 后续fixture同步改动，也不等于签名APK或真机验收。
+
+### 1482adb 当前代码首次完整矩阵通过（不是全部功能验收）
+
+已核对 `1482adb285143ec435d378a1ab11a0cb8d65ef71` 的
+[47965627416 / attempt1](https://github.com/wuliao00/ad-killer/actions/runs/47965627416)
+**SUCCESS**，匿名证据保存于
+[evidence/capture-handoff-1482adb-ci.json](evidence/capture-handoff-1482adb-ci.json)。
+这些结果对应此代码SHA；本记录及证据在运行结束后补充，不倒称已被同一运行构建。
+
+- build job147138632844成功：Debug/Release JVM（含新增DirectHandoff契约、3项Release no-op）、
+  两变体Lint、Release专属Java编译、Debug/test APK、三个发布任务缺签名负例、SDK-free和清单/源码门。
+- API26 check147144853017、API34 check147146650694、API35 check147147237087全成功。
+  分别解析REST check内实际manifest：15个唯一阶段全passed/exitCode0/timedOut=false，complete/passed=true，
+  setupFailures为空，screenshotPullPassed=true，每API77张截图；共231图，无缺失阶段或运输/watchdog失败。
+- API34真实截图组件COMPLETE，wall5761813ns/CPU5645390ns；API35COMPLETE，
+  wall26562838ns/CPU12425835ns。两者均为高ROI逐行回退（64次读取、289像素缓冲），
+  不能冒称该真实截图测试走了150×60的一次bulk路径；另一个合成预览场景独立断言bulk读取1次/9000像素。
+- 此前72d7f4e/47964600816也最终全矩阵成功，证明接纳拒绝并非每次必现；不能因后一次绿色
+  就断言同步改动已查明所有历史失败或证明长期稳定。原36347ca admission拒绝及更早TIME证据保留。
+- 未提高预算、重试图像任务或将TIME当完成；未改正式线程池、事件源、授权、坐标或动作策略。
+  签名与发布作业跳过，PR仍OPEN/unmerged；完整GKD、自动L3–L6、真实Shizuku/OEM、广告精度、
+  功耗、人工多语言和正式签名升级仍未验收，不能发布为完整稳定版。
+
+### Android 离线单行识别增量（设备结果待当前代码CI）
+
+新增OcrLineTest的12项JVM：精确BGR/零填充、带偏移像素中心bilinear独立oracle、两行读取上限、
+比例/尺寸/边界拒绝、透明/撤销/中断、CTC重复/blank/补充平面字符/空行/无效概率/形状/字典与取消。
+IdleModelGateTest的5项覆盖60秒精确边界、忙时拒绝、陈旧timer、closing、回退/负时钟和非法finish。
+`check_ocr.py`离线篡改wheel/权重/声明/许可并确认不发布资产，补充无sink/无动作/CPU2/闲置/手动入口source guards。
+这些离线通过均不证明Android推理通过。
+
+learning-capture阶段末尾新增OcrProbe（原180s进程watchdog及15阶段/77图要求不变）：
+首次显式调用前模型不存在，坏/撤销输入不加载；真实ONNX/系统字体自绘Skip ad、跳过广告、スキップ、
+Install、领取奖励逐条严格核对，首轮冷加载和后续复用。API34/35实际打开私有预览，选中/忙时按钮门、
+识别文字、切候选清除、原配置/规则不变。最后真实单调时钟等待60秒idle关闭，不注入时钟、不缩短测试过期、
+不调用unload测试钩子或预热。报告区分load/inference/recognition wall相对耗时；不记录真实页面。
+这是自绘单行执行/预处理/生命周期回归，不是L4/L5模型、真实广告准确率、native可硬中断或手机功耗验证。

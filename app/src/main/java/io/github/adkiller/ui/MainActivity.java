@@ -931,12 +931,12 @@ public final class MainActivity extends LocalizedActivity {
                 }).show();
     }
     private AlertDialog licensesDialog() {
-        String[] titles={getString(R.string.license_project),"Shizuku API · MIT","RE2/J · BSD-3-Clause","Kotlin · Apache-2.0",getString(R.string.license_gradle)};
-        String[] files={"GKD-GPL-3.0.txt","Shizuku-API-MIT.txt","RE2J-LICENSE.txt","Kotlin-Apache-2.0.txt","Gradle-Apache-2.0.txt"};
+        String[] titles={getString(R.string.license_project),"Shizuku API · MIT","RE2/J · BSD-3-Clause","Kotlin · Apache-2.0",getString(R.string.license_gradle),"ONNX Runtime · MIT","ONNX Runtime · Third-party notices","PaddleOCR / RapidOCR · Weight attribution","OCR · Apache-2.0"};
+        String[] files={"GKD-GPL-3.0.txt","Shizuku-API-MIT.txt","RE2J-LICENSE.txt","Kotlin-Apache-2.0.txt","Gradle-Apache-2.0.txt","ONNX-Runtime-MIT.txt","ONNX-Runtime-ThirdPartyNotices.txt","OCR-MODEL-LICENSES.md","OCR-Apache-2.0.txt"};
         return new AlertDialog.Builder(this).setTitle(getString(R.string.license_title))
                 .setItems(titles,(d,w)->worker.execute(()->{
                     try(InputStream in=getAssets().open(files[w]);ByteArrayOutputStream out=new ByteArrayOutputStream()){
-                        byte[] bytes=new byte[4096];int n;while((n=in.read(bytes))!=-1){if(out.size()+n>65536)throw new java.io.IOException();out.write(bytes,0,n);}
+                        byte[] bytes=new byte[4096];int n;while((n=in.read(bytes))!=-1){if(out.size()+n>524288)throw new java.io.IOException();out.write(bytes,0,n);}
                         String license=new String(out.toByteArray(),StandardCharsets.UTF_8);
                         postUi(()->message(titles[w],license));
                     }catch(java.io.IOException missing){postUi(()->toast(getString(R.string.license_failed)));}
