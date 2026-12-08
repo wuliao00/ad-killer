@@ -34,9 +34,9 @@ public final class RoiComponents {
             // Clock checks are row-batched (at most 64 reads), but every read is charged.
             for(int y=0;y<height;y++){
                 budget.tick(width);
+                int sy=roi.top+(int)((2L*y+1)*(roi.bottom-roi.top)/(2*height));
                 for(int x=0;x<width;x++){
                     int sx=roi.left+(int)((2L*x+1)*(roi.right-roi.left)/(2*width));
-                    int sy=roi.top+(int)((2L*y+1)*(roi.bottom-roi.top)/(2*height));
                     int argb=pixels.argb(sx,sy);
                     if((argb>>>24)!=255)throw new IllegalArgumentException("Transparent component ROI");
                     int value=(77*((argb>>>16)&255)+150*((argb>>>8)&255)+29*(argb&255)+128)>>8;

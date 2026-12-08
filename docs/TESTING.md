@@ -1092,3 +1092,40 @@ the10s deadline). ba51631 / 47841957907 has passed JVM/lint/APK compilation as o
 step and is still running core/emulator checks; this is not full CI acceptance. Subsequent import
 regression explicitly seeds advanced authorization, requires cancellation to preserve it, and
 requires successful external subscription append to revoke it as well as pause the master switch.
+
+### Latest actual result: ca71c5f / 47843915474 attempt1 — FAILURE
+
+Do not inherit the two preceding all-green results as current acceptance. Current source
+`ca71c5f0d3daa48f12eb2ef4b86cebd29a6d00b0` compiled and passed JVM/lint/core/source checks.
+API26 check146723663986 and API34 check146727949138 passed all15 stages/77 screenshots.
+API35 check146726256694 completed all15 stages/77 screenshots but **failed locales**. The
+advanced-chain stage passed on all3 APIs. Setup/pull/watchdogs were not the failure.
+
+The strict existing component preview refused at THRESHOLD: wall150249187ns, threadCpu4254923ns,
+REFUSED_CHECK observedElapsed150124857ns, gapSinceAccepted61660039ns, chargedOps8002/requested64.
+CPU vs wall and the last interval do not establish a scheduler, GC or pixel-read root cause.
+No budget/priority/prewarming/retry/assertion change is made; TIME stays incomplete and the
+matrix failure is retained. Test/release publication was skipped. No merge or stable release.
+Machine-readable evidence is in `docs/evidence/advanced-ca71c5f-ci.json`. These result notes are
+left as local evidence updates rather than triggering another unchanged-code CI run.
+
+Prior ba51631 / 47841957907 and 1ee6437 / 47842560705 both actually passed all3 APIs, each15
+unique stages/77 screenshots. The latter includes the external-subscription import revocation
+and canceled-selection tests. This is useful history, not evidence that the intermittent TIME
+issue has been fixed or that the latest HEAD is green. Full GKD/automatic L3–L6/physical OEM,
+power, reward/Back and formal-signature upgrade acceptance remain unfinished.
+
+
+### Follow-up implementation: bounded component pixel read batching (validation pending)
+
+Replaced only the component worker pixel adapter with RoiPixelBuffer: whole selected ROI read when
+height<=64 and area<=16384, otherwise the old single-row strategy. The strict150x60 fixture must
+now prove exactly1 source read and9000 buffered pixels, while retaining exact64x60/1dark/1light/
+3840foreground/1920largest and success under the same150ms/1M budget. Budget starts before adapter
+construction; no read is pre-paid outside its deadline. Sample-row y division is hoisted out of x
+without changing samples or any budget charge/check. Generation/cancel/late callback diagnostics
+are still cleared.14 new JVM cases include100 seeded source equivalence scenes and fake-clock
+native-read deadline refusal. New source guards are supplemental, not compilation evidence.
+The ca71c5f failure above is retained. This is a real read-path change, not an unchanged rerun or
+an assertion/timeout relaxation; reduced native crossings are not proof of a scheduling/GC root
+cause. Await the new commit's actual full matrix before drawing a regression conclusion.

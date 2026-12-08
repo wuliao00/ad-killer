@@ -91,7 +91,7 @@ assert 'CAPACITY=128' in metrics and 'Collections.unmodifiableMap' in metrics
 assert 'filter==2 && complete' in metrics and 'wall[i]>=0' in metrics and 'cpu[i]>=0' in metrics
 assert 'nearest-rank-per-valid-clock-including-incomplete' in metrics
 assert 'callbackEligible=current.getAsBoolean() && !Thread.currentThread().isInterrupted()' in worker
-assert worker.index('LearningPerformance.componentCompleted(timing,report,callbackEligible)') < worker.index('if(callbackEligible && current.getAsBoolean() && !Thread.currentThread().isInterrupted())completed.accept')
+assert worker.index('LearningPerformance.componentCompleted(timing,report,callbackEligible)') < worker.index('if(callbackEligible && current.getAsBoolean() && !Thread.currentThread().isInterrupted())\n                completed.accept')
 assert 'catch(RuntimeException|OutOfMemoryError diagnosticsUnavailable)' in worker
 for folder in ('service','privileged'):
     for file in (base/folder).glob('*.java'):
@@ -121,3 +121,23 @@ for folder in ('service','privileged'):
     for file in (base/folder).glob('*.java'):
         assert 'RoiTemplate.Checkpoint' not in file.read_text(),file
 print('PASS: immutable anonymous checkpoint at original budget sample, no extra clock reads/recharging/retention or action authority (source checks only)')
+
+
+# Component-only native-read batching; logical sampling and the original shared budget are unchanged.
+reader=(base/'core/RoiPixelBuffer.java').read_text()
+for forbidden in ('android.', 'FileOutputStream', 'Socket(', 'HttpURLConnection', 'System.nanoTime(',
+                  'Executor', 'Store(', 'performAction', 'dispatchGesture', 'takeScreenshot', 'static int[]'):
+    assert forbidden not in reader,forbidden
+assert 'MAX_BULK_PIXELS=16384,MAX_BULK_ROWS=64' in reader
+assert 'selectedHeight<=MAX_BULK_ROWS && (long)rowWidth*selectedHeight<=MAX_BULK_PIXELS' in reader
+assert 'source.read(buffer,roi.left,top,rowWidth,rows)' in reader
+assert 'ensureCurrent();cachedTop=top' in reader and 'else if(changedRow)ensureCurrent()' in reader
+assert 'roi=null;buffer=null' in reader and 'catch(RuntimeException unavailable){fail();throw unavailable;}' in reader
+component_worker=worker.split('public static Future<?> components(',1)[1].split('public static Future<?> remember(',1)[0]
+assert component_worker.index('new RoiTemplate.Budget(1000000,150000000L)') < component_worker.index('new io.github.adkiller.core.RoiPixelBuffer(')
+assert 'bitmap.getPixels(destination,0,width,left,top,width,height)' in component_worker
+assert 'RoiComponents.analyze(buffer,roi(frame,selected),budget)' in component_worker
+for key in ('learning_components_reads','learning_components_buffer'):
+    assert 'setTag(R.id.'+key+',null)' in preview
+assert 'Small component ROI did not use exactly one native read' in Path('app/src/androidTest/java/io/github/adkiller/RoiComponentsProbe.java').read_text()
+print('PASS: component ROI bulk native read <=64KiB/64 source rows, row fallback, per-row revocation, same-budget allocation/read and strict actual read-count assertion (source checks only)')

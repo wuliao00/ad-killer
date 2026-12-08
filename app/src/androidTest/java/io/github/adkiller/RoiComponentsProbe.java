@@ -53,11 +53,14 @@ final class RoiComponentsProbe {
                 Object observed=report.getTag(R.id.learning_components_checkpoint);
                 String checkpoint=observed instanceof io.github.adkiller.core.RoiTemplate.Checkpoint
                         ?((io.github.adkiller.core.RoiTemplate.Checkpoint)observed).diagnostic():"checkpoint=UNAVAILABLE";
+                String reads="sourceReads="+report.getTag(R.id.learning_components_reads)+" bufferedPixels="+report.getTag(R.id.learning_components_buffer);
                 android.os.Bundle metrics=new android.os.Bundle();
-                metrics.putString("stream","INFO: component worker "+diagnostic+" phase="+report.getTag(R.id.learning_components)+" outcome="+report.getTag()+" "+checkpoint+"\n");
+                metrics.putString("stream","INFO: component worker "+diagnostic+" phase="+report.getTag(R.id.learning_components)+" outcome="+report.getTag()+" "+checkpoint+" "+reads+"\n");
                 test.sendStatus(0,metrics);
-                check(done[0] && "NONE".equals(report.getTag()),"Strict component fixture failed: "+report.getTag()+" phase="+report.getTag(R.id.learning_components)+" "+diagnostic+" "+checkpoint+" / "+report.getText());
+                check(done[0] && "NONE".equals(report.getTag()),"Strict component fixture failed: "+report.getTag()+" phase="+report.getTag(R.id.learning_components)+" "+diagnostic+" "+checkpoint+" "+reads+" / "+report.getText());
                 check(measured instanceof io.github.adkiller.core.WorkTiming,"Missing anonymous component worker timings");
+                check(Integer.valueOf(1).equals(report.getTag(R.id.learning_components_reads)),"Small component ROI did not use exactly one native read: "+reads);
+                check(Integer.valueOf(9000).equals(report.getTag(R.id.learning_components_buffer)),"Small ROI copy was not limited to the selected 150x60 pixels: "+reads);
                 io.github.adkiller.core.WorkTiming timing=(io.github.adkiller.core.WorkTiming)measured;
                 check(timing.wallNanos>=0 && timing.cpuNanos>=0,"Invalid Android worker clocks: "+diagnostic);
                 check(observed instanceof io.github.adkiller.core.RoiTemplate.Checkpoint,"Missing anonymous budget checkpoint");
@@ -74,12 +77,14 @@ final class RoiComponentsProbe {
                 check(report.getText().equals(preview.getString(R.string.learn_visual_idle)),"Changing candidate kept old component results");
                 check(report.getTag(R.id.learning_components_timing)==null,"Changing candidate retained component timings");
                 check(report.getTag(R.id.learning_components_checkpoint)==null,"Changing candidate retained budget checkpoint");
+                check(report.getTag(R.id.learning_components_reads)==null && report.getTag(R.id.learning_components_buffer)==null,"Changing candidate retained pixel-read diagnostics");
             });
             SystemClock.sleep(200);main(test,()->{
                 TextView report=preview.findViewById(R.id.learning_visual_status);
                 check(report.getText().equals(preview.getString(R.string.learn_visual_idle)),"Late component completion overwrote new selection");
                 check(report.getTag(R.id.learning_components_timing)==null,"Late callback restored component timings");
                 check(report.getTag(R.id.learning_components_checkpoint)==null,"Late callback restored budget checkpoint");
+                check(report.getTag(R.id.learning_components_reads)==null && report.getTag(R.id.learning_components_buffer)==null,"Late callback restored pixel-read diagnostics");
                 check(store.load().toJson().toString().equals(original),"Canceled component work mutated config");preview.finish();
             });test.waitForIdleSync();
         }finally{

@@ -40,8 +40,10 @@ public final class LearningVisual {
     public static final class ComponentInspection {
         public final io.github.adkiller.core.RoiComponents.Result result;
         public final io.github.adkiller.core.WorkTiming timing;
-        private ComponentInspection(io.github.adkiller.core.RoiComponents.Result result,io.github.adkiller.core.WorkTiming timing){
-            this.result=result;this.timing=timing;
+        public final int sourceReads,bufferedPixels;
+        private ComponentInspection(io.github.adkiller.core.RoiComponents.Result result,io.github.adkiller.core.WorkTiming timing,
+                int sourceReads,int bufferedPixels){
+            this.result=result;this.timing=timing;this.sourceReads=sourceReads;this.bufferedPixels=bufferedPixels;
         }
     }
     private static long threadCpuNanos(){
@@ -54,23 +56,32 @@ public final class LearningVisual {
                 || current==null || completed==null)return null;
         try{return WORKERS.submit(()->{
             io.github.adkiller.core.RoiComponents.Result report=null;
+            io.github.adkiller.core.RoiPixelBuffer buffer=null;
             if(!current.getAsBoolean())return;
             long wallStart=System.nanoTime(),cpuStart=threadCpuNanos();
             try{
                 validate(bitmap,frame);
-                report=io.github.adkiller.core.RoiComponents.analyze(pixels(bitmap,current),roi(frame,selected),
-                        new RoiTemplate.Budget(1000000,150000000L));
+                // Start BEFORE constructing the adapter. Allocation and all native reads stay
+                // within the original shared deadline, never deferred to an uncharged pre-pass.
+                RoiTemplate.Budget budget=new RoiTemplate.Budget(1000000,150000000L);
+                buffer=new io.github.adkiller.core.RoiPixelBuffer(bitmap.getWidth(),bitmap.getHeight(),
+                        (destination,left,top,width,height)->{
+                            if(bitmap.isRecycled())throw new IllegalStateException("Private image no longer readable");
+                            bitmap.getPixels(destination,0,width,left,top,width,height);
+                        },current);
+                report=io.github.adkiller.core.RoiComponents.analyze(buffer,roi(frame,selected),budget);
             }catch(RuntimeException|OutOfMemoryError unavailable){ /* No partial structural report. */ }
             long cpuEnd=threadCpuNanos(),wallEnd=System.nanoTime();
             // Measurement surrounds the worker operation, NOT queue wait or UI delivery. It never
-            // replaces the kernel budget or changes its 150ms start, checks, failure or final deadline.
+            // replaces the 150ms kernel deadline or renews it after allocation/native reads.
             io.github.adkiller.core.WorkTiming timing=io.github.adkiller.core.WorkTiming.between(wallStart,wallEnd,cpuStart,cpuEnd);
             boolean callbackEligible=current.getAsBoolean() && !Thread.currentThread().isInterrupted();
             // Include completed failures and revoked-at-end work, not just successful UI deliveries.
             // Bounded scalar diagnostics cannot change the original result or authorize an action.
             try{LearningPerformance.componentCompleted(timing,report,callbackEligible);}
             catch(RuntimeException|OutOfMemoryError diagnosticsUnavailable){ /* Diagnostics must not replace a result. */ }
-            if(callbackEligible && current.getAsBoolean() && !Thread.currentThread().isInterrupted())completed.accept(new ComponentInspection(report,timing));
+            if(callbackEligible && current.getAsBoolean() && !Thread.currentThread().isInterrupted())
+                completed.accept(new ComponentInspection(report,timing,buffer==null?0:buffer.sourceReads(),buffer==null?0:buffer.bufferedPixels()));
         });}catch(RejectedExecutionException busy){return null;}
     }
     /** Explicit extraction only; caller must separately confirm and publish to its scoped memory slot. */
