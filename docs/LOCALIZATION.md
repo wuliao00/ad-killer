@@ -182,3 +182,9 @@ Binder/版本/权限检查、特权主机的本进程标记、锁定、应用级
 独立 locale 场景在四种语言请求下构造三态与5类Shizuku观察、8类建议、API26/35显示，
 并实际打开／取消诊断页、执行只读系统查询，断言配置／私有偏好／DNS／引擎标记／截图状态／
 统计窗口不变。这些测试本身不是Shizuku daemon或OEM验收；新代码是否已通过以对应SHA的CI为准。
+
+
+本增量的确切验证：`4f4bbda77edc95fab3a15df2338c86648437773f` / run47981409420 attempt1
+SUCCESS，build含Debug/Release JVM和Lint，API26/34/35各15阶段/77图全部通过。
+locales包含新只读诊断页和系统读取；不是厂商人工排版、真实Shizuku daemon或功耗验收。
+此前组件TIME保留，本轮未改组件预算／断言／优先级或执行权限。

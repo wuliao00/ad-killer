@@ -70,7 +70,7 @@ README 的现行文字检测路径要求 Google Cloud OCR key，旧权重链接�
 GitHub 关键词检索未找到经本次核验的广告专用 nano 权重/合法标注集，**不等于证明所有
 公开来源都不存在**。选型缺口仍保留，不以通用 COCO 检测器、AGPL 包或合成分类器替代验收。
 
-## Android 手动识别接入增量（模拟器OCR通过，整轮回归失败）
+## Android 手动识别接入增量（模拟器OCR通过，保留历史矩阵失败）
 
 现已编写CPU-only Android运行时和私有预览独立入口。构建按原候选固定身份生成model asset，
 并随包带权重专属声明/Apache2全文；无运行时联网。ORT Android1.23.2固定源
@@ -89,3 +89,11 @@ queueWait135417610ns；仅debug括号统计，不证明host/GPU/GC根因）。AP
 单轮只有一次冷加载/四个不同复用案例，不计算P50/P95或发布性能优越结论；idle观察原点在UI/调用完成后，
 约59秒观察值不等于提前于60秒策略关闭。完整矩阵/失败均保留，不能只挑通过轮次。
 完整自动视觉链、广告专用L4/L5合法数据/权重、真实广告留出集精度及真机功耗仍受原门禁阻止交付。
+
+
+最新完整验证是[4f4bbda / run47981409420 attempt1](evidence/ocr-android-4f4bbda-ci.json)：
+三API的15阶段/77图和build/JVM/Lint全部成功，包括新只读三语设备排查页。
+该SHA原生运行时保持CPU arena/memory-pattern关闭，5条OCR及idle关闭均通过。
+更新manifest只引用这个已测试SHA；不把随后的证据/文档提交冒称为该run构建。
+单次全绿没有解决先前组件/selector TIME的根因，不撤销上文失败，不增加预算或重跑挑绿，
+也不能把x86_64自绘fixture结果升级为ARM、广告准确率、真机Shizuku/OEM或功耗验收。

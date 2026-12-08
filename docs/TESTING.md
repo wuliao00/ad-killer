@@ -1298,3 +1298,18 @@ ORT CPU arena与memory-pattern缓存显式关闭；只保留session/权重/字�
   阶段、原watchdog/15阶段/77图门禁不变）。覆盖本地化三态、5类Shizuku观察、8类人工建议、
   API截图能力边界；实际只读系统查询和诊断页取消不改变偏好、DNS、引擎或截图状态与统计。
   未运行的测试不算通过；语法解析、资源/source guards不代替JVM或实际Android回归。
+
+
+#### 4f4bbda 完整矩阵（单次通过，不抹去历史超时）
+
+[原始数值与阶段账本](evidence/ocr-android-4f4bbda-ci.json)：run47981409420 attempt1 SUCCESS，
+build job147191334307/diagnostics147192460772通过Debug/Release单测与Lint、release-source无签名编译、
+签名缺失拒绝及SDK-free/source guards；非正式签名APK验收。
+API26 check147197747442、API34 check147198906507、API35 check147199284061均为15阶段全部通过、
+各77图；locales包含新增DeviceDiagnosticsProbe的三语/跟随系统与实际只读诊断页测试。
+三个API的原生OCR5条、冷/复用、真实idle ABSENT通过，34/35实际预览按钮通过。
+
+与上轮0b90117相比没有修改组件内核、预算、优先级或严格断言，也没有重试同一SHA挑绿。
+因此这次成功不是对TIME根因的修复证明。仍无ARM、真实广告留出集、功耗、Shizuku/OEM
+真机或正式签名升级验收；PR保持OPEN/unmerged，不标记全量完成，不发布稳定版。
+后续证据/文档/离线门禁更新必须与此已测试源SHA区分。

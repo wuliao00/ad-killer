@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "manual-native-fixtures-validated-full-matrix-failed-component-time",
+  "status": "manual-native-fixtures-validated-automatic-vision-unimplemented",
   "role": "manual private-frame single-line recognition only; no detection or action authority",
   "runtime": {
     "maven": "com.microsoft.onnxruntime:onnxruntime-android:1.23.2",
@@ -46,11 +46,16 @@
     "CPU arena and memory-pattern caching disabled; freeing tensors is not a guarantee of secure byte erasure by native/JVM/OS allocators."
   ],
   "validation": {
-    "sourceCommit": "447d6b8e170819ab26fe7eb9aa6800999417610d",
-    "workflowRun": 47975376527,
-    "evidence": "docs/evidence/ocr-android-447d6b8-ci.json",
-    "wholeMatrix": "failure: API35 locales component SAMPLE TIME; API26/34 success",
+    "sourceCommit": "4f4bbda77edc95fab3a15df2338c86648437773f",
+    "workflowRun": 47981409420,
+    "evidence": "docs/evidence/ocr-android-4f4bbda-ci.json",
+    "wholeMatrix": "success",
     "ocrOnly": "five exact synthetic text fixtures, cold/reuse and real idle close passed on API26/34/35; actual preview UI passed on API34/35",
-    "abi": "x86_64 emulator only; no arm64 or physical-device acceptance"
+    "abi": "x86_64 emulator only; no arm64 or physical-device acceptance",
+    "historicalFailureEvidence": [
+      "docs/evidence/ocr-android-447d6b8-ci.json",
+      "docs/evidence/ocr-android-e6f8649-ci.json"
+    ],
+    "limitations": "Single exact-SHA x86_64 emulator matrix; earlier component/selector TIME root cause unresolved, no long-term stability or real-ad/power/physical-device acceptance."
   }
 }
