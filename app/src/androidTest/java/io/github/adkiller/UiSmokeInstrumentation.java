@@ -96,6 +96,7 @@ public final class UiSmokeInstrumentation extends LearningCaptureInstrumentation
             icon.recycle(); check(solid > 3000, "Launcher renders empty/transparent");
             if (android.os.Build.VERSION.SDK_INT >= 33 && launcher instanceof android.graphics.drawable.AdaptiveIconDrawable)
                 check(((android.graphics.drawable.AdaptiveIconDrawable) launcher).getMonochrome() != null, "Themed launcher icon missing");
+            if("default".equals(scenario))ManualFixtureProbe.run(this);
             Intent launch = new Intent(getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             activity = startActivitySync(launch);
             waitForIdleSync();

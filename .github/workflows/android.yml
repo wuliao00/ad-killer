@@ -83,6 +83,7 @@ jobs:
           python3 scripts/check_advanced.py
           python3 scripts/check_model_candidate.py
           python3 scripts/check_ocr.py
+          python3 scripts/check_manual_fixture.py
           python3 scripts/check_reference_runtime.py
           python3 scripts/check_private_dns.py
           python3 scripts/check_localization.py
@@ -110,6 +111,34 @@ jobs:
             app/build/outputs/apk/debug/app-debug.apk
             app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             fixture/build/outputs/apk/debug/fixture-debug.apk
+      - name: Prepare optional manual-device fixture (identity only, not acceptance)
+        run: |
+          set -euo pipefail
+          mkdir -p build/manual-device-fixture
+          cp fixture/build/outputs/apk/debug/fixture-debug.apk build/manual-device-fixture/
+          cp docs/MANUAL_DEVICE_QUICKSTART.md build/manual-device-fixture/README.md
+          cp docs/manual-fixture-rules.json build/manual-device-fixture/
+          sdk_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$sdk_tools/apksigner" verify --verbose --print-certs fixture/build/outputs/apk/debug/fixture-debug.apk > build/manual-device-fixture/fixture-signature.txt
+          "$sdk_tools/apksigner" verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk > build/manual-device-fixture/app-signature.txt
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib
+          def identity(path):
+              file = pathlib.Path(path)
+              return {'file':file.name, 'bytes':file.stat().st_size, 'sha256':hashlib.sha256(file.read_bytes()).hexdigest()}
+          report = {'schema':1, 'sourceCommit':os.environ['GITHUB_SHA'], 'workflowRun':os.environ['GITHUB_RUN_ID'],
+                    'attempt':os.environ['GITHUB_RUN_ATTEMPT'], 'status':'build-identity-only-not-test-acceptance',
+                    'app':identity('app/build/outputs/apk/debug/app-debug.apk'),
+                    'appArtifact':'jingqi-debug-apk',
+                    'fixture':identity('fixture/build/outputs/apk/debug/fixture-debug.apk'),
+                    'rules':identity('docs/manual-fixture-rules.json'),
+                    'warning':'Debug signatures; check full matching-SHA UI matrix first. Do not replace a differently signed installed app or claim formal upgrade acceptance.'}
+          pathlib.Path('build/manual-device-fixture/build-identity.json').write_text(json.dumps(report, indent=2) + '\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: manual-device-fixture
+          path: build/manual-device-fixture/
       - name: Publish current-attempt build diagnostics as a check
         if: always()
         env:

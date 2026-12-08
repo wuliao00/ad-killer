@@ -1,8 +1,16 @@
-# 授权真机验收（待设备信息，不是通过报告）
+# 授权真机验收（Android 14+、Shizuku已授权；尚无通过报告）
 
 仅在自有、已授权设备与无隐私测试页面上执行。不要在银行、支付、安装、授权、聊天、
 账号密码或真实领奖页面开启自动操作。可随时暂停、撤销无障碍/Shizuku 权限并停止测试。
 不要提交密钥、Cookie、账号、设备序列号、Android ID、IP、完整 bugreport 或私人截图。
+
+## 用户已确认的测试前提
+
+- Android 14 或以上（尚未提供具体主/小版本、型号与ROM）。
+- Shizuku 已启动且已授权净启（尚未验证真实daemon执行/撤权/OEM行为）。
+- 这些不是测试通过。具体安装版本、源码/APK/证书身份、启动方式和电脑可用性仍待核对。
+- 无需电脑的可选手动fixture入口与按轮次记录步骤见
+  [MANUAL_DEVICE_QUICKSTART.md](MANUAL_DEVICE_QUICKSTART.md)。不要同时运行instrumentation抢占UI Automation。
 
 ## 开始前需要提供的非敏感信息
 

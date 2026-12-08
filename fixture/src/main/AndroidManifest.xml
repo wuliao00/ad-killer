@@ -3,12 +3,13 @@
         android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <!-- A selectable launcher app, matching the production package-visibility query.
              No QUERY_ALL_PACKAGES/test-only visibility grant in the shipped app. -->
-        <activity android:name=".FixtureActivity" android:exported="true">
+        <activity android:name=".ManualTestActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".FixtureActivity" android:exported="true" />
         <activity android:name=".AlternateFixtureActivity" android:exported="true" />
     </application>
 </manifest>

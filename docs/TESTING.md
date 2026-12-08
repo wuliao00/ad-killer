@@ -1313,3 +1313,27 @@ API26 check147197747442、API34 check147198906507、API35 check147199284061均�
 因此这次成功不是对TIME根因的修复证明。仍无ARM、真实广告留出集、功耗、Shizuku/OEM
 真机或正式签名升级验收；PR保持OPEN/unmerged，不标记全量完成，不发布稳定版。
 后续证据/文档/离线门禁更新必须与此已测试源SHA区分。
+
+
+### 可选手动fixture入口（待本轮SHA设备回归）
+
+用户确认Android14+与Shizuku已启动授权后，fixture启动器改为独立的无跳过目标菜单。
+只有显式选择才进入现有单目标隐藏/保留、三步隐藏/保留、输入框或安全窗口场景；旧
+FixtureActivity与AlternateFixtureActivity的直接CI入口/目标行为不变。菜单不接受/转发外部extras，
+不连接Shizuku、不读写主应用或保存计数；每次进入/重建清零须人工注明，不能伪造未发生动作。
+
+默认布局阶段新增ManualFixtureProbe：真实启动器解析与注入extras拒绝自动进入、菜单
+单目标隐藏/保留、三步后继实际出现、系统返回和应用偏好/DNS不变。这里的点击明确来自
+instrumentation，是fixture本身的测试，**不是真机Shizuku/主引擎动作通过**。
+原15阶段/77图/严格组件断言/watchdog不变。新增2项JVM解析实际docs/manual-fixture-rules.json，
+验证三条禁用/精确测试包/直接依赖/导入不授予高级或恢复总开关。
+
+CI另提供manual-device-fixture artifact：fixture APK、快速指南、只针对fixture的规则包、
+两个APK公开签名摘要与source/run/attempt/SHA-256/大小身份JSON。主应用在同run的
+jingqi-debug-apk artifact。artifact产生于build后，**不表示随后UI矩阵或真机已通过**。
+离线check_manual_fixture.py执行真实身份builder的合成字节输入/改变/缺文件拒绝，
+只核对打包和源码边界，不把合成字节当APK、签名或Android执行结果。
+
+前次85254b1/run47984096767 build/check147201457028失败为依赖下载：
+jsr305:3.0.2的Maven POM返回HTTP429。没有当前SHA设备结果，不能借用4f4bbda绿灯。
+不将依赖失败冒称为本地代码断言失败，也不关闭任何检查或换不可信依赖镜像来掩盖。
