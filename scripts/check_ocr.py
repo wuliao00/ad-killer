@@ -75,6 +75,7 @@ probe=(root/'app/src/androidTest/java/io/github/adkiller/OcrProbe.java').read_te
 assert 'OcrProbe.run(this)' in (root/'app/src/androidTest/java/io/github/adkiller/LearningCaptureInstrumentation.java').read_text()
 assert 'new String[]{"Skip ad","跳过广告","スキップ","Install","领取奖励"}' in probe
 assert 'SystemClock.elapsedRealtime()-waitStart<75000' in probe and 'State.ABSENT' in probe
+assert 'state!=OcrRuntime.State.IDLE && state!=OcrRuntime.State.CLOSING' in probe
 for forbidden in ('GATE.', 'expire(', 'setThreadPriority', 'System.gc(', 'prestartCoreThread'):
     assert forbidden not in probe,forbidden
 assert 'python3 scripts/check_ocr.py' in (root/'.github/workflows/android.yml').read_text()

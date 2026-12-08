@@ -44,7 +44,11 @@ final class OcrProbe {
         check(OcrRuntime.state()==OcrRuntime.State.IDLE,"Completed recognition did not leave an idle model");
         // Real monotonic wait: no shortened test timeout, injected clock, unload hook or warmup.
         long waitStart=SystemClock.elapsedRealtime();
-        while(OcrRuntime.state()==OcrRuntime.State.IDLE && SystemClock.elapsedRealtime()-waitStart<75000)SystemClock.sleep(200);
+        while(SystemClock.elapsedRealtime()-waitStart<75000){
+            OcrRuntime.State state=OcrRuntime.state();
+            if(state!=OcrRuntime.State.IDLE && state!=OcrRuntime.State.CLOSING)break;
+            SystemClock.sleep(200);
+        }
         check(OcrRuntime.state()==OcrRuntime.State.ABSENT,"Idle model/session/options did not close after 60s; state="+OcrRuntime.state());
         check(config.equals(store.load().toJson().toString()),"Recognition changed automation config");
         Bundle done=new Bundle();done.putString("stream","INFO: offline OCR ownFixtures="+cases+" idleReleaseObservedMs="
