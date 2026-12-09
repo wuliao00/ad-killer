@@ -164,6 +164,29 @@ with tempfile.TemporaryDirectory() as directory:
     check(not any(args[:3]==['logcat','-d','-t'] for args,_ in device.calls))
     check('Synthetic fixture runtime diagnostic sentinel' not in report(root,36)['output']['summary'])
 
+    # Exercise the actual optional-preview builder without a Pillow/network requirement.
+    # Five full candidates exceed the check byte cap; keep home rather than discard all.
+    import types
+    preview_names=['default-page-0.png','default-learningDialog.png','default-videoDialog.png','dark-page-3.png','compact-large-page-2.png']
+    for name in preview_names:(root/name).write_bytes(b'own-synthetic-preview-input')
+    class Preview:
+        def convert(self,mode):return self
+        def thumbnail(self,size):pass
+        def save(self,stream,*args,**kwargs):stream.write(b'x'*14000)
+    fake=types.ModuleType('PIL');fake.Image=types.SimpleNamespace(open=lambda path:Preview())
+    with patch.dict('sys.modules',{'PIL':fake}):
+        data=report(root,36);previews=json.loads(data['output']['text'])
+        check('default-page-0.png' in previews)
+        check(0<len(data['output']['text'].encode('utf-8'))<58000)
+        check(len(previews)<len(preview_names))
+        def corrupt(path):
+            if path.name=='default-learningDialog.png':raise OSError('own-corrupt-preview')
+            return Preview()
+        fake.Image.open=corrupt
+        data=report(root,36);previews=json.loads(data['output']['text'])
+        check('default-page-0.png' in previews and 'default-learningDialog.png' not in previews)
+        check(data['conclusion']=='failure')  # Optional images cannot turn the failed suite green.
+
 shell = (ROOT / 'scripts/emulator_smoke.sh').read_text()
 check(shell.index('rm -f .test-screenshots/suite-status.json') < shell.index('adb install -r'))
 check('python3 scripts/emulator_suite.py' in shell and 'set -euo pipefail' in shell)

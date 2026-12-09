@@ -71,12 +71,16 @@ try:
     from PIL import Image
     for name in ['default-page-0.png', 'default-learningDialog.png', 'default-videoDialog.png', 'dark-page-3.png', 'compact-large-page-2.png']:
         files = list(pathlib.Path(os.environ.get('REPORT_DIRECTORY', '.test-screenshots')).rglob(name))
-        if files:
+        if not files: continue
+        try:
             image = Image.open(files[0]).convert('RGB')
             image.thumbnail((240, 640))
             data = io.BytesIO(); image.save(data, 'JPEG', quality=42, optimize=True)
-            previews[name] = base64.b64encode(data.getvalue()).decode()
-    text_data = json.dumps(previews)
-    if len(text_data) < 60000: payload['output']['text'] = text_data
-except (ImportError, OSError): pass
+        except OSError:
+            continue  # One bad optional preview must not erase other genuine screenshots.
+        candidate = dict(previews, **{name:base64.b64encode(data.getvalue()).decode()})
+        if len(json.dumps(candidate).encode('utf-8')) < 58000:
+            previews = candidate  # Keep the highest-priority home preview within the byte cap.
+    if previews: payload['output']['text'] = json.dumps(previews)
+except ImportError: pass
 pathlib.Path('/tmp/ui-check.json').write_text(json.dumps(payload))
