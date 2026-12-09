@@ -23,4 +23,5 @@
     <item name="learning_ocr" type="id" />
     <item name="home_state" type="id" />
     <item name="home_next_step" type="id" />
+    <item name="home_start_selected" type="id" />
 </resources>

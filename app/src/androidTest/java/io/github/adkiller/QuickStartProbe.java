@@ -26,10 +26,10 @@ final class QuickStartProbe {
             onMain(test,()->{
                 activity.findViewById(R.id.nav_home).performClick();render.invoke(activity);
                 Button start=activity.findViewById(R.id.master_toggle);
-                check(start.getText().toString().equals(activity.getString(R.string.start_one_tap)),"Primary start label is not localized");
-                check(((TextView)activity.findViewById(R.id.home_next_step)).getText().toString().equals(activity.getString(R.string.start_hint_apps)),"Empty scope has no clear next step");
+                check(start.getText().toString().equals(activity.getString(R.string.bulk_start)),"Primary start label is not localized");
+                check(((TextView)activity.findViewById(R.id.home_next_step)).getText().toString().equals(activity.getString(R.string.bulk_first_hint)),"Empty scope has no clear next step");
                 check(start.getMinHeight()>=60*activity.getResources().getDisplayMetrics().density-1,"Primary action below 60dp");
-                start.performClick();check(activity.findViewById(R.id.nav_apps).isSelected(),"Start did not direct empty scope to app selection");
+                activity.findViewById(R.id.home_start_selected).performClick();check(activity.findViewById(R.id.nav_apps).isSelected(),"Start did not direct empty scope to app selection");
             });test.waitForIdleSync();
             check(before.equals(store.load().toJson().toString()),"Empty-scope action changed rules/grants/master");
 
@@ -37,8 +37,8 @@ final class QuickStartProbe {
             String noRulesBefore=store.load().toJson().toString();
             onMain(test,()->{
                 activity.findViewById(R.id.nav_home).performClick();render.invoke(activity);
-                check(((TextView)activity.findViewById(R.id.home_next_step)).getText().toString().equals(activity.getString(R.string.start_hint_rules)),"Disabled rules shown as ready");
-                activity.findViewById(R.id.master_toggle).performClick();
+                check(((TextView)activity.findViewById(R.id.home_next_step)).getText().toString().equals(activity.getString(R.string.bulk_first_hint)),"Bulk scope confirmation is missing");
+                activity.findViewById(R.id.home_start_selected).performClick();
                 check(activity.findViewById(R.id.nav_rules).isSelected(),"Start did not direct empty rule set to rules");
             });test.waitForIdleSync();
             check(noRulesBefore.equals(store.load().toJson().toString()),"Start silently enabled builtin/imported rules or advanced mode");
@@ -50,7 +50,7 @@ final class QuickStartProbe {
                 Button action=activity.findViewById(R.id.master_toggle);
                 check(action.getText().toString().equals(activity.getString(R.string.start_pause)),"Pause action hidden when permissions/rules missing");
                 check(action.isSelected(),"Button state does not reflect configured switch");action.performClick();
-                check(((Button)activity.findViewById(R.id.master_toggle)).getText().toString().equals(activity.getString(R.string.start_one_tap)),"Pause did not restore primary start label");
+                check(((Button)activity.findViewById(R.id.master_toggle)).getText().toString().equals(activity.getString(R.string.bulk_start)),"Pause did not restore primary start label");
             });test.waitForIdleSync();
             Config after=store.load();paused.master=false;
             check(!after.master && paused.toJson().toString().equals(after.toJson().toString()),"Pause changed scope/rules/builtin/advanced grants");

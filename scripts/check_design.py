@@ -38,7 +38,7 @@ home=src.split('    private void home() {',1)[1].split('    private int effectiv
 assert 'new android.widget.Button(this)' in home and 'start.setMinHeight(dp(60))' in home
 assert 'new Switch(this)' not in home and 'R.id.home_next_step' in home
 assert 'start.setOnClickListener(view->startFromHome())' in home
-start=home.split('    private void startFromHome(){',1)[1]
+start=home.split('    private void startSelectedFromHome(){',1)[1].split('    private AlertDialog bulkAppsDialog',1)[0]
 assert start.index('if(config.master)') < start.index('if(effectiveCount(config)==0)') < start.index('if(!hasEnabledRules(config))') < start.index('enableMaster();')
 for forbidden in ('enabledApps.add(', 'whitelist.clear(', 'advancedApps.', 'config.builtin=', 'new Rule(', 'EngineHostService.start('):
     assert forbidden not in start,forbidden
@@ -46,3 +46,22 @@ assert 'hasEnabledRules' in home and 'rule.enabled' in home
 assert 'QuickStartProbe.run(test,main)' in Path('app/src/androidTest/java/io/github/adkiller/LocaleProbe.java').read_text()
 assert 'View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR' in src and 'Typeface.DEFAULT' in src
 print('PASS: single 60dp primary home action, explicit next-step hierarchy, navigation before fresh original authorization checks; no automatic scope/rule/advanced grant mutation (source checks only)')
+
+# Bulk scope is an explicit revision-checked snapshot, not a runtime all-package bypass.
+bulk=home.split('    private AlertDialog bulkAppsDialog',1)[1]
+assert 'latest.localRevision!=before.localRevision' in bulk
+assert 'BulkAppSelection.apply(visible,getPackageName(),latest)' in bulk
+assert 'if(!appsLoaded || !appsComplete)' in bulk
+assert 'if(!config.bulkScopeConfirmed){bulkAppsDialog(true);return;}' in home
+assert 'setNegativeButton(getString(R.string.common_cancel),null)' in bulk
+assert 'if(startAfter)enableMaster()' in bulk
+policy=Path('app/src/main/java/io/github/adkiller/core/BulkAppSelection.java').read_text()
+assert 'Policy.allowedPackage' in policy and 'config.master=false' in policy
+for folder in ('service','privileged'):
+    for file in Path('app/src/main/java/io/github/adkiller',folder).glob('*.java'):
+        assert 'bulkScopeConfirmed' not in file.read_text() and 'BulkAppSelection' not in file.read_text(),file
+print('PASS: explicit bulk confirmation/current whitelist/system filtering/capacity/stale-revision gates, no engine-wide scope bypass (source checks only)')
+config=Path('app/src/main/java/io/github/adkiller/data/Config.java').read_text()
+assert 'config.bulkScopeConfirmed = false;' in config.split('public static Config fromImport',1)[1]
+assert 'BulkStartProbe.run(test,main)' in Path('app/src/androidTest/java/io/github/adkiller/LocaleProbe.java').read_text()
+assert 'complete=true;' in src and 'appsComplete=catalogComplete' in src

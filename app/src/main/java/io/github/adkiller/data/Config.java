@@ -14,6 +14,8 @@ public final class Config {
     /** Private in-memory revision, never accepted from or written to rule files. */
     public long localRevision;
     public boolean master;
+    /** Local confirmation of an app-selection snapshot, NOT a runtime all-packages permission. */
+    public boolean bulkScopeConfirmed;
     public boolean privileged;
     public boolean biliPause;
     public boolean manualExit;
@@ -27,7 +29,7 @@ public final class Config {
 
     public JSONObject toJson() throws JSONException {
         JSONObject json = new JSONObject().put("version", rules.stream().anyMatch(r -> r.gkd != null) ? 2 : 1).put("master", master)
-                .put("manualExit", manualExit).put("biliPause", biliPause).put("privileged", privileged).put("builtin", builtin).put("logging", logging);
+                .put("manualExit", manualExit).put("biliPause", biliPause).put("privileged", privileged).put("builtin", builtin).put("logging", logging).put("bulkScopeConfirmed", bulkScopeConfirmed);
         json.put("videoApps", new JSONArray(videoApps.stream().sorted().toArray()));
         json.put("advancedApps", new JSONArray(advancedApps.stream().sorted().toArray()));
         json.put("enabledApps", new JSONArray(enabledApps.stream().sorted().toArray()));
@@ -48,6 +50,7 @@ public final class Config {
         result.biliPause = json.has("biliPause") && bool(json, "biliPause");
         result.privileged = json.has("privileged") && bool(json, "privileged");
         result.master = json.has("master") && bool(json, "master");
+        result.bulkScopeConfirmed = json.has("bulkScopeConfirmed") && bool(json,"bulkScopeConfirmed");
         result.builtin = bool(json, "builtin");
         result.logging = json.has("logging") && bool(json, "logging");
         if (json.has("videoApps")) readPackages(json.getJSONArray("videoApps"), result.videoApps);
@@ -72,6 +75,7 @@ public final class Config {
     public static Config fromImport(String input) throws JSONException {
         Config config = fromJson(input);
         config.master = false;
+        config.bulkScopeConfirmed = false;
         config.privileged = false;
         config.manualExit = false;
         config.biliPause = false;

@@ -41,7 +41,7 @@ final class StatusHistoryProbe {
                     int expected=activity.getResources().getIdentifier("engine_status_"+state.name().toLowerCase(java.util.Locale.ROOT),"string",activity.getPackageName());
                     check(expected!=0 && EngineStatusUi.text(activity,diagnostic).equals(activity.getString(expected)),"Engine state mapped to wrong resource: "+state);
                     check(contains(activity.getWindow().getDecorView(),activity.getString(R.string.home_shizuku)+activity.getString(expected)),"Overview did not localize engine status: "+state);
-                    check(!activity.findViewById(R.id.master_toggle).isSelected() && ((Button)activity.findViewById(R.id.master_toggle)).getText().toString().equals(activity.getString(R.string.start_one_tap)),"Status display enabled master or hid the start action");
+                    check(!activity.findViewById(R.id.master_toggle).isSelected() && ((Button)activity.findViewById(R.id.master_toggle)).getText().toString().equals(activity.getString(R.string.bulk_start)),"Status display enabled master or hid the start action");
                     check(contains(activity.getWindow().getDecorView(),activity.getString(R.string.home_paused)),"Stored running diagnostic became active authorization");
                     check(diagnostic.equals(store.engineStatus()),"Display overwrote raw diagnostic");
                 });

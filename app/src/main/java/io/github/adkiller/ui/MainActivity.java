@@ -72,6 +72,7 @@ public final class MainActivity extends LocalizedActivity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final List<AppEntry> apps = new ArrayList<>();
     private boolean appsLoaded;
+    private boolean appsComplete;
     private String appFilter = "";
     private boolean shizukuListeners;
     private boolean pendingPrivileged;
@@ -218,14 +219,18 @@ public final class MainActivity extends LocalizedActivity {
         TextView state=text(active?getString(R.string.home_active):config.master?getString(R.string.home_preparing):getString(R.string.home_paused),15,GREEN,true);
         state.setId(R.id.home_state);hero.addView(state);
         marginAdd(hero,text(getString(config.master?R.string.start_running_title:R.string.start_ready_title),28,INK,true),12);
-        marginAdd(hero,text(getString(config.builtin?R.string.start_builtin_ready:R.string.start_existing_rules),16,MUTED,false),12);
+        marginAdd(hero,text(getString(config.bulkScopeConfirmed?R.string.bulk_snapshot_summary:R.string.bulk_summary),16,MUTED,false),12);
         android.widget.Button start=new android.widget.Button(this);start.setId(R.id.master_toggle);
-        start.setText(getString(config.master?R.string.start_pause:R.string.start_one_tap));start.setAllCaps(false);
+        start.setText(getString(config.master?R.string.start_pause:R.string.bulk_start));start.setAllCaps(false);
         start.setTextSize(18);start.setTypeface(Typeface.DEFAULT,Typeface.BOLD);start.setTextColor(ON_ACCENT);
         start.setBackground(round(GREEN,16));start.setMinHeight(dp(60));start.setPadding(dp(20),dp(16),dp(20),dp(16));
         start.setContentDescription(getString(R.string.home_toggle_accessibility));start.setSelected(config.master);
         start.setOnClickListener(view->startFromHome());UiMotion.touch(start);marginAdd(hero,start,24);
-        TextView next=text(getString(startHint(step)),14,MUTED,false);next.setId(R.id.home_next_step);marginAdd(hero,next,12);
+        TextView next=text(getString(!config.master && !config.bulkScopeConfirmed?R.string.bulk_first_hint:startHint(step)),14,MUTED,false);next.setId(R.id.home_next_step);marginAdd(hero,next,12);
+        if(!config.master){
+            TextView selected=button(getString(R.string.bulk_selected_only),false,this::startSelectedFromHome);
+            selected.setId(R.id.home_start_selected);marginAdd(hero,selected,12);
+        }
         content.addView(hero);
 
         LinearLayout setup=card();setup.setPadding(dp(20),dp(6),dp(20),dp(6));
@@ -266,13 +271,35 @@ public final class MainActivity extends LocalizedActivity {
     }
     private void startFromHome(){
         Config config=store.load();
-        // Pausing is always available, even with lost permissions or an empty app/rule selection.
+        if(config.master){store.setMaster(false);render();return;}
+        if(!config.bulkScopeConfirmed){bulkAppsDialog(true);return;}
+        startSelectedFromHome();
+    }
+    private void startSelectedFromHome(){
+        Config config=store.load();
         if(config.master){store.setMaster(false);render();return;}
         if(effectiveCount(config)==0){page=1;render();toast(getString(R.string.select_app_first));return;}
         if(!hasEnabledRules(config)){page=2;render();toast(getString(R.string.start_hint_rules));return;}
-        // Keep the existing fresh consent, permission, scope and final engine-start checks.
-        // Never toggle imported rules, builtin preference, per-app scope or advanced grants here.
         enableMaster();
+    }
+    private AlertDialog bulkAppsDialog(boolean startAfter){
+        if(!appsLoaded || !appsComplete){toast(getString(R.string.bulk_unavailable));return null;}
+        java.util.List<String> visible=new ArrayList<>();for(AppEntry app:apps)visible.add(app.pkg);
+        Config before=store.load();final int count;
+        try{count=io.github.adkiller.core.BulkAppSelection.additions(visible,getPackageName(),before).size();}
+        catch(IllegalArgumentException invalid){toast(getString(R.string.bulk_unavailable));return null;}
+        return new AlertDialog.Builder(this).setTitle(getString(R.string.bulk_title))
+                .setMessage(getString(R.string.bulk_notice,count))
+                .setNegativeButton(getString(R.string.common_cancel),null)
+                .setPositiveButton(getString(startAfter?R.string.bulk_confirm_start:R.string.bulk_confirm),(dialog,which)->{
+                    Config latest=store.load();
+                    if(latest.localRevision!=before.localRevision){toast(getString(R.string.bulk_changed));return;}
+                    try{
+                        io.github.adkiller.core.BulkAppSelection.apply(visible,getPackageName(),latest);
+                        store.save(latest);
+                    }catch(IllegalArgumentException invalid){toast(getString(R.string.bulk_unavailable));return;}
+                    render();if(startAfter)enableMaster();
+                }).show();
     }
 
     private int effectiveCount(Config c) { HashSet<String> enabled = new HashSet<>(c.enabledApps); enabled.removeAll(c.whitelist); return enabled.size(); }
@@ -331,6 +358,7 @@ public final class MainActivity extends LocalizedActivity {
         LinearLayout intro = card();
         intro.addView(text(getString(R.string.apps_default), 15, GREEN, true));
         marginAdd(intro, text(getString(R.string.apps_hint), 12, MUTED, false), 8);
+        marginAdd(intro,button(getString(R.string.bulk_refresh),false,()->bulkAppsDialog(false)),12);
         content.addView(intro);
         EditText search = input(getString(R.string.apps_search), appFilter);
         search.setSingleLine(true);
@@ -350,7 +378,7 @@ public final class MainActivity extends LocalizedActivity {
 
     private void loadApps() {
         worker.execute(() -> {
-            List<AppEntry> loaded = new ArrayList<>();
+            List<AppEntry> loaded = new ArrayList<>();boolean complete=false;
             try {
                 Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
                 HashSet<String> seen = new HashSet<>();
@@ -359,10 +387,12 @@ public final class MainActivity extends LocalizedActivity {
                     if (!pkg.equals(getPackageName()) && seen.add(pkg)) loaded.add(new AppEntry(info.loadLabel(getPackageManager()).toString(), pkg, info.loadIcon(getPackageManager())));
                 }
                 loaded.sort(Comparator.comparing(a -> a.label, java.text.Collator.getInstance(getResources().getConfiguration().getLocales().get(0))));
+                complete=true;
             } catch (RuntimeException ignored) { /* Manual package entry remains available. */ }
+            final boolean catalogComplete=complete;
             main.post(() -> {
                 if (isDestroyed()) return;
-                apps.clear(); apps.addAll(loaded); appsLoaded = true;
+                apps.clear(); apps.addAll(loaded); appsLoaded = true;appsComplete=catalogComplete;
                 if (page == 1) fillApps();
             });
         });
@@ -416,7 +446,7 @@ public final class MainActivity extends LocalizedActivity {
         Config c = store.load();
         int selected = c.whitelist.contains(pkg) ? 2 : c.enabledApps.contains(pkg) ? 1 : 0;
         return new AlertDialog.Builder(this).setTitle(label).setSingleChoiceItems(new String[]{getString(R.string.apps_ignore), getString(R.string.apps_enable), getString(R.string.apps_allow)}, selected, (dialog, which) -> {
-            Config latest = store.load(); latest.enabledApps.remove(pkg); latest.whitelist.remove(pkg);
+            Config latest = store.load(); latest.bulkScopeConfirmed=false;latest.enabledApps.remove(pkg); latest.whitelist.remove(pkg);
             if (which == 1) latest.enabledApps.add(pkg);
             if (which == 2) latest.whitelist.add(pkg);
             if(which!=1)latest.advancedApps.remove(pkg);

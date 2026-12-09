@@ -642,4 +642,16 @@
     <string name="start_hint_consent">"首次启动需阅读并同意敏感权限披露；取消不会启动。"</string>
     <string name="start_hint_permission">"下一步：完成所选引擎授权。授权返回后需再次手动启动。"</string>
     <string name="start_hint_ready">"已具备启动前提。点击后仍执行窗口、白名单与动作安全检查。"</string>
+  <string name="bulk_start">"一键启动全部应用"</string>
+  <string name="bulk_summary">"无需逐个勾选。首次确认后，批量选择当前可见应用并开启内置跳过规则；白名单和安全拦截仍优先。"</string>
+  <string name="bulk_snapshot_summary">"已保存批量应用范围。启动会使用当前已启用规则，白名单优先；新安装应用不会自动加入。"</string>
+  <string name="bulk_first_hint">"首次需确认批量范围，再完成披露和权限；确认前不改配置。"</string>
+  <string name="bulk_selected_only">"仅启动我已选择的应用"</string>
+  <string name="bulk_unavailable">"应用列表尚未完整加载或超过容量，请稍后重试；未扩大范围。"</string>
+  <string name="bulk_changed">"确认期间配置已改变，未应用批量选择。请重新核对。"</string>
+  <string name="bulk_title">"为全部可见应用启用跳过？"</string>
+  <string name="bulk_notice">"将新增选择 %1$d 个当前可见、可启动的应用，并开启内置保守跳过规则；已有应用选择保留。\n\n白名单优先，本应用、系统设置、权限和安装器等仍受安全拦截。这里的“全部”不包括系统隐藏应用或工作资料，不申请全量应用查询权限。\n\n不会启用禁用的导入规则，不新增高级／视频／返回／Shizuku授权；已启用的自定义规则仍按原设置运行。\n\n这是当前应用列表的快照。新安装应用不自动加入，可在应用页再次批量选择。取消不改配置；确认先暂停，只有完成原披露、权限和范围检查后才请求启动。"</string>
+  <string name="bulk_confirm_start">"确认范围并继续启动"</string>
+  <string name="bulk_confirm">"确认批量选择并暂停"</string>
+  <string name="bulk_refresh">"重新选择全部当前可见应用"</string>
 </resources>
