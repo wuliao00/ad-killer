@@ -170,7 +170,7 @@ public final class MainActivity extends LocalizedActivity {
         FrameLayout.LayoutParams body = new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_HORIZONTAL);
         scroll.addView(content, body); shell.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         nav = row(); nav.setId(R.id.main_nav); nav.setBackgroundColor(SURFACE);
-        nav.setPadding(dp(8), dp(6), dp(8), dp(6)); nav.setElevation(dp(3)); nav.setBaselineAligned(false);
+        nav.setPadding(dp(8), dp(6), dp(8), dp(6)); nav.setElevation(dp(1)); nav.setBaselineAligned(false);
         String[] labels = {getString(R.string.nav_home),getString(R.string.nav_apps),getString(R.string.nav_rules),getString(R.string.nav_settings)};
         int[] icons = {R.drawable.ic_home, R.drawable.ic_apps, R.drawable.ic_rules, R.drawable.ic_settings};
         int[] ids = {R.id.nav_home, R.id.nav_apps, R.id.nav_rules, R.id.nav_settings};
@@ -179,7 +179,7 @@ public final class MainActivity extends LocalizedActivity {
             LinearLayout tab = column(); tab.setId(ids[i]); tab.setGravity(Gravity.CENTER);
             tab.setMinimumHeight(dp(64)); tab.setPadding(dp(4), dp(8), dp(4), dp(8));
             ImageView icon = icon(icons[i], MUTED); tab.addView(icon, new LinearLayout.LayoutParams(dp(23), dp(23)));
-            TextView label = text(labels[i], 12, MUTED, false); marginAdd(tab, label, 4); label.setGravity(Gravity.CENTER);
+            TextView label = text(labels[i], 13, MUTED, false); marginAdd(tab, label, 4); label.setGravity(Gravity.CENTER);
             tab.setOnClickListener(v -> { if (page != target) { page = target; render(); } });
             UiMotion.touch(tab); tabs.add(tab); tabIcons.add(icon); tabLabels.add(label);
             nav.addView(tab, new LinearLayout.LayoutParams(0, -2, 1));
@@ -208,45 +208,71 @@ public final class MainActivity extends LocalizedActivity {
     }
 
     private void home() {
-        Config config = store.load();
-        heading(getString(R.string.nav_home), getString(R.string.home_subtitle));
-        boolean authorized = config.privileged ? shizukuAuthorized() : accessibilityEnabled();
-        boolean active = config.master && authorized && store.consented() && (!config.privileged || EngineHostService.running);
-        LinearLayout hero = card();
-        LinearLayout control = row();
-        LinearLayout labels = column(); labels.addView(text(getString(R.string.home_toggle), 23, INK, true));
-        marginAdd(labels, text(active ? getString(R.string.home_active) : config.master ? getString(R.string.home_preparing) : getString(R.string.home_paused), 14, MUTED, false), 8);
-        control.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
-        Switch toggle = new Switch(this); toggle.setId(R.id.master_toggle); toggle.setContentDescription(getString(R.string.home_toggle_accessibility));
-        toggle.setMinHeight(dp(48)); toggle.setChecked(config.master);
-        toggle.setOnCheckedChangeListener((button, checked) -> {
-            if (!checked) { store.setMaster(false); render(); }
-            else { toggle.setOnCheckedChangeListener(null); toggle.setChecked(false); enableMaster(); }
-        });
-        control.addView(toggle); hero.addView(control);
-        divider(hero);
-        hero.addView(text(config.privileged ? getString(R.string.home_shizuku) + EngineStatusUi.text(this,store.engineStatus()) : getString(R.string.home_accessibility) + (authorized ? getString(R.string.status_authorized) : getString(R.string.status_not_authorized)), 13, GREEN, false));
+        Config config=store.load();
+        boolean authorized=config.privileged?shizukuAuthorized():accessibilityEnabled();
+        boolean active=config.master && authorized && store.consented() && (!config.privileged || EngineHostService.running);
+        io.github.adkiller.core.QuickStartPlan.Step step=io.github.adkiller.core.QuickStartPlan.next(
+                config.master,effectiveCount(config),hasEnabledRules(config),store.consented(),authorized);
+        heading(getString(R.string.home_toggle),getString(R.string.home_subtitle));
+        LinearLayout hero=card();hero.setPadding(dp(24),dp(24),dp(24),dp(24));
+        TextView state=text(active?getString(R.string.home_active):config.master?getString(R.string.home_preparing):getString(R.string.home_paused),15,GREEN,true);
+        state.setId(R.id.home_state);hero.addView(state);
+        marginAdd(hero,text(getString(config.master?R.string.start_running_title:R.string.start_ready_title),28,INK,true),12);
+        marginAdd(hero,text(getString(config.builtin?R.string.start_builtin_ready:R.string.start_existing_rules),16,MUTED,false),12);
+        android.widget.Button start=new android.widget.Button(this);start.setId(R.id.master_toggle);
+        start.setText(getString(config.master?R.string.start_pause:R.string.start_one_tap));start.setAllCaps(false);
+        start.setTextSize(18);start.setTypeface(Typeface.DEFAULT,Typeface.BOLD);start.setTextColor(ON_ACCENT);
+        start.setBackground(round(GREEN,16));start.setMinHeight(dp(60));start.setPadding(dp(20),dp(16),dp(20),dp(16));
+        start.setContentDescription(getString(R.string.home_toggle_accessibility));start.setSelected(config.master);
+        start.setOnClickListener(view->startFromHome());UiMotion.touch(start);marginAdd(hero,start,24);
+        TextView next=text(getString(startHint(step)),14,MUTED,false);next.setId(R.id.home_next_step);marginAdd(hero,next,12);
         content.addView(hero);
-        LinearLayout stats = row(); stats.setGravity(Gravity.TOP); stats.setBaselineAligned(false);
-        stats.addView(stat(String.valueOf(store.today()), getString(R.string.home_confirmed_today)), weighted(0, 1));
-        LinearLayout.LayoutParams gap = weighted(0, 1); gap.leftMargin = dp(8);
-        stats.addView(stat(String.valueOf(effectiveCount(config)), getString(R.string.home_enabled_apps)), gap);
-        LinearLayout.LayoutParams gap2 = weighted(0, 1); gap2.leftMargin = dp(8);
-        stats.addView(stat(String.valueOf(config.whitelist.size()), getString(R.string.home_allowlist)), gap2);
-        marginAdd(content, stats, 12);
-        section(getString(R.string.home_quick_setup), "");
-        LinearLayout setup = card();
-        action(setup, "S", getString(R.string.home_engine), config.privileged ? getString(R.string.home_shizuku_choice) : getString(R.string.home_accessibility_choice), getString(R.string.common_manage), () -> { page = 3; render(); });
+
+        LinearLayout setup=card();setup.setPadding(dp(20),dp(6),dp(20),dp(6));
+        action(setup,"02",getString(R.string.start_apps_title),getString(R.string.start_apps_count,effectiveCount(config)),getString(R.string.common_select),()->{page=1;render();});
         divider(setup);
-        action(setup, "02", getString(R.string.home_enabled_apps), getString(R.string.home_app_scope), getString(R.string.common_select), () -> { page = 1; render(); });
+        action(setup,"≡",getString(R.string.start_rules_title),getString(config.builtin?R.string.start_rules_default:R.string.start_rules_custom),getString(R.string.common_view),()->{page=2;render();});
         divider(setup);
-        action(setup, "≡", getString(R.string.home_local_rules), getString(R.string.home_rule_scope), getString(R.string.common_view), () -> { page = 2; render(); });
-        content.addView(setup);
-        section(getString(R.string.home_safety), "");
-        LinearLayout safety = card();
-        action(safety, "✓", getString(R.string.home_safety_title), getString(R.string.home_safety_summary), getString(R.string.common_learn_more), this::safetyDialog);
-        content.addView(safety);
+        action(setup,"S",getString(R.string.home_engine),config.privileged?getString(R.string.home_shizuku_choice):getString(R.string.home_accessibility_choice),getString(R.string.common_manage),this::shizukuDialog);
+        marginAdd(content,setup,20);
+
+        // Stored diagnostics stay visible but are not a readiness/authorization token.
+        footnote(config.privileged?getString(R.string.home_shizuku)+EngineStatusUi.text(this,store.engineStatus())
+                :getString(R.string.home_accessibility)+(authorized?getString(R.string.status_authorized):getString(R.string.status_not_authorized)));
+        LinearLayout summary=row();summary.setGravity(Gravity.TOP);
+        summary.addView(stat(String.valueOf(store.today()),getString(R.string.home_confirmed_today)),weighted(0,1));
+        LinearLayout.LayoutParams gap=weighted(0,1);gap.leftMargin=dp(12);
+        summary.addView(stat(String.valueOf(config.whitelist.size()),getString(R.string.home_allowlist)),gap);
+        marginAdd(content,summary,20);
+        TextView safety=button(getString(R.string.start_safety_details),false,this::safetyDialog);marginAdd(content,safety,16);
         footnote(getString(R.string.home_stats_note));
+    }
+
+    private boolean hasEnabledRules(Config config){
+        if(config.builtin || config.biliPause)return true;
+        for(String pkg:config.videoApps)if(config.enabledApps.contains(pkg) && !config.whitelist.contains(pkg))return true;
+        for(Rule rule:config.rules)if(rule.enabled && config.enabledApps.contains(rule.packageName) && !config.whitelist.contains(rule.packageName))return true;
+        return false;
+    }
+    private int startHint(io.github.adkiller.core.QuickStartPlan.Step step){
+        switch(step){
+            case PAUSE:return R.string.start_hint_pause;
+            case CHOOSE_APPS:return R.string.start_hint_apps;
+            case CHOOSE_RULES:return R.string.start_hint_rules;
+            case CONSENT:return R.string.start_hint_consent;
+            case AUTHORIZE:return R.string.start_hint_permission;
+            default:return R.string.start_hint_ready;
+        }
+    }
+    private void startFromHome(){
+        Config config=store.load();
+        // Pausing is always available, even with lost permissions or an empty app/rule selection.
+        if(config.master){store.setMaster(false);render();return;}
+        if(effectiveCount(config)==0){page=1;render();toast(getString(R.string.select_app_first));return;}
+        if(!hasEnabledRules(config)){page=2;render();toast(getString(R.string.start_hint_rules));return;}
+        // Keep the existing fresh consent, permission, scope and final engine-start checks.
+        // Never toggle imported rules, builtin preference, per-app scope or advanced grants here.
+        enableMaster();
     }
 
     private int effectiveCount(Config c) { HashSet<String> enabled = new HashSet<>(c.enabledApps); enabled.removeAll(c.whitelist); return enabled.size(); }
@@ -1014,7 +1040,7 @@ public final class MainActivity extends LocalizedActivity {
     private int dp(float value) { return (int) (value * getResources().getDisplayMetrics().density + 0.5f); }
     private TextView text(String value, int size, int color, boolean bold) {
         TextView view = new TextView(this); view.setText(value); view.setTextSize(size); view.setTextColor(color);
-        view.setIncludeFontPadding(false); view.setLineSpacing(dp(3), 1); if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD); return view;
+        view.setIncludeFontPadding(false); view.setLineSpacing(dp(4), 1.05f); if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD); return view;
     }
     private GradientDrawable round(int color, int radius) { GradientDrawable bg = new GradientDrawable(); bg.setColor(color); bg.setCornerRadius(dp(radius)); return bg; }
     private LinearLayout card() { LinearLayout c = column(); c.setPadding(dp(18), dp(18), dp(18), dp(18)); c.setBackground(round(SURFACE, 20)); c.setElevation(dp(1)); return c; }
@@ -1036,14 +1062,14 @@ public final class MainActivity extends LocalizedActivity {
     }
     private LinearLayout stat(String value, String label) {
         LinearLayout v = card(); v.setPadding(dp(12), dp(18), dp(12), dp(18));
-        v.addView(text(value, 24, INK, true)); marginAdd(v, text(label, 12, MUTED, false), 6); return v;
+        v.addView(text(value, 28, INK, true)); marginAdd(v, text(label, 14, MUTED, false), 8); return v;
     }
     private LinearLayout.LayoutParams weighted(int width, float weight) { return new LinearLayout.LayoutParams(width, -2, weight); }
     private void marginAdd(LinearLayout parent, View child, int top) {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2); params.topMargin = dp(top); parent.addView(child, params);
     }
     private TextView button(String label, boolean primary, Runnable click) {
-        TextView b = text(label, 13, primary ? ON_ACCENT : GREEN, true); b.setGravity(Gravity.CENTER);
+        TextView b = text(label, 15, primary ? ON_ACCENT : GREEN, true); b.setGravity(Gravity.CENTER);
         b.setPadding(dp(12), dp(13), dp(12), dp(13)); b.setMinHeight(dp(48)); b.setBackground(round(primary ? GREEN : PALE, 13));
         b.setOnClickListener(v -> click.run()); UiMotion.touch(b); return b;
     }
@@ -1059,7 +1085,7 @@ public final class MainActivity extends LocalizedActivity {
         ImageView leading = icon(resource, GREEN);
         item.addView(leading, new LinearLayout.LayoutParams(dp(24), dp(24)));
         LinearLayout labels = column(); labels.setPadding(dp(14), dp(4), dp(10), dp(4));
-        labels.addView(text(title, 16, INK, true)); marginAdd(labels, text(subtitle, 13, MUTED, false), 6);
+        labels.addView(text(title, 17, INK, true)); marginAdd(labels, text(subtitle, 15, MUTED, false), 6);
         item.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
         item.addView(icon(R.drawable.ic_chevron, MUTED), new LinearLayout.LayoutParams(dp(16), dp(20)));
         item.setOnClickListener(v -> click.run()); UiMotion.touch(item);
@@ -1074,7 +1100,7 @@ public final class MainActivity extends LocalizedActivity {
         toggle.setOnCheckedChangeListener((v, value) -> action.change(value)); row.addView(toggle); parent.addView(row);
     }
     private EditText input(String hint, String value) {
-        EditText input = new EditText(this); input.setTextSize(13); input.setTextColor(INK); input.setHintTextColor(MUTED);
+        EditText input = new EditText(this); input.setTextSize(16); input.setTextColor(INK); input.setHintTextColor(MUTED);
         input.setPadding(dp(14), dp(12), dp(14), dp(12)); input.setMinHeight(dp(50)); input.setBackground(round(PALE, 12));
         input.setSingleLine(true); input.setHint(hint); input.setText(value);
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);

@@ -32,3 +32,17 @@ for fg in ('17221E', '52645D', '176D59'):
     for bg in ('FFFFFF', 'F6F7F9'):
         assert contrast(fg,bg) >= 4.5, f'Insufficient normal text contrast {fg}/{bg}'
 print('PASS: adaptive/round/monochrome icons, stable Activity tree, text contrast >= 4.5:1')
+
+# One dominant home action; planning is not allowed to bypass the existing execution gates.
+home=src.split('    private void home() {',1)[1].split('    private int effectiveCount',1)[0]
+assert 'new android.widget.Button(this)' in home and 'start.setMinHeight(dp(60))' in home
+assert 'new Switch(this)' not in home and 'R.id.home_next_step' in home
+assert 'start.setOnClickListener(view->startFromHome())' in home
+start=home.split('    private void startFromHome(){',1)[1]
+assert start.index('if(config.master)') < start.index('if(effectiveCount(config)==0)') < start.index('if(!hasEnabledRules(config))') < start.index('enableMaster();')
+for forbidden in ('enabledApps.add(', 'whitelist.clear(', 'advancedApps.', 'config.builtin=', 'new Rule(', 'EngineHostService.start('):
+    assert forbidden not in start,forbidden
+assert 'hasEnabledRules' in home and 'rule.enabled' in home
+assert 'QuickStartProbe.run(test,main)' in Path('app/src/androidTest/java/io/github/adkiller/LocaleProbe.java').read_text()
+assert 'View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR' in src and 'Typeface.DEFAULT' in src
+print('PASS: single 60dp primary home action, explicit next-step hierarchy, navigation before fresh original authorization checks; no automatic scope/rule/advanced grant mutation (source checks only)')

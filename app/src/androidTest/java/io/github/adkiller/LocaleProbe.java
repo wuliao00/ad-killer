@@ -61,6 +61,7 @@ final class LocaleProbe {
                     ComponentMetricsProbe.run(test,main);
                     ScanMetricsProbe.run(test,main);
                     DeviceDiagnosticsProbe.run(test,main);
+                    QuickStartProbe.run(test,main);
                     LearningStatusProbe.run(test,main);
                     StatusHistoryProbe.run(test,main);
                     exerciseNotificationUi(test,main);

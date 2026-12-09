@@ -69,7 +69,7 @@ payload = {'name':os.environ.get('CHECK_PREFIX','Emulator UI diagnostics API ')+
 previews = {}
 try:
     from PIL import Image
-    for name in ['default-learningDialog.png', 'default-videoDialog.png', 'dark-page-3.png', 'compact-large-page-2.png']:
+    for name in ['default-page-0.png', 'default-learningDialog.png', 'default-videoDialog.png', 'dark-page-3.png', 'compact-large-page-2.png']:
         files = list(pathlib.Path(os.environ.get('REPORT_DIRECTORY', '.test-screenshots')).rglob(name))
         if files:
             image = Image.open(files[0]).convert('RGB')
