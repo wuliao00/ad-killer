@@ -7,8 +7,12 @@ import java.util.regex.Pattern;
 
 /** Pure Java decision layer; Android nodes never leave the service. Fail closed. */
 public final class Policy {
+    // Bounded explicit grammar, not contains("跳过"). Accept SDK countdown order/spacing variants.
+    private static final String COUNT = "[0-9]{1,2}\\s*(?:秒|s)?";
+    private static final String TIMER = "(?:" + COUNT + "|（\\s*" + COUNT + "\\s*）|\\(\\s*" + COUNT + "\\s*\\))";
+    private static final String LABEL = "(?:跳过(?:广告)?|Skip(?: ad)?)";
     private static final Pattern SKIP = Pattern.compile(
-            "^(?:跳过(?:广告)?|Skip(?: ad)?)(?:\\s*[（(]?\\s*[0-9]{1,2}\\s*(?:秒|s)?\\s*[）)]?)?$",
+            "^(?:" + LABEL + "(?:\\s*" + TIMER + ")?|" + TIMER + "\\s*" + LABEL + ")$",
             Pattern.CASE_INSENSITIVE);
     private static final String[] SENSITIVE = {"支付", "购买", "付款", "安装", "下载", "授权", "允许", "同意", "确认", "确定", "删除", "领取", "开通", "登录", "注册", "转账", "订阅", "buy", "pay", "install", "allow", "accept", "confirm", "delete", "subscribe", "download", "sign in"};
     private Policy() {}
@@ -21,7 +25,15 @@ public final class Policy {
     }
 
     public static boolean builtInMatches(String text) {
-        return text != null && SKIP.matcher(text.trim()).matches();
+        if (text == null || text.length() > 64) return false;
+        StringBuilder normalized = new StringBuilder(text.length());
+        for (int i=0;i<text.length();i++) {
+            char c=text.charAt(i);
+            if(c>='０' && c<='９')c=(char)('0'+c-'０');
+            if(Character.isSpaceChar(c) || c=='\t' || c=='\n' || c=='\r')c=' ';
+            normalized.append(c);
+        }
+        return SKIP.matcher(normalized.toString().trim()).matches();
     }
 
     public static boolean allowedPackage(String pkg, String ownPackage, Set<String> enabled, Set<String> whitelist) {
@@ -42,9 +54,17 @@ public final class Policy {
         String fallback = text == null || text.trim().isEmpty() ? desc : text;
         for (Rule r : rules) {
             String label = r.textOnly ? text : fallback;
-            if (isSafeLabel(label) && r.matches(pkg, label, id)) return r.id;
+            if (safeChannels(text, desc) && isSafeLabel(label) && r.matches(pkg, label, id)) return r.id;
         }
-        return builtin && builtInMatches(fallback) ? "builtin.skip" : null;
+        if (!builtin || !safeChannels(text, desc)) return null;
+        if (builtInMatches(fallback)) return "builtin.skip";
+        return AdClosePolicy.label(text, desc) ? "builtin.ad_close" : null;
+    }
+
+    /** A misleading description must not smuggle a sensitive action behind visible skip text or a custom rule. */
+    private static boolean safeChannels(String text,String desc) {
+        return (text==null || text.trim().isEmpty() || isSafeLabel(text))
+                && (desc==null || desc.trim().isEmpty() || isSafeLabel(desc));
     }
 
     /** Both text and click target must be in the upper-right, small and inside the active window. */

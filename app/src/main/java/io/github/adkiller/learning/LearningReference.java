@@ -22,7 +22,7 @@ public final class LearningReference {
     private static String watchedPolicy;
     private static final SharedPreferences.OnSharedPreferenceChangeListener CHANGED=(prefs,key)->{
         synchronized(LearningReference.class){
-            if(owner!=null && (key==null || "config".equals(key) || "consent_v2".equals(key))
+            if(owner!=null && (key==null || "config".equals(key) || "consent_v3".equals(key))
                     && !java.util.Objects.equals(watchedPolicy,policy(owner)))clear();
         }
     };

@@ -69,3 +69,28 @@ assert 'hint.resolvedCandidate(' in engine and 'hint.geometry(' in engine
 runner=Path('app/src/androidTest/java/io/github/adkiller/UiSmokeInstrumentation.java').read_text()
 assert 'CascadeProbe.run(this);MemoProbe.run(this)' not in runner
 assert 'if("memo".equals(scenario))' in runner
+
+# Explicit ad dismissal cannot grant lower-screen geometry to custom/reference/video rules.
+close=(base/'core/AdClosePolicy.java').read_text()
+assert 'boolean adClose=!videoMode && reference==null && tier==1 && config.builtin' in engine
+assert '\"builtin.ad_close\".equals(nodeRule(node,pkg,config,tier))' in engine
+assert 'adClose && (!latest.builtin || !\"builtin.ad_close\".equals(nodeRule(node,pkg,latest,tier)))' in engine
+assert 'if(tier==1 && !videoMode && !adClose)try{' in engine
+assert 'safeNode(node,pkg,bounds,currentWindow,videoMode,adClose)' in engine
+assert 'if(adClose)return io.github.adkiller.core.AdClosePolicy.label(' in engine
+assert '(!hasText || explicit(text)) && (!hasDescription || explicit(description))' in close
+assert 'top>=wt+h*.55 && bottom<=wt+h*.92' in close
+store=(base/'data/Store.java').read_text()
+assert 'Boolean.TRUE.equals(prefs.getAll().get(\"consent_v3\"))' in store
+assert 'putBoolean(\"consent_v3\", true)' in store
+assert '\"consent_v3\".equals(key)' in (base/'learning/LearningReference.java').read_text()
+assert 'AdDismissProbe.run(this)' in runner
+probe=Path('app/src/androidTest/java/io/github/adkiller/AdDismissProbe.java').read_text()
+for token in ('scenario<18', 'scene==12', 'scene!=16', 'scene!=8', 'scene==7', 'scene==9 || scene==17', 'confirmed.get()==(hit?1:0)'):
+    assert token in probe,token
+for folder in ('values','values-en','values-ja','values-b+zh+Hans'):
+    nodes={n.get('name'):n.text for file in Path('app/src/main/res',folder).glob('*.xml') for n in ET.parse(file).getroot() if n.tag=='string'}
+    assert 'v3' in nodes['consent_body'] and 'educational_notice' in nodes
+    for token in ('Shizuku','QUERY_ALL_PACKAGES','Private DNS','OCR'):
+        assert token in nodes['privacy_body']
+print('PASS: explicit-ad-close-only geometry, fresh semantic/builtin checks, no hint/import expansion, v3 reconsent and 18 real-tree scenes wired (source checks only)')

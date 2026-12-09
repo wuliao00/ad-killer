@@ -553,9 +553,13 @@ public final class NodeEngine {
         if (text.isEmpty() && node.getContentDescription() != null) text = node.getContentDescription().toString().trim();
         if (videoMode ? !VideoPolicy.label(text) || !videoGate.mayAttempt("video", lastScan)
                 : reference==null ? nodeRule(node, pkg, config,tier)==null : !Policy.builtInMatches(text) || !reference.matches(node,config)) return false;
+        // Only the built-in explicit-ad-close rule may use the additional lower-centre region.
+        // Imported/custom/video/reference rules retain their previous geometry and labels.
+        boolean adClose=!videoMode && reference==null && tier==1 && config.builtin
+                && "builtin.ad_close".equals(nodeRule(node,pkg,config,tier));
         Rect bounds = new Rect();
         node.getBoundsInScreen(bounds);
-        if (!safeNode(node,pkg,bounds,window,videoMode)) return false;
+        if (!safeNode(node,pkg,bounds,window,videoMode,adClose)) return false;
         // No ancestor/coordinate fallback: clicking a container can open the ad itself.
         if (!node.isClickable() || !node.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)) return false;
         // A node can become stale while an app changes screens. Refresh and verify the active window.
@@ -570,7 +574,7 @@ public final class NodeEngine {
                     || !pkg.contentEquals(current.getPackageName())) return false;
             current.getBoundsInScreen(currentWindow);
             node.getBoundsInScreen(bounds);
-            if (!safeNode(node,pkg,bounds,currentWindow,videoMode)) return false;
+            if (!safeNode(node,pkg,bounds,currentWindow,videoMode,adClose)) return false;
         } finally { current.recycle(); }
         text = node.getText() == null ? "" : node.getText().toString().trim();
         boolean fromNodeText=!text.isEmpty();
@@ -583,7 +587,7 @@ public final class NodeEngine {
                 || !hint.geometry(relative(bounds.left,currentWindow.left,currentWindow.width()),relative(bounds.top,currentWindow.top,currentWindow.height()),
                         relative(bounds.right,currentWindow.left,currentWindow.width()),relative(bounds.bottom,currentWindow.top,currentWindow.height()))))return false;
         RuleMemo memo=null;
-        if(tier==1 && !videoMode)try{
+        if(tier==1 && !videoMode && !adClose)try{
             memo=new RuleMemo(pkg,currentActivity,appVersion,node.getViewIdResourceName(),text,currentWindow.width(),currentWindow.height(),
                     relative(bounds.left,currentWindow.left,currentWindow.width()),relative(bounds.top,currentWindow.top,currentWindow.height()),
                     relative(bounds.right,currentWindow.left,currentWindow.width()),relative(bounds.bottom,currentWindow.top,currentWindow.height()),
@@ -596,6 +600,7 @@ public final class NodeEngine {
         if (!latest.master || !environment.consented() || locked() || (videoMode ? !video(latest) || !videoGate.mayAttempt("video", now) : !gate.canAttempt(pkg, now) && !(reference!=null && reference.advanced(now)))
                 || !Policy.allowedPackage(pkg, OWN_PACKAGE, latest.enabledApps, latest.whitelist)
                 || (videoMode ? !VideoPolicy.label(text) : reference==null ? nodeRule(node, pkg, latest,tier)==null : !Policy.builtInMatches(text) || latest.localRevision!=config.localRevision)
+                || adClose && (!latest.builtin || !"builtin.ad_close".equals(nodeRule(node,pkg,latest,tier)))
                 || now - lastAction < 1500 || !environment.mayClick(pkg, latest)) return false;
         // Clock-only timing check after authorization/IPC: delay expiry never queues an old node.
         now=SystemClock.elapsedRealtime();
@@ -689,7 +694,12 @@ public final class NodeEngine {
         return null;
     }
 
-    private boolean safeNode(AccessibilityNodeInfo node,String pkg,Rect bounds,Rect window,boolean videoMode) {
+    private boolean safeNode(AccessibilityNodeInfo node,String pkg,Rect bounds,Rect window,boolean videoMode,boolean adClose) {
+        if(adClose)return io.github.adkiller.core.AdClosePolicy.label(
+                node.getText()==null?null:node.getText().toString(),
+                node.getContentDescription()==null?null:node.getContentDescription().toString())
+                && io.github.adkiller.core.AdClosePolicy.bounds(bounds.left,bounds.top,bounds.right,bounds.bottom,
+                        window.left,window.top,window.right,window.bottom);
         if(safe(bounds,window))return true;
         String label=node.getText()==null?"":node.getText().toString().trim();
         if(label.isEmpty() && node.getContentDescription()!=null)label=node.getContentDescription().toString().trim();

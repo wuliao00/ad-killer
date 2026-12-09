@@ -51,7 +51,7 @@ public final class UiSmokeInstrumentation extends LearningCaptureInstrumentation
         }
         if("memo".equals(scenario)){
             Bundle output=new Bundle();int code=Activity.RESULT_CANCELED;
-            try{MemoProbe.run(this);output.putString("stream","PASS: scoped confirmed node hints, exact context/source, post-confirmation metadata and reset isolation\n");code=Activity.RESULT_OK;}
+            try{AdDismissProbe.run(this);MemoProbe.run(this);output.putString("stream","PASS: scoped confirmed node hints, exact context/source, post-confirmation metadata and reset isolation; 18 explicit-ad-dismiss action/refusal scenes\n");code=Activity.RESULT_OK;}
             catch(Throwable failure){output.putString("stream","FAIL: "+failure+"\n");}
             finish(code,output);return;
         }

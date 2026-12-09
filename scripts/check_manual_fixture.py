@@ -19,7 +19,7 @@ activities=application.findall('activity')
 launchers=[a.get(android+'name') for a in activities if any(
     c.get(android+'name')=='android.intent.category.LAUNCHER' for c in a.findall('intent-filter/category'))]
 assert launchers==['.ManualTestActivity']
-assert {a.get(android+'name') for a in activities}=={'.ManualTestActivity','.FixtureActivity','.AlternateFixtureActivity'}
+assert {a.get(android+'name') for a in activities}=={'.ManualTestActivity','.FixtureActivity','.AlternateFixtureActivity','.DismissFixtureActivity'}
 menu=(fixture/'java/io/github/adkiller/fixture/ManualTestActivity.java').read_text()
 for forbidden in ('getIntent(', 'getExtras(', 'getData(', 'Shizuku', 'getSharedPreferences(', 'new Store(',
                   'startService(', 'requestPermission(', 'performAction(', 'dispatchGesture(', 'takeScreenshot(',

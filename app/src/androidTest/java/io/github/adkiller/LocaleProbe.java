@@ -25,11 +25,17 @@ final class LocaleProbe {
         Map<String,?> originalPreferences=prefs.getAll();
         String dnsRecord=new PrivateDnsJournal(test.getTargetContext()).read();
         try{
+            // A previous disclosure or corrupt typed value must not grant the new close geometry.
+            Store migration=new Store(test.getTargetContext());
+            check(prefs.edit().putBoolean("consent_v2",true).remove("consent_v3").commit(),"Cannot seed old consent");
+            check(!migration.consented(),"Old consent silently enabled v3 scope");
+            check(prefs.edit().putString("consent_v3","true").commit(),"Cannot seed invalid consent");
+            check(!migration.consented(),"Invalid consent type granted authorization");
             for(UiLanguage language:new UiLanguage[]{UiLanguage.CHINESE,UiLanguage.ENGLISH,UiLanguage.JAPANESE,UiLanguage.SYSTEM}){
                 Store store=new Store(test.getTargetContext());Config fixture=new Config();fixture.master=true;
                 fixture.enabledApps.add("com.example.video");fixture.whitelist.add("com.example.safe");
                 fixture.rules.add(new Rule("locale-fixed","com.example.video","跳过广告","com.example.video:id/skip",false));
-                check(prefs.edit().remove("consent_v2").commit(),"Could not initialize consent fixture");
+                check(prefs.edit().remove("consent_v3").commit(),"Could not initialize consent fixture");
                 store.save(fixture);String before=prefs.getString("config",null);long revision=store.load().localRevision;
                 boolean consent=store.consented();
                 onMain(test,()->AppLanguage.select(test.getTargetContext(),language));

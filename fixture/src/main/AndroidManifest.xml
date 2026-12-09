@@ -9,6 +9,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".DismissFixtureActivity" android:exported="true" />
         <activity android:name=".FixtureActivity" android:exported="true" />
         <activity android:name=".AlternateFixtureActivity" android:exported="true" />
     </application>

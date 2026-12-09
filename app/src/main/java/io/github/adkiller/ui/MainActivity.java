@@ -644,6 +644,7 @@ public final class MainActivity extends LocalizedActivity {
         action(about, "×", getString(R.string.settings_reset), getString(R.string.settings_reset_hint), getString(R.string.common_reset), this::resetDialog);
         content.addView(about);
         action(about,"i",getString(R.string.settings_licenses),getString(R.string.settings_license_hint),getString(R.string.common_view),this::licensesDialog);
+        footnote(getString(R.string.educational_notice));
         footnote(getString(R.string.settings_credits,io.github.adkiller.BuildConfig.VERSION_NAME));
     }
 
