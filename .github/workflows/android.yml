@@ -192,10 +192,6 @@ jobs:
     needs: build
     strategy:
       fail-fast: false
-      # Run one API at a time: four concurrent emulators on shared runners
-      # overload memory/CPU and crash mid-suite. Serializing keeps a single
-      # emulator alive per runner and makes the full matrix reliable.
-      max-parallel: 1
       matrix:
         api: [26, 34, 35, 36]
     runs-on: ubuntu-latest
