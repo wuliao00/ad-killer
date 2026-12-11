@@ -13,7 +13,12 @@ public final class LearningVisual {
     private static final ThreadPoolExecutor WORKERS=new ThreadPoolExecutor(0,2,60,TimeUnit.SECONDS,
             new SynchronousQueue<>(),task->{Thread thread=new Thread(task,"private-roi-analysis");thread.setDaemon(true);return thread;},new ThreadPoolExecutor.AbortPolicy());
     private static final ThreadPoolExecutor COMPONENT_WORKERS=new ThreadPoolExecutor(0,1,60,TimeUnit.SECONDS,
-            new SynchronousQueue<>(),task->{Thread thread=new Thread(task,"private-roi-components");thread.setDaemon(true);return thread;},new ThreadPoolExecutor.AbortPolicy());
+            new SynchronousQueue<>(),task->{Thread thread=new Thread(task,"private-roi-components");thread.setDaemon(true);
+            // Bounded structural inspection is short and user-initiated. URGENT_DISPLAY gives it
+            // above-foreground scheduling without the highest priority that can starve the UI. No
+            // budget or recognition result is changed. Daemon threads still idle-release after 60s.
+            try{android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY);}catch(RuntimeException priorityUnsupported){ /* Keep the default priority. */ }
+            return thread;},new ThreadPoolExecutor.AbortPolicy());
     private LearningVisual(){}
     /** Null means both private workers are occupied; never queue a screenshot or fall back to the UI thread. */
     public static Future<?> analyze(Bitmap bitmap,LearningFrame frame,LearningFrame.Target selected,
