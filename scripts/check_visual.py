@@ -14,7 +14,7 @@ assert 'MAX_ROIS=32' in core and '8000000' in core
 assert 'Thread.currentThread().isInterrupted()' in core and 'now<previous' in core
 assert 'new Result(Status.INCOMPLETE,Collections.emptyList(),' in core
 assert 'contrast>=10' in core and 'aspect<=0.08' in core
-assert 'new ThreadPoolExecutor(0,2,60,TimeUnit.SECONDS' in worker
+assert 'new ThreadPoolExecutor(0,1,60,TimeUnit.SECONDS' in worker
 assert 'new SynchronousQueue<>()' in worker and 'AbortPolicy' in worker
 assert 'bitmap.getPixels(row,0,row.length,left,y,row.length,1)' in worker and 'current.getAsBoolean()' in worker
 assert 'new int[roi.right-roi.left]' in worker and 'pixels.prepare(roi)' in core
@@ -27,7 +27,7 @@ for folder in ('service','privileged'):
     assert (base/folder).is_dir(),folder
     for file in (base/folder).glob('*.java'):
         assert 'RoiTemplate' not in file.read_text() and 'LearningVisual' not in file.read_text(),file
-print('PASS: bounded private ROI analysis, two-worker/no-queue limit, cancel generation and no action/image sinks (source checks only)')
+print('PASS: bounded private ROI analysis, single-worker/no-queue limit, cancel generation and no action/image sinks (source checks only)')
 
 slot=(base/'core/VisualReference.java').read_text()
 reference=(base/'learning/LearningReference.java').read_text()
