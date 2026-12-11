@@ -190,7 +190,7 @@ with tempfile.TemporaryDirectory() as directory:
 shell = (ROOT / 'scripts/emulator_smoke.sh').read_text()
 check(shell.index('rm -f .test-screenshots/suite-status.json') < shell.index('adb install -r'))
 check('python3 scripts/emulator_suite.py' in shell and 'set -euo pipefail' in shell)
-check('timeout-minutes: 20' in (ROOT / '.github/workflows/android.yml').read_text())
+check('timeout-minutes: 30' in (ROOT / '.github/workflows/android.yml').read_text())
 
 # Android16 must execute the same strict complete suite, not an optional allow-failure lane.
 workflow=(ROOT / '.github/workflows/android.yml').read_text()
