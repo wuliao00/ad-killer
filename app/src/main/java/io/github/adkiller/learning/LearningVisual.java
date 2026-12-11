@@ -12,14 +12,8 @@ import java.util.function.Consumer;
 public final class LearningVisual {
     private static final ThreadPoolExecutor WORKERS=new ThreadPoolExecutor(0,2,60,TimeUnit.SECONDS,
             new SynchronousQueue<>(),task->{Thread thread=new Thread(task,"private-roi-analysis");thread.setDaemon(true);return thread;},new ThreadPoolExecutor.AbortPolicy());
-    private static final ThreadPoolExecutor COMPONENT_WORKERS=new ThreadPoolExecutor(0,2,60,TimeUnit.SECONDS,
-            new SynchronousQueue<>(),task->{Thread thread=new Thread(task,"private-roi-components");thread.setDaemon(true);
-            // Bounded structural inspection is short and user-initiated. Isolate the highest
-            // scheduling priority to this pool so its wall-clock deadline is not delayed by
-            // unrelated work; other visual work and the UI keep the normal priority. No budget
-            // or recognition result is changed. Daemon threads still idle-release after 60 seconds.
-            try{thread.setPriority(Thread.MAX_PRIORITY);}catch(RuntimeException priorityUnsupported){ /* Keep the default priority. */ }
-            return thread;},new ThreadPoolExecutor.AbortPolicy());
+    private static final ThreadPoolExecutor COMPONENT_WORKERS=new ThreadPoolExecutor(0,1,60,TimeUnit.SECONDS,
+            new SynchronousQueue<>(),task->{Thread thread=new Thread(task,"private-roi-components");thread.setDaemon(true);return thread;},new ThreadPoolExecutor.AbortPolicy());
     private LearningVisual(){}
     /** Null means both private workers are occupied; never queue a screenshot or fall back to the UI thread. */
     public static Future<?> analyze(Bitmap bitmap,LearningFrame frame,LearningFrame.Target selected,
