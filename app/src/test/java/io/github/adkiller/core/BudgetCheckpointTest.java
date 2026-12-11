@@ -101,6 +101,23 @@ public final class BudgetCheckpointTest {
         assertEquals(1,report.checkpoint.chargedOperations);assertFalse(report.checkpoint.diagnostic().contains("echo"));
         assertEquals(0,report.foregroundCells+report.darkCount+report.lightCount);
     }
+    @Test public void samplingMergesIdenticalRowTicksWithoutChangingCharge(){
+        // A uniform 4x2 fixture has no connected components, so every charge is deterministic:
+        // validate + prepare, one merged 2*width sampling tick per row, one threshold tick per
+        // row, two component row starts and the final check. This proves the merge keeps the
+        // original logical charge and row-level observation while reading one clock per row.
+        AtomicInteger reads=new AtomicInteger();RoiTemplate.Roi roi=new RoiTemplate.Roi(0,0,4,2);
+        RoiTemplate.Pixels uniform=new RoiTemplate.Pixels(){
+            public int width(){return 4;}public int height(){return 2;}
+            public int argb(int x,int y){return 0xff808080;}
+        };
+        RoiComponents.Result report=RoiComponents.analyze(uniform,roi,
+                new RoiTemplate.Budget(1000000,150000000L,()->{reads.incrementAndGet();return 0L;}));
+        assertTrue(report.complete());
+        assertEquals(9,reads.get());
+        assertEquals(2+2*4*2+4*2+4*2+1,report.checkpoint.chargedOperations);
+        assertEquals(RoiTemplate.Checkpoint.Basis.LAST_ACCEPTED,report.checkpoint.basis);
+    }
     @Test public void finalCheckStillDiscardsEveryCountAndCarriesExactRefusedClock(){
         AtomicInteger reads=new AtomicInteger();RoiTemplate.Roi roi=new RoiTemplate.Roi(0,0,4,2);
         RoiComponents.Result success=RoiComponents.analyze(image(),roi,new RoiTemplate.Budget(1000000,150000000L,()->{reads.incrementAndGet();return 0;}));

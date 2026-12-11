@@ -31,9 +31,12 @@ public final class RoiComponents {
             budget.tick(1);stage=Stage.PREPARE;pixels.prepare(roi);budget.tick(1);stage=Stage.SAMPLE;
             int width=Math.min(SIDE,roi.right-roi.left),height=Math.min(SIDE,roi.bottom-roi.top),size=width*height;
             byte[] gray=new byte[size],labels=new byte[size];int[] queue=new int[size];int sum=0;
-            // Clock checks are row-batched (at most 64 reads), but every read is charged.
+            // One row-batched clock check still covers the whole sampling row, but the original
+            // two ticks (row start and row end) charged identical logical work. Merge them into one
+            // tick(2*width): same total charge, same row-granular deadline observation, half the
+            // clock reads. Thresholding keeps its own row-granular check. No budget is widened.
             for(int y=0;y<height;y++){
-                budget.tick(width);
+                budget.tick(2*width);
                 int sy=roi.top+(int)((2L*y+1)*(roi.bottom-roi.top)/(2*height));
                 for(int x=0;x<width;x++){
                     int sx=roi.left+(int)((2L*x+1)*(roi.right-roi.left)/(2*width));
@@ -42,7 +45,6 @@ public final class RoiComponents {
                     int value=(77*((argb>>>16)&255)+150*((argb>>>8)&255)+29*(argb&255)+128)>>8;
                     gray[y*width+x]=(byte)value;sum+=value;
                 }
-                budget.tick(width);
             }
             stage=Stage.THRESHOLD;double mean=(double)sum/size;
             for(int i=0;i<size;i++){

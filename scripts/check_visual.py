@@ -60,6 +60,8 @@ for forbidden in ('android.', 'FileOutputStream','MediaStore','openOutputStream'
 assert 'SIDE=64,MAX_COMPONENTS=256' in components
 assert 'new byte[size]' in components and 'new int[size]' in components
 assert 'budget.tick(' in components and 'RoiTemplate.failureOf(unavailable)' in components
+assert 'budget.tick(2*width)' in components and 'budget.tick(2*width);' in components.split('stage=Stage.THRESHOLD',1)[0]
+assert 'budget.tick(width);\n            }' not in components, 'sampling row-end tick must not remain'
 assert 'new Result(failure,stage,0,0,0,0,0,0,checkpoint)' in components
 assert 'java.util.Arrays.fill(labels,left,right+1,(byte)0)' in components
 assert 'budget.tick(3*width+1)' in components and 'queue[slot]=(left<<12)|right' in components

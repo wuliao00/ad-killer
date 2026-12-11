@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "sourceCommit": "095698ebae4d82131a4104ff09b8205b12a130c9",
+  "workflowRun": 48293035017,
+  "attempt": 1,
+  "conclusion": "failure",
+  "url": "https://github.com/wuliao00/ad-killer/actions/runs/48293035017",
+  "buildJob": {
+    "id": 148265169825,
+    "conclusion": "success"
+  },
+  "apis": [
+    {
+      "api": 26,
+      "jobId": 148266692419,
+      "conclusion": "success"
+    },
+    {
+      "api": 34,
+      "jobId": 148266692542,
+      "conclusion": "success"
+    },
+    {
+      "api": 35,
+      "jobId": 148266692532,
+      "conclusion": "failure",
+      "failedStage": "locales",
+      "failure": "java.lang.AssertionError: Strict component fixture failed: TIME phase=COMPONENTS wallNs=170158664 threadCpuNs=10890929 checkpoint=REFUSED_CHECK observedElapsedNs=169975513 gapSinceAcceptedNs=77173815 chargedOps=56395 requestedOps=64 sourceReads=1 bufferedPixels=9000 runtimeBasis=debug-brackets-not-kernel-phase schedRunNs=10890929 schedQueueWaitNs=157538298 schedSlices=7",
+      "observedStages": [
+        "capture",
+        "cascade",
+        "memo",
+        "activity-scope",
+        "prerequisites",
+        "advanced",
+        "private-dns",
+        "locales"
+      ],
+      "screenshots": 77
+    },
+    {
+      "api": 36,
+      "jobId": 148266692614,
+      "conclusion": "success"
+    }
+  ],
+  "interpretation": "The exact-SHA matrix failed only on API 35 locales strict component TIME. CPU was about 11ms while the refused wall was about 170ms; the debug brackets show about 158ms of self-thread scheduling queue wait. This is a real TIME refusal, not a recognition result. CPU and scheduler brackets do not establish a definitive host/kernel/GC root cause.",
+  "nextChange": "RoiComponents.analyze merges the two identical row-end sampling ticks into one tick(2*width): the same logical charge, the same row-granular deadline observation, and half the sampling clock reads. No timeout, operation allowance, result, retry or executor policy is widened. This change must pass its own exact-SHA full matrix; it does not close the historical TIME root cause and does not overwrite this failure."
+}
