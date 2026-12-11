@@ -189,7 +189,10 @@ jobs:
       matrix:
         api: [26, 34, 35, 36]
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # API 36's full smoke suite needs ~19-20 minutes; the previous 20-minute
+    # job limit was on the edge and got cancelled at 20m11s under load. Raise it
+    # to 30 minutes so the complete matrix can finish without a premature kill.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
