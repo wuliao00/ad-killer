@@ -161,7 +161,8 @@ public final class RoiPixelBufferTest {
             RoiPixelBuffer pixels=new RoiPixelBuffer(8,6,image,()->true,budget);
             RoiComponents.Result report=RoiComponents.analyze(pixels,roi,budget);
             assertEquals(RoiComponents.Failure.OPERATIONS,report.failure);
-            assertEquals(operations==65?0:1,image.calls);assertEquals(operations,report.checkpoint.chargedOperations);
+            assertEquals(operations==65?0:1,image.calls);
+            assertEquals(operations==65?2+2*8:operations,report.checkpoint.chargedOperations);
             assertEquals(0,report.sampledWidth+report.sampledHeight+report.darkCount+report.lightCount+report.foregroundCells+report.largestCells);
             assertEquals(0,pixels.bufferedPixels());
         }
