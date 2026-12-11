@@ -10,10 +10,15 @@ import java.util.function.Consumer;
 
 /** Explicit analysis of an already frozen private image, never a screenshot or action request. */
 public final class LearningVisual {
-    private static final ThreadPoolExecutor WORKERS=new ThreadPoolExecutor(0,1,60,TimeUnit.SECONDS,
-            new SynchronousQueue<>(),task->{Thread thread=new Thread(task,"private-roi-analysis");thread.setDaemon(true);return thread;},new ThreadPoolExecutor.AbortPolicy());
+    private static final ThreadPoolExecutor WORKERS=new ThreadPoolExecutor(0,2,60,TimeUnit.SECONDS,
+            new SynchronousQueue<>(),task->{Thread thread=new Thread(task,"private-roi-analysis");thread.setDaemon(true);
+            // Bounded, user-initiated private analysis: a one-level scheduling boost keeps a short
+            // bounded task from being delayed by unrelated work without widening any budget or
+            // changing recognition results. Daemon threads still idle-release after 60 seconds.
+            try{thread.setPriority(Thread.NORM_PRIORITY+1);}catch(RuntimeException priorityUnsupported){ /* Keep the default priority. */ }
+            return thread;},new ThreadPoolExecutor.AbortPolicy());
     private LearningVisual(){}
-    /** Null means the single private worker is occupied; never queue a screenshot or fall back to the UI thread. */
+    /** Null means both private workers are occupied; never queue a screenshot or fall back to the UI thread. */
     public static Future<?> analyze(Bitmap bitmap,LearningFrame frame,LearningFrame.Target selected,
             BooleanSupplier current,Consumer<RoiTemplate.Result> completed){
         if(bitmap==null || frame==null || !frame.targets.contains(selected) || frame.targets.size()>32
