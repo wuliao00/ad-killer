@@ -111,8 +111,9 @@ public final class BudgetCheckpointTest {
             public int width(){return 4;}public int height(){return 2;}
             public int argb(int x,int y){return 0xff808080;}
         };
-        RoiComponents.Result report=RoiComponents.analyze(uniform,roi,
-                new RoiTemplate.Budget(1000000,150000000L,()->{reads.incrementAndGet();return 0L;}));
+        RoiTemplate.Budget budget=new RoiTemplate.Budget(1000000,150000000L,()->{reads.incrementAndGet();return 0L;});
+        reads.set(0);
+        RoiComponents.Result report=RoiComponents.analyze(uniform,roi,budget);
         assertTrue(report.complete());
         assertEquals(9,reads.get());
         assertEquals(2+2*4*2+4*2+4*2+1,report.checkpoint.chargedOperations);

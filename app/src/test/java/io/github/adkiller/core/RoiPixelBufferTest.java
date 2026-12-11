@@ -152,13 +152,16 @@ public final class RoiPixelBufferTest {
         assertEquals(2,report.checkpoint.chargedOperations);
     }
     @Test public void nativeTransferIsPrechargedAndPostReadCheckCanStillRefuse(){
-        for(int operations:new int[]{10,58}){
+        // After the equal row-tick merge, the first source read occurs after validate, prepare and
+        // the full 2*width row charge, so 65 ops must refuse before the transfer and 66 ops must
+        // allow the transfer and then refuse its post-read check. Total charge remains unchanged.
+        for(int operations:new int[]{65,66}){
             Image image=new Image(8,6);RoiTemplate.Roi roi=new RoiTemplate.Roi(0,0,8,6);image.allowed=roi;
             RoiTemplate.Budget budget=new RoiTemplate.Budget(operations,150000000L,()->0L);
             RoiPixelBuffer pixels=new RoiPixelBuffer(8,6,image,()->true,budget);
             RoiComponents.Result report=RoiComponents.analyze(pixels,roi,budget);
             assertEquals(RoiComponents.Failure.OPERATIONS,report.failure);
-            assertEquals(operations==10?0:1,image.calls);assertEquals(operations,report.checkpoint.chargedOperations);
+            assertEquals(operations==65?0:1,image.calls);assertEquals(operations,report.checkpoint.chargedOperations);
             assertEquals(0,report.sampledWidth+report.sampledHeight+report.darkCount+report.lightCount+report.foregroundCells+report.largestCells);
             assertEquals(0,pixels.bufferedPixels());
         }
