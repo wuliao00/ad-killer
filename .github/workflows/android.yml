@@ -8,6 +8,12 @@ on:
         required: false
         type: string
   workflow_call:
+# Never run two Android matrix runs concurrently: a push-triggered run and a
+# manual test-release dispatch would otherwise launch 8 emulators at once and
+# starve the timing-sensitive smoke suites. Queue instead of cancel.
+concurrency:
+  group: android-checks-${{ github.ref }}
+  cancel-in-progress: false
 permissions:
   contents: read
   checks: write
