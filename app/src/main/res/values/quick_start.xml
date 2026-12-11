@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_ready_title">"少些打扰，\n从这里开始。"</string>
+    <string name="start_running_title">"你掌控，\n何时暂停。"</string>
+    <string name="start_one_tap">"一键启动"</string>
+    <string name="start_pause">"立即暂停"</string>
+    <string name="start_builtin_ready">"内置跳过规则已就绪，无需下载。启动仅作用于已选应用，白名单优先；已启用的自定义规则仍按原设置执行。"</string>
+    <string name="start_existing_rules">"你已关闭内置规则。启动会保留此选择，只使用现有已启用规则；不会自动启用导入规则或新增高级授权。"</string>
+    <string name="start_apps_title">"生效应用"</string>
+    <string name="start_apps_count">"已选 %1$d 个 · 白名单不处理"</string>
+    <string name="start_rules_title">"规则"</string>
+    <string name="start_rules_default">"内置已开启 · 无需导入即可使用"</string>
+    <string name="start_rules_custom">"内置已关闭 · 查看已启用规则"</string>
+    <string name="start_safety_details">"安全边界与数据说明"</string>
+    <string name="start_hint_pause">"随时一键暂停，不撤销权限或清除配置。开关状态不代表每次动作都会成功。"</string>
+    <string name="start_hint_apps">"下一步：先选择生效应用。不会默认处理所有应用。"</string>
+    <string name="start_hint_rules">"下一步：开启内置规则，或审查并启用自己的规则。不会代你启用导入规则。"</string>
+    <string name="start_hint_consent">"首次启动需阅读并同意敏感权限披露；取消不会启动。"</string>
+    <string name="start_hint_permission">"下一步：完成所选引擎授权。授权返回后需再次手动启动。"</string>
+    <string name="start_hint_ready">"已具备启动前提。点击后仍执行窗口、白名单与动作安全检查。"</string>
+</resources>

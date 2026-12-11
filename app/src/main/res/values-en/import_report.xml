@@ -1,0 +1,39 @@
+<resources>
+    <string name="report_notice">"Read-only compatibility summary, not rule coverage, live engine status or proof of import. Counting units differ by source format; skips can include global groups, so totals need not add up."</string>
+    <string name="report_unreadable">"The report has missing fields, is malformed or exceeds the read budget. No summary is available; this does not mean zero rules. The stored record is unchanged; raw diagnostics remain available."</string>
+    <string name="report_source">"Source: %1$s · version %2$d"</string>
+    <string name="report_source_unspecified">"Name not provided"</string>
+    <string name="report_format">"Format: %1$s"</string>
+    <string name="report_filter">"App filter: %1$s"</string>
+    <string name="report_counts">"Source apps: %1$d\nSource groups: %2$d\nRules considered: %3$d\nRules converted: %4$d\nItems skipped: %5$d"</string>
+    <string name="report_reasons">"Recorded skip reasons"</string>
+    <string name="report_no_reasons">"No skip reasons recorded; this does not mean every rule is executable."</string>
+    <string name="report_count">"%1$s: %2$d"</string>
+    <string name="report_packages">"Recorded conversions by package (original identifiers, untranslated)"</string>
+    <string name="report_unknown">"Unknown or newer format; no permission inferred"</string>
+    <string name="report_format_native">"Jingqi native backup"</string>
+    <string name="report_format_ltt">"Li Tiao Tiao JSON (conservative subset)"</string>
+    <string name="report_format_gkd_legacy">"GKD JSON/JSON5 (bounded single-node subset)"</string>
+    <string name="report_format_gkd_reference">"GKD JSON/JSON5 (bounded node and relationship selector subset)"</string>
+    <string name="report_filter_all">"Not filtered by installed apps; static compatibility assessment only"</string>
+    <string name="report_filter_launchable">"Launchable installed apps only; manual selection and enabling still required"</string>
+    <string name="report_reason_global">"Global groups were not converted into clicks across all apps"</string>
+    <string name="report_reason_package">"Invalid or non-ordinary app package name"</string>
+    <string name="report_reason_not_launchable">"Not in the installed launchable app list; not converted"</string>
+    <string name="report_reason_fields">"Unsupported conditions, links, version names, positions or action chains; whole rule skipped"</string>
+    <string name="report_reason_scheduling">"Unsupported priority/forced scheduling or invalid ordering"</string>
+    <string name="report_reason_action">"Actions other than node click are not executed"</string>
+    <string name="report_reason_compound">"Multiple-node, anyMatches or missing selectors cannot be downgraded to single-node matching"</string>
+    <string name="report_reason_capacity">"500-rule capacity reached; not silently truncated"</string>
+    <string name="report_reason_selector">"Selector or context exceeds the implemented safe subset"</string>
+    <string name="report_reason_sharing">"Shared group has invalid links or keys, differing resets, unsupported conditions or exceeded budgets; whole group skipped"</string>
+    <string name="report_reason_ltt_hash">"Li Tiao Tiao package hash unresolved or colliding; package names are not guessed"</string>
+    <string name="report_reason_ltt_settings">"Unsupported Li Tiao Tiao app behavior settings"</string>
+    <string name="report_reason_ltt_popup">"Li Tiao Tiao popup or conditional actions are not supported"</string>
+    <string name="report_reason_ltt_literal">"Li Tiao Tiao accepts only =exact skip text; no broadening to substring, ID or combined matching"</string>
+    <string name="report_reason_unknown">"Unrecognized diagnostic category; no permission inferred. See raw diagnostics."</string>
+    <string name="report_raw_action">"Raw diagnostics"</string>
+    <string name="report_raw_title">"Raw import diagnostics (untranslated)"</string>
+    <string name="report_raw_notice">"Original machine report with source data and untranslated diagnostics. Read-only: it is not executed and does not indicate live engine status or enabled rules.\n\n"</string>
+    <string name="report_raw_too_large">"The raw report exceeds the display limit and is not shown partially. The stored record is unchanged."</string>
+</resources>

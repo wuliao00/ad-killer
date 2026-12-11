@@ -1,0 +1,8 @@
+<resources>
+    <style name="AppThemeDynamic" parent="AppTheme">
+        <item name="android:colorAccent">@android:color/system_accent1_700</item>
+    </style>
+    <style name="AppThemeDarkDynamic" parent="AppThemeDark">
+        <item name="android:colorAccent">@android:color/system_accent1_200</item>
+    </style>
+</resources>

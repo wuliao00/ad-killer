@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="device_diag_notice">"読み取り専用の端末内確認です。各項目は個別に読み取り、同一時点のシステム状態ではありません。この画面の開閉で権限付与、エンジン起動、設定変更、送信は行いません。不明は正常を意味しません。"</string>
+  <string name="device_diag_unavailable">"診断を取得できません。閉じて再度確認してください。これを根拠に自動操作を有効にしないでください。"</string>
+  <string name="device_diag_version">"Jingqi %1$s · Android API %2$s"</string>
+  <string name="device_diag_yes">"はい"</string>
+  <string name="device_diag_no">"いいえ"</string>
+  <string name="device_diag_unknown">"不明／読み取り不可"</string>
+  <string name="device_diag_ordinary">"通常のユーザー補助"</string>
+  <string name="device_diag_privileged">"Shizuku 特権"</string>
+  <string name="device_diag_config">"端末内の設定\nメインスイッチ有効：%1$s\n選択したエンジン：%2$s\n機密性の高い権限の説明に同意済み：%3$s\nスイッチや保存済みの同意は、サービスの実行を証明しません。"</string>
+  <string name="device_diag_counts">"設定の件数\n選択アプリ：%1$s、対象外リスト：%2$s\nルール：%3$s、動画アプリ：%4$s、個別の高度モード許可：%5$s\n検出・操作回数ではありません。対象外リストが優先されます。"</string>
+  <string name="device_diag_next">"次の確認の提案（実行許可ではありません）\n%1$s"</string>
+  <string name="device_diag_next_paused">"メインスイッチはオフの設定です。一時停止のまま選択アプリ、対象外リスト、ルールを確認してください。この画面で自動的にオンにはしません。"</string>
+  <string name="device_diag_next_consent">"設定に戻り、機密性の高い権限の説明を確認してください。保存済みのスイッチで未同意や読み取り不能の同意状態を回避することはできません。"</string>
+  <string name="device_diag_next_unlock">"端末はロック中と報告しています。まず一時停止し、解除後に自分の非機密テスト画面だけで確認してください。ロック画面で操作を試さないでください。"</string>
+  <string name="device_diag_next_lock">"ロック状態を読み取れません。先にシステムの状態を確認してください。不明をロック解除済みや実行許可済みとして扱わないでください。"</string>
+  <string name="device_diag_next_accessibility">"このアプリのユーザー補助の有効化を確認できません。権限画面で「净启 · 安全跳过」を手動確認してください。サービスのオン・オフを自動で繰り返さないでください。"</string>
+  <string name="device_diag_next_shizuku">"まず Shizuku で起動状態、バージョン、このアプリの許可を確認してください。この画面では権限を要求しません。ワイヤレスデバッグや再起動後には再度起動が必要な場合があります。"</string>
+  <string name="device_diag_next_host">"Shizuku の許可だけでは実行サービスの接続を意味しません。エンジン画面で接続失敗やタイムアウトを確認してください。他の UI Automation クライアントと競合する場合があります。むやみに再接続しないでください。"</string>
+  <string name="device_diag_next_fixture">"これらの観察は正常な実行を証明しません。明示的に選択し、対象外でない自分の fixture だけで確認し、一時停止・権限取消後に操作しないことも確認してください。実際の決済・インストール・報酬画面は使わないでください。"</string>
+  <string name="device_diag_accessibility">"システムの有効なユーザー補助一覧に本サービスがある：%1$s\n設定の観察にすぎず、接続中、他サービスによる抑制がないこと、操作の実行を証明しません。"</string>
+  <string name="device_diag_shizuku">"Shizuku：%1$s\n許可は今回の Binder 確認だけを指し、daemon・OEM・マルチユーザーの動作検証ではありません。"</string>
+  <string name="device_diag_shizuku_stopped">"Binder 応答なし／未起動"</string>
+  <string name="device_diag_shizuku_old">"非対応のバージョン"</string>
+  <string name="device_diag_shizuku_denied">"Binder 応答あり、このアプリは未許可"</string>
+  <string name="device_diag_shizuku_authorized">"Binder 応答あり、このアプリの権限確認は成功"</string>
+  <string name="device_diag_host">"アプリ内の特権ホストの観察\n起動フラグ：%1$s、実行コールバックのフラグ：%2$s\n本プロセスのフラグであり、リモートのリアルタイム正常性確認やクリックの発生を意味しません。"</string>
+  <string name="device_diag_lock">"システムが端末をロック中と報告：%1$s\nロック中は操作を拒否します。解除は実行許可ではなく、他の安全確認も必要です。"</string>
+  <string name="device_diag_notifications">"システムがアプリ通知を許可：%1$s\nアプリ全体の設定のみです。各チャンネル、サイレントモード、OEM の非表示は確認しません。拒否はエンジン停止の証明ではありません。まずアプリのスイッチで一時停止してください。"</string>
+  <string name="device_diag_battery">"システムが電池最適化の除外を報告：%1$s\nOEM のバックグラウンド無制限、自動起動、プロセス存続の保証ではありません。消費電力の基準測定は標準の制限を維持し、テスト成功のためだけに除外しないでください。"</string>
+  <string name="device_diag_capture_supported">"手動の静止画取得：API レベルは Android 14+ の条件を満たしますが、通常のユーザー補助、明示的な準備、ウィンドウの安全確認が必要です。この画面は取得しません。自動視覚カスケードの実装を証明するものではありません。"</string>
+  <string name="device_diag_capture_unsupported">"手動の静止画取得：この API は Android 14+ の条件を満たしません。別の権限や非公開の取得方法で回避しません。非対応を OCR 成功として記録しないでください。"</string>
+  <string name="device_diag_oem">"OEM 設定は手動で確認\nシステムのアプリ情報／電池／バックグラウンド動作で現在の制限を確認してください。名称は ROM により異なります。自動起動、履歴タスク固定、バックグラウンド存続には共通の信頼できる照会方法がないため、有効とは表示しません。手動変更は復元方法とともに記録してください。非公開の OEM コンポーネントは起動しません。"</string>
+  <string name="device_diag_limits">"この画面は機種、メーカー、シリアル番号、Android ID、アカウント、Cookie、画面内容を読み取らず、診断レポートを保存しません。実機 Shizuku・OEM・広告精度・実測消費電力の合格判定は行いません。表示しても DNS 復元記録や実行期限は変更しません。"</string>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_ready_title">"Less interruption.\nStart here."</string>
+    <string name="start_running_title">"You decide\nwhen to pause."</string>
+    <string name="start_one_tap">"Start"</string>
+    <string name="start_pause">"Pause now"</string>
+    <string name="start_builtin_ready">"Built-in skip rules are ready—no download needed. Only selected apps are in scope; the allowlist takes priority. Enabled custom rules keep their existing settings."</string>
+    <string name="start_existing_rules">"You turned off built-in rules. Starting respects that choice and uses existing enabled rules only. It does not enable imported rules or add advanced grants."</string>
+    <string name="start_apps_title">"Apps in scope"</string>
+    <string name="start_apps_count">"%1$d selected · allowlisted apps excluded"</string>
+    <string name="start_rules_title">"Rules"</string>
+    <string name="start_rules_default">"Built-in rules on · no import needed"</string>
+    <string name="start_rules_custom">"Built-in rules off · review enabled rules"</string>
+    <string name="start_safety_details">"Safety &amp; data details"</string>
+    <string name="start_hint_pause">"Pause in one tap without revoking permissions or clearing settings. An enabled switch does not guarantee actions succeed."</string>
+    <string name="start_hint_apps">"Next: choose apps. Other apps are not enabled by default."</string>
+    <string name="start_hint_rules">"Next: turn on built-in rules, or review and enable your own. Imported rules stay disabled until you choose otherwise."</string>
+    <string name="start_hint_consent">"First start requires reviewing the sensitive-permission disclosure. Canceling does not start the engine."</string>
+    <string name="start_hint_permission">"Next: authorize the selected engine, then return and tap Start again."</string>
+    <string name="start_hint_ready">"Ready to request start. Window, allowlist and action-safety checks still apply."</string>
+</resources>

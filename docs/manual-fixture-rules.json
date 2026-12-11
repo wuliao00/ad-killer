@@ -1,0 +1,19 @@
+{
+  "name": "Own synthetic manual fixture only; not a real-ad subscription",
+  "apps": [
+    {
+      "id": "io.github.adkiller.fixture",
+      "groups": [
+        {
+          "key": 1,
+          "name": "Explicitly authorized bounded three-step fixture",
+          "rules": [
+            { "key": 0, "matches": "[vid='skip']" },
+            { "key": 1, "preKeys": [0], "matches": "[vid='skip_second']" },
+            { "key": 2, "preKeys": [1], "matches": "[vid='skip_third']" }
+          ]
+        }
+      ]
+    }
+  ]
+}

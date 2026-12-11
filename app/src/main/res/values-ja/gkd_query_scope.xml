@@ -1,0 +1,4 @@
+<resources>
+    <string name="rules_match_root_true_hint">"\nクエリ開始点 matchRoot：true（ルールがグループを上書き）。ウィンドウのルートから開始し、子孫も検索します。ルートだけの一致ではありません。ローカルの安全エンジンは常に完全なウィンドウルートのスナップショットを使い、追加の操作権限やイベント元の部分ツリーは使いません。"</string>
+    <string name="rules_match_root_false_hint">"\nクエリ開始点 matchRoot：false（ルールがグループを上書き）。ローカルの完全なウィンドウルートのスナップショットを検索開始点とし、子孫も検索します。イベント元の部分ツリーや追加の操作権限は使いません。"</string>
+</resources>

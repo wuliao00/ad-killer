@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "status": "manual-native-fixtures-validated-automatic-vision-unimplemented",
+  "role": "manual private-frame single-line recognition only; no detection or action authority",
+  "runtime": {
+    "maven": "com.microsoft.onnxruntime:onnxruntime-android:1.23.2",
+    "sourceCommit": "a83fc4d58cb48eb68890dd689f94f28288cf2278",
+    "license": "MIT",
+    "licenseSha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c",
+    "thirdPartyNoticesSha256": "e9e90971a8e75a9a8ac0c6412e29c1202d079998389915aa485f46c816c3b4cc",
+    "provider": "default CPU only",
+    "intraOpThreads": 2,
+    "interOpThreads": 1,
+    "executionMode": "SEQUENTIAL",
+    "spinning": false,
+    "idleModelReleaseMs": 60000,
+    "cpuArenaAllocator": false,
+    "memoryPatternOptimization": false
+  },
+  "weightManifest": "models/recognition-candidate.json",
+  "input": {
+    "shape": [
+      1,
+      3,
+      48,
+      320
+    ],
+    "channelOrder": "BGR",
+    "normalization": "value / 127.5 - 1; zero padding",
+    "resize": "pixel-centre bilinear, aspect preserved, ceil(width * 48 / height), reject if >320"
+  },
+  "output": {
+    "shape": [
+      1,
+      40,
+      18710
+    ],
+    "decoder": "greedy CTC, blank=0, consecutive repeats only, mean selected-symbol probability"
+  },
+  "limits": [
+    "No auto L3-L6 entry, new capture, ad detection, learned action or native coordinate execution.",
+    "Image/Text/Tensor never cached, persisted, uploaded or used to authorize actions.",
+    "Native run cannot be hard-preempted; cancellation/expiry discards output before delivery.",
+    "Global ORT environment/JNI library may remain after model/session/options/dictionary close; not a process RSS or power guarantee.",
+    "Only the linked exact-SHA emulator fixture timings are observed; no other ABI, real-ad, power or physical-device result implied.",
+    "CPU arena and memory-pattern caching disabled; freeing tensors is not a guarantee of secure byte erasure by native/JVM/OS allocators."
+  ],
+  "validation": {
+    "sourceCommit": "4f4bbda77edc95fab3a15df2338c86648437773f",
+    "workflowRun": 47981409420,
+    "evidence": "docs/evidence/ocr-android-4f4bbda-ci.json",
+    "wholeMatrix": "success",
+    "ocrOnly": "five exact synthetic text fixtures, cold/reuse and real idle close passed on API26/34/35; actual preview UI passed on API34/35",
+    "abi": "x86_64 emulator only; no arm64 or physical-device acceptance",
+    "historicalFailureEvidence": [
+      "docs/evidence/ocr-android-447d6b8-ci.json",
+      "docs/evidence/ocr-android-e6f8649-ci.json"
+    ],
+    "limitations": "Single exact-SHA x86_64 emulator matrix; earlier component/selector TIME root cause unresolved, no long-term stability or real-ad/power/physical-device acceptance."
+  }
+}

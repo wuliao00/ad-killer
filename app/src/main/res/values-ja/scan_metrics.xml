@@ -1,0 +1,12 @@
+<resources>
+    <string name="scan_metrics_notice">"匿名・メモリ内のみの診断で、エンジンの稼働や広告スキップ成功を示しません。通常と Shizuku の統計は別々に取得し、同時点のトランザクションではありません。\n\n各エンジンは完了して戻った直近 256 回のスキャン時間を、最後に到達した L1–L6 別に保持します。前段の処理も含む全体の時間で、個別の層やモデルの時間ではありません。CPU は実行スレッドのみで、システムの Binder サービス CPU は含みません。実時間には待機を含みます。P50/P95 は各群の nearest-rank です。空の群は不明であり、0 ではありません。群別の分位数から全体の分位数は算出できません。\n\nノード・クエリ・記憶ヒットは消去後の累計で、保持中の時間サンプルの範囲を超えます。ノード・クエリ数には参照ツリー全体、シーン補助、操作前再検証の全アクセスは含まれず、Binder 呼び出し総数ではありません。イベント・拒否数はスキャン時点までの最大観測値で、その後のイベントを未反映の場合があります。\n\nパッケージ名・ノード・文字・画像・絶対時刻は保持も送信もしません。消去またはサービス再作成でリセットします。表示はサービス起動・消去・予算や操作の変更を行いません。消去しても処理中のスキャンは中止せず、後の記録も止めません。視覚処理率・電池消費・実広告精度は未測定で、性能目標の達成を示しません。"</string>
+    <string name="scan_metrics_ordinary">"通常エンジン（接続状態ではありません）"</string>
+    <string name="scan_metrics_privileged">"Shizuku エンジン（接続・権限状態ではありません）"</string>
+    <string name="scan_metrics_unavailable">"統計を取得できません。スキャン 0 回や一時停止を意味しません。"</string>
+    <string name="scan_metrics_samples">"保持中の時間サンプル：%1$s / %2$s"</string>
+    <string name="scan_metrics_counters">"消去後の累計：主カスケードのノード %1$s、クエリ %2$s、記憶ヒット %3$s"</string>
+    <string name="scan_metrics_events">"直近スキャン時の最大観測値：ウィンドウイベント %1$s、拒否 %2$s"</string>
+    <string name="scan_metrics_path">"最後に到達 L%1$s：スキャン全体 %2$s 回\n実時間 P50 / P95：%3$s / %4$s ms\nスレッド CPU P50 / P95：%5$s / %6$s ms"</string>
+    <string name="scan_metrics_unknown">"不明"</string>
+    <string name="scan_metrics_not_measured">"自動視覚処理：未接続、視覚処理率：未測定、電池消費：未測定。"</string>
+</resources>

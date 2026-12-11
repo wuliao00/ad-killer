@@ -1,0 +1,3 @@
+<resources>
+    <string name="rules_order_hint">"\nL2 の静的順序：%1$d（小さい値を先に調べ、同値は保存順を維持）。操作権限は与えません。ローカル L1 は引き続き先に実行し、優先時間枠、強制走査、操作チェーンは非対応です。"</string>
+</resources>

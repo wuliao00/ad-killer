@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="device_diag_notice">"Read-only local check: observations are read separately, not as an atomic system snapshot. Opening or closing this page does not grant permission, start an engine, change settings or upload data. Unknown does not mean healthy."</string>
+  <string name="device_diag_unavailable">"Diagnostics unavailable. Close and reopen to check again; do not use this as a reason to enable automation."</string>
+  <string name="device_diag_version">"Jingqi %1$s · Android API %2$s"</string>
+  <string name="device_diag_yes">"Yes"</string>
+  <string name="device_diag_no">"No"</string>
+  <string name="device_diag_unknown">"Unknown / unreadable"</string>
+  <string name="device_diag_ordinary">"Accessibility"</string>
+  <string name="device_diag_privileged">"Shizuku privileged"</string>
+  <string name="device_diag_config">"Local configuration\nMain switch on: %1$s\nSelected engine: %2$s\nSensitive-permission disclosure accepted: %3$s\nNeither the switch nor saved consent proves that a service is running."</string>
+  <string name="device_diag_counts">"Configuration counts\nSelected apps: %1$s; allowlisted: %2$s\nRules: %3$s; video apps: %4$s; separate advanced grants: %5$s\nThese are not hit or action counts. The allowlist still takes priority."</string>
+  <string name="device_diag_next">"Suggested next check (not authorization to act)\n%1$s"</string>
+  <string name="device_diag_next_paused">"The main switch is configured off. Keep it paused while reviewing selected apps, the allowlist and rules. This page will not turn it on."</string>
+  <string name="device_diag_next_consent">"Return to Settings and review the sensitive-permission disclosure. A saved switch cannot bypass missing or unreadable consent."</string>
+  <string name="device_diag_next_unlock">"The device reports that it is locked. Pause first; after unlocking, verify only on your own non-private test page, not on the lock screen."</string>
+  <string name="device_diag_next_lock">"The lock state could not be read. Check the system state first; unknown must not be treated as unlocked or authorized."</string>
+  <string name="device_diag_next_accessibility">"The system has not confirmed accessibility is enabled for this app. Return to permissions and manually check 净启 · 安全跳过. Do not repeatedly toggle the service automatically."</string>
+  <string name="device_diag_next_shizuku">"First check startup, version and this app’s grant in Shizuku. This page does not request permission. Wireless debugging or a reboot may require starting Shizuku again."</string>
+  <string name="device_diag_next_host">"A Shizuku grant does not mean the execution service is connected. Check connection failures or timeouts on the engine page. Another UI Automation client can conflict; do not reconnect blindly."</string>
+  <string name="device_diag_next_fixture">"These observations do not prove execution works. Verify only on an explicitly selected, non-allowlisted fixture you own, including no further actions after pause or revocation. Do not use real payment, installation or reward pages."</string>
+  <string name="device_diag_accessibility">"This service appears in the system’s enabled accessibility list: %1$s\nThis is only a settings observation, not proof of a live connection, absence of suppression by other services, or any action."</string>
+  <string name="device_diag_shizuku">"Shizuku: %1$s\nA grant refers only to this Binder check, not daemon, OEM or multi-user acceptance."</string>
+  <string name="device_diag_shizuku_stopped">"Binder not responding / not started"</string>
+  <string name="device_diag_shizuku_old">"Unsupported version"</string>
+  <string name="device_diag_shizuku_denied">"Binder responded, but this app is not granted permission"</string>
+  <string name="device_diag_shizuku_authorized">"Binder responded; this app’s permission check passed"</string>
+  <string name="device_diag_host">"In-app privileged host observations\nStarted flag: %1$s; running-callback flag: %2$s\nThese process-local flags are not a live remote health check and do not mean a click just occurred."</string>
+  <string name="device_diag_lock">"System reports the device is locked: %1$s\nLocking blocks actions; unlocking is not authorization and does not bypass other checks."</string>
+  <string name="device_diag_notifications">"System allows app notifications: %1$s\nApp-level only; individual channels, Do Not Disturb and OEM hiding are not checked. Denial does not prove the engine stopped; pause with the app switch first."</string>
+  <string name="device_diag_battery">"System reports battery-optimization exemption: %1$s\nThis does not imply unrestricted OEM background operation, autostart or process survival. Keep default restrictions for the power baseline; do not exempt just to make tests pass."</string>
+  <string name="device_diag_capture_supported">"Manual frozen-frame capture: API level meets the Android 14+ requirement, but still needs ordinary accessibility, explicit preparation and window-safety checks. This page does not capture. This is not proof that an automatic visual cascade exists."</string>
+  <string name="device_diag_capture_unsupported">"Manual frozen-frame capture: this API does not meet the Android 14+ requirement. No other permission or private-capture workaround is used. Unsupported must not be recorded as an OCR pass."</string>
+  <string name="device_diag_oem">"OEM settings require manual review\nCheck current restrictions under system App info / Battery / Background activity; names vary by ROM. There is no universal reliable query for autostart, recent-task locking or background survival, so this page never claims they are enabled. Record any manual changes and how to restore them. No hidden OEM component is launched."</string>
+  <string name="device_diag_limits">"This page does not read model, manufacturer, serial, Android ID, accounts, cookies or page content, and does not save a diagnostic report. It provides no physical-device Shizuku, OEM, ad-accuracy or measured-power acceptance. Viewing diagnostics does not clear DNS recovery or change execution deadlines."</string>
+</resources>

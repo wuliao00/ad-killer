@@ -1,0 +1,440 @@
+name: Android checks & APK
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      test_release_version:
+        description: 'Optional alpha/beta/rc candidate to sign, test and publish (not stable)'
+        required: false
+        type: string
+  workflow_call:
+permissions:
+  contents: read
+  checks: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: gradle/actions/wrapper-validation@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests, lint and debug APK
+        run: |
+          set -o pipefail
+          echo "Android SDK: $ANDROID_HOME"
+          ./gradlew :selector:test testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest --stacktrace 2>&1 | tee build.log
+      # Signing-negative assembleRelease stops at task-graph validation; it does not compile
+      # release-only sources. Validate that source set separately without packaging/signing.
+      - name: Release sources, unit tests and lint without signing
+        run: |
+          set -o pipefail
+          ./gradlew :app:compileReleaseJavaWithJavac :app:testReleaseUnitTest :app:lintRelease --stacktrace 2>&1 | tee -a build.log
+      - name: Release signing must fail closed without secrets
+        run: |
+          set -euo pipefail
+          for task in assembleRelease bundleRelease packageRelease; do
+            if ./gradlew ":app:$task" > "release-negative-$task.log" 2>&1; then
+              echo "Unsigned release artifact task unexpectedly succeeded: $task"; exit 1
+            fi
+            grep -F 'Formal release signing input missing:' "release-negative-$task.log"
+          done
+      - name: SDK-free core safety assertions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          json_jar=$(find "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1/org.json/json/20240303" -name '*.jar' -print -quit)
+          gh api repos/Lin-arm/GKD_subscription/git/blobs/0ae7acf66f56a05b35c372fd338c10b603a32375 --jq .content | base64 -d > /tmp/gkd-667-v652.json5
+          echo '4b4b507ab9c8bbbb0dd6f9852a48b0df22cbe9859001be26fa829a5105ee5cca  /tmp/gkd-667-v652.json5' | sha256sum -c
+          re2j_jar=$(find "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1/com.google.re2j/re2j/1.8" -name '*.jar' -print -quit)
+          GKD_FIXTURE_JSON5=/tmp/gkd-667-v652.json5 RE2J_JAR="$re2j_jar" JSON_JAR="$json_jar" ./scripts/check_core.sh 2>&1 | tee core-checks.log
+          echo "::notice title=Core safety assertions::$(tail -1 core-checks.log)"
+          cat core-checks.log >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gkd-compatibility-evidence
+          path: gkd-compatibility-report.json
+      - name: Report compatibility evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          report=json.loads(pathlib.Path('gkd-compatibility-report.json').read_text())
+          payload={'name':'GKD compatibility evidence','head_sha':os.environ['GITHUB_SHA'],'status':'completed','conclusion':'success','output':{'title':'Pinned 667 v652 data compatibility, not real-device ad coverage','summary':'```json\n'+json.dumps(report,ensure_ascii=False,indent=2)+'\n```'}}
+          pathlib.Path('/tmp/compatibility-check.json').write_text(json.dumps(payload))
+          PY
+          gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" --input /tmp/compatibility-check.json
+      - name: Verify merged manifest privacy invariants
+        run: |
+          python3 scripts/check_ci_diagnostics.py
+          python3 scripts/check_emulator_suite.py
+          python3 scripts/check_test_release.py
+          python3 scripts/check_manifest.py
+          python3 scripts/check_design.py
+          python3 scripts/check_selector_inventory.py
+          python3 scripts/check_learning_privacy.py
+          python3 scripts/check_visual.py
+          python3 scripts/check_cascade.py
+          python3 scripts/check_advanced.py
+          python3 scripts/check_model_candidate.py
+          python3 scripts/check_ocr.py
+          python3 scripts/check_manual_fixture.py
+          python3 scripts/check_reference_runtime.py
+          python3 scripts/check_private_dns.py
+          python3 scripts/check_localization.py
+          manifest=$(find app/build/intermediates/merged_manifests/debug -name AndroidManifest.xml -print -quit)
+          test -n "$manifest"
+          python3 scripts/check_manifest.py "$manifest"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jingqi-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: check-reports
+          path: |
+            app/build/reports/tests/
+            selector/build/reports/tests/
+            app/build/reports/lint-results-debug.html
+            app/build/reports/lint-results-release.html
+            gkd-compatibility-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ui-test-apks
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            fixture/build/outputs/apk/debug/fixture-debug.apk
+      - name: Prepare optional manual-device fixture (identity only, not acceptance)
+        run: |
+          set -euo pipefail
+          mkdir -p build/manual-device-fixture
+          cp fixture/build/outputs/apk/debug/fixture-debug.apk build/manual-device-fixture/
+          cp docs/MANUAL_DEVICE_QUICKSTART.md build/manual-device-fixture/README.md
+          cp docs/manual-fixture-rules.json build/manual-device-fixture/
+          sdk_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$sdk_tools/apksigner" verify --verbose --print-certs fixture/build/outputs/apk/debug/fixture-debug.apk > build/manual-device-fixture/fixture-signature.txt
+          "$sdk_tools/apksigner" verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk > build/manual-device-fixture/app-signature.txt
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib
+          def identity(path):
+              file = pathlib.Path(path)
+              return {'file':file.name, 'bytes':file.stat().st_size, 'sha256':hashlib.sha256(file.read_bytes()).hexdigest()}
+          report = {'schema':1, 'sourceCommit':os.environ['GITHUB_SHA'], 'workflowRun':os.environ['GITHUB_RUN_ID'],
+                    'attempt':os.environ['GITHUB_RUN_ATTEMPT'], 'status':'build-identity-only-not-test-acceptance',
+                    'app':identity('app/build/outputs/apk/debug/app-debug.apk'),
+                    'appArtifact':'jingqi-debug-apk',
+                    'fixture':identity('fixture/build/outputs/apk/debug/fixture-debug.apk'),
+                    'rules':identity('docs/manual-fixture-rules.json'),
+                    'warning':'Debug signatures; check full matching-SHA UI matrix first. Do not replace a differently signed installed app or claim formal upgrade acceptance.'}
+          pathlib.Path('build/manual-device-fixture/build-identity.json').write_text(json.dumps(report, indent=2) + '\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: manual-device-fixture
+          path: build/manual-device-fixture/
+      - name: Publish current-attempt build diagnostics as a check
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_STATUS: ${{ job.status }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          conclusion = os.environ['BUILD_STATUS']
+          if conclusion not in ('success', 'failure', 'cancelled'): conclusion = 'failure'
+          attempt = os.environ['GITHUB_RUN_ATTEMPT']
+          details = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}/attempts/{attempt}"
+          log = pathlib.Path('build.log')
+          # Reserve space for the build failure. Hundreds of successful suite XML files must
+          # never evict the compiler/lint/task-graph cause from this REST-readable check.
+          def tail_utf8(value, limit): return value.encode('utf-8')[-limit:].decode('utf-8', errors='ignore')
+          text = tail_utf8(log.read_text(errors='replace'), 36000) if log.exists() else 'Build did not start; inspect the failed setup step.'
+          core = pathlib.Path('core-checks.log')
+          if core.exists(): text += '\nSDK-free safety tail:\n' + tail_utf8(core.read_text(errors='replace'), 4000)
+          import xml.etree.ElementTree as ET
+          failures, suites, tests, errors, skipped = [], 0, 0, 0, 0
+          for root in ['app/build/test-results', 'selector/build/test-results']:
+              for result in sorted(pathlib.Path(root).rglob('TEST-*.xml')):
+                  try:
+                      suite = ET.parse(result).getroot()
+                      suites += 1
+                      tests += int(suite.get('tests', '0'))
+                      errors += int(suite.get('errors', '0')) + int(suite.get('failures', '0'))
+                      skipped += int(suite.get('skipped', '0'))
+                      for case in suite.findall('testcase'):
+                          for failure in list(case.findall('failure')) + list(case.findall('error')):
+                              failures.append(f'{result}: {case.get("classname", "?")}.{case.get("name", "?")}\n{failure.get("message", "")}\n{failure.text or ""}')
+                  except (ET.ParseError, ValueError, OSError):
+                      failures.append(f'Unreadable test result: {result}')
+          text += f'\nJUnit summary: suites={suites} tests={tests} failuresAndErrors={errors} skipped={skipped}\n'
+          text += '\n'.join(failures).encode('utf-8')[:16000].decode('utf-8', errors='ignore')
+          # GitHub limits the UTF-8 byte count, not Python characters. Keep fencing headroom.
+          text = text.encode('utf-8')[:60000].decode('utf-8', errors='ignore')
+          if conclusion == 'success': text = 'Current build job succeeded: debug/release unit tests and lint, unsigned release-source compilation, debug/test APKs, release-signing negative gate, SDK-free safety and source/manifest checks completed. No signed release APK was validated by this job. UI matrix results are separate checks. Earlier attempt failures are retained in the run history.'
+          payload = {'name':'Android build diagnostics', 'head_sha':os.environ['GITHUB_SHA'], 'external_id':f"{os.environ['GITHUB_RUN_ID']}:{attempt}:build", 'details_url':details, 'status':'completed', 'conclusion':conclusion, 'output':{'title':f'Build attempt {attempt}: {conclusion}', 'summary':'```text\n' + text + '\n```'}}
+          pathlib.Path('/tmp/check.json').write_text(json.dumps(payload))
+          PY
+          gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" --input /tmp/check.json
+  ui-smoke:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [26, 34, 35, 36]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ui-test-apks
+          path: app/build/outputs/apk
+      - name: Enable KVM
+        run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: default
+          profile: pixel_2
+          ram-size: 2048M
+          heap-size: 256M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: ./scripts/emulator_smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-screenshots-api${{ matrix.api }}
+          include-hidden-files: true
+          path: .test-screenshots/
+      - name: Prepare lightweight screenshot previews
+        if: always()
+        continue-on-error: true
+        run: python3 -m pip install --break-system-packages pillow==11.3.0
+      - name: Report UI test results
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          API_LEVEL: ${{ matrix.api }}
+        run: |
+          python3 scripts/ui_diagnostics.py
+          gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" --input /tmp/ui-check.json
+          python3 -c "import json; assert json.load(open('/tmp/ui-check.json'))['conclusion'] == 'success'"
+
+  test-candidate:
+    # Deliberate opt-in only; ordinary pushes and the stable reusable workflow do not publish.
+    if: >-
+      (github.event_name == 'push' && contains(github.event.head_commit.message, '[test-release]')) ||
+      (github.event_name == 'workflow_dispatch' && inputs.test_release_version != '')
+    needs: [build, ui-smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: formal-release
+    permissions:
+      contents: read
+      checks: write
+    concurrency:
+      group: signed-test-candidate
+      cancel-in-progress: false
+    outputs:
+      version: ${{ steps.candidate.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Validate incomplete prerelease policy
+        id: candidate
+        env:
+          REQUESTED_TEST_VERSION: ${{ inputs.test_release_version }}
+        run: |
+          set -euo pipefail
+          version=$(python3 scripts/test_release_policy.py version)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: ui-test-apks
+          path: app/build/outputs/apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: gkd-compatibility-evidence
+          path: release-output
+      - name: Build and verify release APK with existing key; sign ephemeral test runner
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          CERT_SHA256: ${{ secrets.ANDROID_SIGNING_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in KEYSTORE_B64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD CERT_SHA256; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Required signing input unavailable: $name (see docs/FORMAL_RELEASE.md for its Secret name)"
+              missing=1
+            fi
+          done
+          test "$missing" = 0
+          umask 077
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/test-candidate.jks"
+          trap 'rm -f "$ANDROID_KEYSTORE_PATH"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+          test -s "$ANDROID_KEYSTORE_PATH"
+          printf '%s' "$CERT_SHA256" > "$RUNNER_TEMP/candidate-cert"
+          ./gradlew assembleRelease --stacktrace
+          sdk_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          apk=app/build/outputs/apk/release/app-release.apk
+          "$sdk_tools/apksigner" verify --verbose --print-certs --min-sdk-version 26 "$apk" > release-output/signature.txt
+          "$sdk_tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/candidate-badging"
+          python3 scripts/test_release_policy.py verify-apk --badging "$RUNNER_TEMP/candidate-badging" \
+            --signature release-output/signature.txt --cert-file "$RUNNER_TEMP/candidate-cert"
+          cp "$apk" "release-output/jingqi-$VERSION.apk"
+          # A matching signer is required to instrument a non-debuggable target. This test-only APK
+          # stays on this runner, is never a public artifact/asset, and is destroyed even after failure.
+          "$sdk_tools/apksigner" sign --ks "$ANDROID_KEYSTORE_PATH" --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
+            --out "$RUNNER_TEMP/signed-test.apk" app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          "$sdk_tools/apksigner" verify --verbose --print-certs "$RUNNER_TEMP/signed-test.apk" > "$RUNNER_TEMP/test-signature"
+          app_cert=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' release-output/signature.txt)
+          test_cert=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/test-signature")
+          test -n "$app_cert" && test "$app_cert" = "$test_cert"
+          sha256sum "release-output/jingqi-$VERSION.apk" > "$RUNNER_TEMP/candidate-apk.sha256"
+      - name: Enable KVM
+        run: sudo chmod 666 /dev/kvm
+      - name: Test the exact signed release APK on Android 15
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          APP_APK: release-output/jingqi-${{ steps.candidate.outputs.version }}.apk
+          TEST_APK: ${{ runner.temp }}/signed-test.apk
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          profile: pixel_2
+          ram-size: 2048M
+          heap-size: 256M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: ./scripts/emulator_smoke.sh
+      - name: Report signed variant results
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          API_LEVEL: '35'
+          CHECK_PREFIX: 'Signed release UI diagnostics API '
+        run: |
+          set -euo pipefail
+          python3 scripts/ui_diagnostics.py
+          gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" --input /tmp/ui-check.json
+          python3 -c "import json; assert json.load(open('/tmp/ui-check.json'))['conclusion'] == 'success'"
+      - name: Package the tested binary, corresponding GPL source and evidence (no rebuild)
+        run: |
+          set -euo pipefail
+          sha256sum -c "$RUNNER_TEMP/candidate-apk.sha256"
+          python3 scripts/test_release_policy.py evidence --report /tmp/ui-check.json \
+            --cert-file "$RUNNER_TEMP/candidate-cert" --output release-output/test-evidence.json
+          git archive --format=tar.gz --prefix="ad-killer-$VERSION/" HEAD > "release-output/ad-killer-$VERSION-source.tar.gz"
+          cp LICENSE THIRD_PARTY_NOTICES.md release-output/
+          cp "docs/releases/$VERSION.md" release-output/RELEASE_NOTES.md
+          printf '\n\n测试源码：`%s`；[同 SHA 检查与签名 APK 测试](https://github.com/%s/actions/runs/%s)。\n' \
+            "$GITHUB_SHA" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> release-output/RELEASE_NOTES.md
+          (cd release-output && sha256sum *.apk *.tar.gz *.json *.md signature.txt LICENSE > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-test-candidate
+          path: release-output/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: signed-release-ui-api35
+          include-hidden-files: true
+          path: .test-screenshots/
+      - name: Destroy signing material and ephemeral instrumentation
+        if: always()
+        run: rm -f "$RUNNER_TEMP/test-candidate.jks" "$RUNNER_TEMP/signed-test.apk" "$RUNNER_TEMP/signed-test.apk.idsig" "$RUNNER_TEMP/candidate-cert" "$RUNNER_TEMP/test-signature"
+  publish-test:
+    needs: test-candidate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-test-candidate
+      cancel-in-progress: false
+    env:
+      VERSION: ${{ needs.test-candidate.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-test-candidate
+          path: release-output
+      - name: Verify evidence and checksums before creating any release
+        run: |
+          set -euo pipefail
+          test "$VERSION" = "$(python3 scripts/test_release_policy.py version)"
+          (cd release-output && sha256sum -c SHA256SUMS.txt)
+          python3 - <<'PY'
+          import json, os, pathlib
+          evidence=json.loads(pathlib.Path('release-output/test-evidence.json').read_text())
+          assert evidence['sourceCommit']==os.environ['GITHUB_SHA']
+          assert evidence['workflowRun']==int(os.environ['GITHUB_RUN_ID'])
+          assert evidence['version']==os.environ['VERSION']
+          assert evidence['channel']=='prerelease' and evidence['complete'] is False
+          assert evidence['signedReleaseTestApis']==[35] and evidence['debugTestApis']==[26,34,35,36]
+          PY
+      - name: Create a NEW prerelease draft, upload assets, then publish (never stable or overwrite)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Atomic ref creation fails if ANY tag with this exact name already exists. Never reuse
+          # a pre-existing tag that could point elsewhere, and never replace a release asset.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f ref="refs/tags/v$VERSION" -f sha="$GITHUB_SHA"
+          gh release create "v$VERSION" release-output/* --verify-tag --draft --prerelease --latest=false \
+            --target "$GITHUB_SHA" --title "净启 v$VERSION · 有界引擎与私有学习测试版" \
+            --notes-file release-output/RELEASE_NOTES.md
+          gh release edit "v$VERSION" --draft=false --prerelease --latest=false
+
+  signing-presence:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[signing-check]')
+    runs-on: ubuntu-latest
+    environment: formal-release
+    permissions:
+      contents: read
+    steps:
+      - name: Report only missing signing configuration NAMES (no values, decoding or builds)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_SIGNING_CERT_SHA256: ${{ secrets.ANDROID_SIGNING_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD ANDROID_SIGNING_CERT_SHA256; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Required signing Secret unavailable to formal-release environment: $name"
+              missing=1
+            fi
+          done
+          test "$missing" = 0
+          echo 'All required names are nonempty; key validity, certificate match and signed-device acceptance are NOT established.'

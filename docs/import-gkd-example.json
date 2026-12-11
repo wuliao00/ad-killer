@@ -1,0 +1,10 @@
+{
+  "id": 1,
+  "name": "Synthetic compatibility example, not a real app subscription",
+  "version": 1,
+  "apps": [{
+    "id": "com.example.video",
+    "name": "Example only",
+    "groups": [{"key": 1, "name": "Explicit ad skip", "rules": ["[text='跳过广告']"]}]
+  }]
+}

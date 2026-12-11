@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manual_title">"净启 · 手动安全测试窗口"</string>
+    <string name="manual_notice">"这不是广告或完整产品，不会连接 Shizuku、开启净启或保存结果。先暂停净启，仅选择测试包 io.github.adkiller.fixture，其他应用不参与。菜单本身没有跳过目标。仅在你明确进入下方场景后测试。"</string>
+    <string name="manual_single">"P1 · 单个目标：点击后消失"</string>
+    <string name="manual_persistent">"P1 · 目标保留：不应反复点击"</string>
+    <string name="manual_chain">"P2 · 三步测试链：每次隐藏才出现后继"</string>
+    <string name="manual_chain_keep">"P2 · 首目标不隐藏：不应推进后继"</string>
+    <string name="manual_editable">"P7 · 输入框负例：不应保留截图"</string>
+    <string name="manual_secure">"P7 · 安全窗口负例：不应保留截图"</string>
+    <string name="manual_footer">"返回键回到本菜单。重新进入、旋转或系统重建会重置计数；不要将重置误记为未执行。不要手动按跳过目标来伪造自动执行结果。目标文字和 fixture-*-count 计数固定，不随界面语言翻译。暂停或撤权后应不再产生新动作；无论结果如何都记录失败／未测。没有真实奖励、账号或支付，不能据此声称广告精度、奖励保留、OEM 存活或功耗通过。"</string>
+</resources>

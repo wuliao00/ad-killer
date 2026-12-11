@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="bulk_start">"Start all apps"</string>
+  <string name="bulk_summary">"No need to select apps one by one. Confirm once to select currently visible apps and enable built-in skip rules. The allowlist and safety checks still take priority."</string>
+  <string name="bulk_snapshot_summary">"Your bulk app selection is saved. Start uses currently enabled rules; the allowlist takes priority. Newly installed apps are not added automatically."</string>
+  <string name="bulk_first_hint">"First confirm the bulk scope, then review the disclosure and permissions. Nothing changes before confirmation."</string>
+  <string name="bulk_selected_only">"Start selected apps only"</string>
+  <string name="bulk_unavailable">"The app list is not fully available or exceeds capacity. Try again later; scope has not been expanded."</string>
+  <string name="bulk_changed">"Settings changed while the confirmation was open. Bulk selection was not applied; review it again."</string>
+  <string name="bulk_title">"Enable skipping for all visible apps?"</string>
+  <string name="bulk_notice">"Select %1$d additional currently visible launcher apps and enable conservative built-in skip rules. Existing app selections are kept.\n\nThe allowlist takes priority. This app, system settings, permission controllers and installers remain protected. “All” excludes hidden system apps and work profiles; no broad package-query permission is requested.\n\nDisabled imported rules stay disabled. No advanced, video, Back or Shizuku grants are added. Enabled custom rules keep their existing behavior.\n\nThis is a snapshot of the current list. New apps are not added automatically; repeat bulk selection on the Apps page. Cancel changes nothing. Confirming first pauses; start is requested only after the original disclosure, permission and scope checks."</string>
+  <string name="bulk_confirm_start">"Confirm scope &amp; continue"</string>
+  <string name="bulk_confirm">"Confirm selection &amp; pause"</string>
+  <string name="bulk_refresh">"Select all currently visible apps"</string>
+</resources>

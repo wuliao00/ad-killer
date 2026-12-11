@@ -1,0 +1,11 @@
+<resources>
+    <string name="learn_ocr_analyze">"Read selected line offline · no action"</string>
+    <string name="learn_ocr_notice">"Only this separate button reads one line from the selected ROI in the existing private frame. No new screenshot or ad detection. The licensed 21.2 MB recognition weights load on demand, use 2 CPU inference threads, and schedule release after 60 idle seconds (system suspension may delay it). Text appears only in this preview memory: no saving, upload or rule creation. Install, payment or reward text may be misread. Confidence grants no safety or click authority; this is not automatic L3–L6."</string>
+    <string name="learn_ocr_running">"Recognizing offline; the first call includes weight verification and loading. Selection changes, leaving or image expiry discard the result. An active native inference may not stop immediately."</string>
+    <string name="learn_ocr_report">"Recognized text: %1$s
+Mean CTC symbol confidence: %2$.3f (not an ad or safety probability). Review only; no action, rule creation or saved text."</string>
+    <string name="learn_ocr_empty">"Recognition completed with no text. This does not mean there is no ad or that a click is safe."</string>
+    <string name="learn_ocr_incomplete">"Recognition incomplete: cancelled, busy, overlong line, unavailable model or unreadable image. No partial text; failure is not treated as no ad."</string>
+    <string name="license_ort_notices">"ONNX Runtime · Third-party notices"</string>
+    <string name="license_ocr_attribution">"PaddleOCR / RapidOCR · Weight attribution"</string>
+</resources>
