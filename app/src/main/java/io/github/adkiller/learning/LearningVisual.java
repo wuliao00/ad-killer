@@ -11,11 +11,14 @@ import java.util.function.Consumer;
 /** Explicit analysis of an already frozen private image, never a screenshot or action request. */
 public final class LearningVisual {
     private static final ThreadPoolExecutor WORKERS=new ThreadPoolExecutor(0,2,60,TimeUnit.SECONDS,
-            new SynchronousQueue<>(),task->{Thread thread=new Thread(task,"private-roi-analysis");thread.setDaemon(true);
-            // Bounded, user-initiated private analysis: a one-level scheduling boost keeps a short
-            // bounded task from being delayed by unrelated work without widening any budget or
-            // changing recognition results. Daemon threads still idle-release after 60 seconds.
-            try{thread.setPriority(Thread.NORM_PRIORITY+1);}catch(RuntimeException priorityUnsupported){ /* Keep the default priority. */ }
+            new SynchronousQueue<>(),task->{Thread thread=new Thread(task,"private-roi-analysis");thread.setDaemon(true);return thread;},new ThreadPoolExecutor.AbortPolicy());
+    private static final ThreadPoolExecutor COMPONENT_WORKERS=new ThreadPoolExecutor(0,2,60,TimeUnit.SECONDS,
+            new SynchronousQueue<>(),task->{Thread thread=new Thread(task,"private-roi-components");thread.setDaemon(true);
+            // Bounded structural inspection is short and user-initiated. Isolate the highest
+            // scheduling priority to this pool so its wall-clock deadline is not delayed by
+            // unrelated work; other visual work and the UI keep the normal priority. No budget
+            // or recognition result is changed. Daemon threads still idle-release after 60 seconds.
+            try{thread.setPriority(Thread.MAX_PRIORITY);}catch(RuntimeException priorityUnsupported){ /* Keep the default priority. */ }
             return thread;},new ThreadPoolExecutor.AbortPolicy());
     private LearningVisual(){}
     /** Null means both private workers are occupied; never queue a screenshot or fall back to the UI thread. */
@@ -60,7 +63,7 @@ public final class LearningVisual {
             BooleanSupplier current,Consumer<ComponentInspection> completed){
         if(bitmap==null || frame==null || !frame.targets.contains(selected) || frame.targets.size()>32
                 || current==null || completed==null)return null;
-        try{return WORKERS.submit(()->{
+        try{return COMPONENT_WORKERS.submit(()->{
             io.github.adkiller.core.RoiComponents.Result report=null;
             io.github.adkiller.core.RoiPixelBuffer buffer=null;
             if(!current.getAsBoolean())return;
