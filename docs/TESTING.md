@@ -201,6 +201,27 @@ when a real-clock extraction times out, and the instrumentation stream records t
 screenshot scenario separately requires successful production-budget descriptor extraction. No automatic screenshots,
 physical/OEM lifecycle coverage, real-ad recognition accuracy or power claim follows from these tests.
 
+### 组件采样等价合并与调度优化（e63f787 → 1d94ffa）
+
+`095698e` 的 API 35 严格组件夹具曾以 `TIME` 失败：线程 CPU 仅数毫秒，但组件工作线程在
+`THRESHOLD`/`COMPONENTS` 阶段经历约 140–152 ms 的调度排队等待，墙钟超过 150 ms 后按预算拒绝。
+这不是识别成功，也不是预算放宽。
+
+本轮采用两个不放宽预算、不改变结果语义的等价优化：
+
+1. **采样等价合并**（`e63f787`）：`RoiComponents` 的 SAMPLE 循环把每行原来的行首 `tick(width)`
+   与行尾 `tick(width)` 合并为行首一次 `tick(2*width)`。总计费操作数、每行边界时钟检查、失败阶段、
+   拒绝语义与结果不变，采样时钟读取减半。`BudgetCheckpointTest` 与 `RoiPixelBufferTest` 的固定
+   期望同步更新；`scripts/check_visual.py` 守卫改为验证新模式且确认旧行尾 tick 已移除。
+2. **组件工作线程调度隔离**（`1d94ffa`）：`LearningVisual.components` 使用专用单线程
+   `private-roi-components` 工作池，并设置 `Process.THREAD_PRIORITY_URGENT_DISPLAY`；其他视觉任务
+   保持普通双线程池。这样缩短有界组件任务的墙钟调度延迟，同时不改变预算、识别结果、取消或撤销语义。
+
+验证：CI 运行 `48714046959`（`1d94ffa`）**SUCCESS**，build、GKD 兼容证据、构建诊断与
+API 26/34/35/36 的 ui-smoke 全部通过。机器可读证据见
+`docs/evidence/component-time-1d94ffa-ci.json`。该结果仍仅是模拟器 CI 证据，不构成实机、
+OEM/Shizuku、ARM、功耗或真实广告覆盖验收。
+
 ### ROI components (recognition-only structural inspection)
 
 - `RoiComponentsTest`: 11 JVM cases, deterministic clock only in kernel tests: dark/light counts,

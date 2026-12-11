@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "subject": "API 35 strict component TIME resolution via equivalent tick merge and component worker scheduling",
+  "headSha": "1d94ffa5c71a59c0280f1b38f5781acc1a44e8a6",
+  "workflowRun": 48714046959,
+  "url": "https://github.com/wuliao00/ad-killer/actions/runs/48714046959",
+  "status": "success",
+  "summary": "Exact-SHA CI-green delivery for the ad-dismiss/privacy branch after an equivalent component sampling optimization and a bounded component-worker scheduling optimization. No 150 ms / 1,000,000-op component budget was widened, no TIME was converted to recognition success, and no result semantics were changed.",
+  "changes": [
+    {
+      "commit": "e63f787c1bd8689b698141dc13f4fbd96e5bbb2d",
+      "change": "RoiComponents SAMPLE merged equal row-start/row-end tick(width) into one tick(2*width) per row. Same total charged operations, same per-row boundary clock checks, same stage/refusal semantics and results; sampling clock reads halved.",
+      "evidence": "BudgetCheckpointTest.samplingMergesIdenticalRowTicksWithoutChangingCharge and RoiPixelBufferTest.nativeTransferIsPrechargedAndPostReadCheckCanStillRefuse updated for the merged row-start charge. scripts/check_visual.py guard updated."
+    },
+    {
+      "commit": "1d94ffa5c71a59c0280f1b38f5781acc1a44e8a6",
+      "change": "LearningVisual.components uses a dedicated single-thread private component worker with Process.THREAD_PRIORITY_URGENT_DISPLAY. Other visual work keeps the normal two-worker pool. This reduces component wall-clock scheduling delay without changing budget, recognition result, cancellation or revocation semantics.",
+      "evidence": "API 35 previously failed with component TIME at THRESHOLD/COMPONENTS while thread CPU was only ~5-10 ms and scheduling queue wait was ~140-152 ms. After isolation, all four emulator API jobs passed."
+    }
+  ],
+  "verification": {
+    "build": "completed success",
+    "uiSmoke": {
+      "api26": "completed success",
+      "api34": "completed success",
+      "api35": "completed success",
+      "api36": "completed success"
+    },
+    "checkRuns": [
+      "build success",
+      "GKD compatibility evidence success",
+      "Android build diagnostics success",
+      "ui-smoke (26) success",
+      "ui-smoke (34) success",
+      "ui-smoke (35) success",
+      "ui-smoke (36) success"
+    ]
+  },
+  "interpretation": "The historical API 35 component TIME was a bounded-worker wall-clock scheduling refusal, not recognition success or a budget relaxation. The equivalent tick merge preserved logical charge and row-level checks; the isolated component worker priority improved bounded-task scheduling without widening any budget. This is emulator CI evidence, not physical-device, OEM/Shizuku, ARM, power or real-ad acceptance."
+}
