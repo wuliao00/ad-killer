@@ -81,7 +81,8 @@ jobs:
           sdk_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
           apk=app/build/outputs/apk/release/app-release.apk
           "$sdk_tools/apksigner" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/signature.txt"
-          actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/signature.txt" | tr '[:upper:]' '[:lower:]')
+          # Accept both apksigner shapes: "Signer #1 certificate ..." and "V2 Signer: certificate ...".
+          actual=$(grep -E 'certificate SHA-256 digest:' "$RUNNER_TEMP/signature.txt" | head -n1 | sed -E 's/^.*certificate SHA-256 digest: //' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$(cat "$RUNNER_TEMP/expected-cert")" || { echo 'Unexpected signing certificate'; exit 1; }
           ! grep -q 'CN=Android Debug' "$RUNNER_TEMP/signature.txt" || { echo 'Debug signer forbidden'; exit 1; }
           "$sdk_tools/aapt" dump badging "$apk" | sed -n '1p' > "$RUNNER_TEMP/badging"

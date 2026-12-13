@@ -78,7 +78,10 @@ with tempfile.TemporaryDirectory() as directory:
 cert = 'ab' * 32
 badging = f"package: name='io.github.adkiller' versionCode='{original['versionCode']}' versionName='{original['version']}' platformBuildVersionName='15'\nsdkVersion:'26'\ntargetSdkVersion:'35'\n"
 signature = f'Verified using v2 scheme (APK Signature Scheme v2): true\nNumber of signers: 1\nSigner #1 certificate DN: CN=Project Release\nSigner #1 certificate SHA-256 digest: {cert}\n'
+# Newer build-tools print "V2 Signer:" instead of "Signer #1"; both shapes must verify.
+signature_v2 = f'Verified using v2 scheme (APK Signature Scheme v2): true\nNumber of signers: 1\nV2 Signer: certificate DN: CN=Project Release\nV2 Signer: certificate SHA-256 digest: {cert}\n'
 check(policy.verify_apk(original, badging, signature, ':'.join(['AB'] * 32)) == cert)
+check(policy.verify_apk(original, badging, signature_v2, ':'.join(['AB'] * 32)) == cert)
 for bad in (badging.replace('io.github.adkiller', 'io.github.other'), badging.replace(original['version'], '0.6.0'),
             badging.replace(f"versionCode='{original['versionCode']}'", "versionCode='1'"),
             badging.replace("sdkVersion:'26'", "sdkVersion:'25'"), badging.replace("targetSdkVersion:'35'", "targetSdkVersion:'34'"),
@@ -86,6 +89,7 @@ for bad in (badging.replace('io.github.adkiller', 'io.github.other'), badging.re
             badging.replace("platformBuildVersionName='15'", "versionCode='7'"), ''):
     refuses(lambda: policy.verify_apk(original, bad, signature, cert))
 for bad in (signature.replace('Project Release', 'Android Debug'), signature.replace(cert, 'cd' * 32),
+            signature_v2.replace(cert, 'cd' * 32), signature_v2.replace('Project Release', 'Android Debug'),
             signature.replace('true', 'false'), signature.replace('Number of signers: 1', 'Number of signers: 2'),
             signature + f'Signer #2 certificate SHA-256 digest: {cert}\n', ''):
     refuses(lambda: policy.verify_apk(original, badging, bad, cert))

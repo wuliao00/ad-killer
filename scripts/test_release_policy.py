@@ -62,7 +62,9 @@ def verify_apk(policy, badging, signature, expected_cert):
     assert fields.get('versionCode') == str(policy['versionCode']), 'APK versionCode mismatch'
     assert "sdkVersion:'26'" in badging.splitlines() and "targetSdkVersion:'35'" in badging.splitlines(), 'Unexpected SDK levels'
     assert not any('application-debuggable' in line for line in badging.splitlines()), 'Debuggable APK forbidden'
-    digests = re.findall(r'^Signer #[0-9]+ certificate SHA-256 digest: (.+)$', signature, re.M)
+    # apksigner from newer build-tools prints "V2 Signer: certificate SHA-256 digest:"; older
+    # build-tools print "Signer #1 certificate SHA-256 digest:". Accept both shapes.
+    digests = re.findall(r'^(?:Signer #\d+|V\d+(?:\.\d+)? Signer):? certificate SHA-256 digest: (.+)$', signature, re.M)
     assert len(digests) == 1 and fingerprint(digests[0]) == fingerprint(expected_cert), 'Unexpected APK certificate'
     assert 'Number of signers: 1' in signature.splitlines(), 'Exactly one signer required'
     assert 'Verified using v2 scheme (APK Signature Scheme v2): true' in signature.splitlines(), 'APK v2 signature required'

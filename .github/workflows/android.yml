@@ -320,8 +320,10 @@ jobs:
             --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
             --out "$RUNNER_TEMP/signed-test.apk" app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           "$sdk_tools/apksigner" verify --verbose --print-certs "$RUNNER_TEMP/signed-test.apk" > "$RUNNER_TEMP/test-signature"
-          app_cert=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' release-output/signature.txt)
-          test_cert=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/test-signature")
+          # apksigner from newer build-tools prints "V2 Signer: certificate SHA-256 digest:"
+          # instead of the older "Signer #1 certificate SHA-256 digest:"; accept both shapes.
+          app_cert=$(grep -E 'certificate SHA-256 digest:' release-output/signature.txt | head -n1 | sed -E 's/^.*certificate SHA-256 digest: //')
+          test_cert=$(grep -E 'certificate SHA-256 digest:' "$RUNNER_TEMP/test-signature" | head -n1 | sed -E 's/^.*certificate SHA-256 digest: //')
           test -n "$app_cert" && test "$app_cert" = "$test_cert"
           sha256sum "release-output/jingqi-$VERSION.apk" > "$RUNNER_TEMP/candidate-apk.sha256"
       - name: Enable KVM
