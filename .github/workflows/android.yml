@@ -316,9 +316,13 @@ jobs:
           cp "$apk" "release-output/jingqi-$VERSION.apk"
           # A matching signer is required to instrument a non-debuggable target. This test-only APK
           # stays on this runner, is never a public artifact/asset, and is destroyed even after failure.
+          # The artifact keeps its repo-relative layout when downloaded here, so resolve the
+          # test APK by name instead of assuming app/build/outputs/apk/androidTest/... directly.
+          test_apk=$(find app/build/outputs/apk -name app-debug-androidTest.apk -print -quit)
+          test -n "$test_apk"
           "$sdk_tools/apksigner" sign --ks "$ANDROID_KEYSTORE_PATH" --ks-key-alias "$ANDROID_KEY_ALIAS" \
             --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
-            --out "$RUNNER_TEMP/signed-test.apk" app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            --out "$RUNNER_TEMP/signed-test.apk" "$test_apk"
           "$sdk_tools/apksigner" verify --verbose --print-certs "$RUNNER_TEMP/signed-test.apk" > "$RUNNER_TEMP/test-signature"
           # apksigner from newer build-tools prints "V2 Signer: certificate SHA-256 digest:"
           # instead of the older "Signer #1 certificate SHA-256 digest:"; accept both shapes.
