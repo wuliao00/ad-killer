@@ -51,10 +51,10 @@
     <string name="residency_lock_title">"Lock task"</string>
     <string name="residency_lock_body">"Open the system recent-task list manually, then long-press the Jingqi card or look for Lock in its menu. Not all systems support this; locking does not guarantee permanent residency."</string>
     <string name="residency_tile">"Quick Settings tile"</string>
-    <string name="residency_tile_hint">"System pull-down panel → Edit → add 净启; the tile only pauses, never silently enables"</string>
+    <string name="residency_tile_hint">"System pull-down panel → Edit → add 净启; one tap toggles the engine, and guides you to enable accessibility when unauthorized"</string>
     <string name="residency_tile_title">"Quick Settings"</string>
-    <string name="residency_tile_body">"Pull down the notification shade twice and add 净启 while editing tiles. One tap pauses in an emergency, without changing the allowlist or granting permissions."</string>
-    <string name="residency_permission">"Notification permission: %1$s. Adjust in system App info. No wake locks, keepalive audio, transparent fullscreen windows or automatic restarts."</string>
+    <string name="residency_tile_body">"Pull down the notification shade twice and add 净启 while editing tiles. One tap starts or pauses the engine; when accessibility is off it opens the system settings to enable it, without silently granting permissions."</string>
+    <string name="residency_permission">"Notification permission: %1$s. Adjust in system App info. No wake locks, keepalive audio or transparent fullscreen windows; keep-alive runs via the accessibility foreground service and boot auto-start."</string>
     <string name="residency_allowed">"Allowed"</string>
     <string name="residency_denied">"Not allowed"</string>
     <string name="residency_title">"Background operation and system settings"</string>

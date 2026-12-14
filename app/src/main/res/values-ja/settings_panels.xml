@@ -51,10 +51,10 @@
     <string name="residency_lock_title">"タスクの固定"</string>
     <string name="residency_lock_body">"システムの最近のタスクを手動で開き、Jingqi のカードを長押しするか、メニューで固定を探してください。すべてのシステムが対応するわけではなく、固定しても永続的な常駐は保証しません。"</string>
     <string name="residency_tile">"クイック設定タイル"</string>
-    <string name="residency_tile_hint">"システムの通知パネル → 編集 →「净启」を追加します。このタイルは一時停止のみで、無断で有効化しません"</string>
+    <string name="residency_tile_hint">"システムの通知パネル → 編集 →「净启」を追加します。1タップでエンジンを切替、未許可時は無障碍の有効化へ誘導します"</string>
     <string name="residency_tile_title">"クイック設定"</string>
-    <string name="residency_tile_body">"通知パネルを2回下に引き、タイルの編集で「净启」を追加します。緊急時は1タップで一時停止し、許可リストの変更や権限の自動付与はしません。"</string>
-    <string name="residency_permission">"通知の許可：%1$s。システムのアプリ情報で変更できます。ウェイクロック・常駐用の音楽・透明な全画面ウィンドウ・自動再起動はありません。"</string>
+    <string name="residency_tile_body">"通知パネルを2回下に引き、タイルの編集で「净启」を追加します。1タップでエンジンの開始・一時停止を切替でき、無障碍が無効の場合はシステム設定を開いて有効化します。権限を無断で付与しません。"</string>
+    <string name="residency_permission">"通知の許可：%1$s。システムのアプリ情報で変更できます。ウェイクロック・常駐用の音楽・透明な全画面ウィンドウはなく、保活は無障碍の前景サービスと起動時オートスタートで行います。"</string>
     <string name="residency_allowed">"許可済み"</string>
     <string name="residency_denied">"未許可"</string>
     <string name="residency_title">"バックグラウンド動作とシステム設定の案内"</string>

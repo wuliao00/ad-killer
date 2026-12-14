@@ -11,7 +11,6 @@ permissions = {p.get(ANDROID + "name") for p in root.findall("uses-permission")}
 forbidden = {
     "android.permission.INTERNET",
     "android.permission.WAKE_LOCK",
-    "android.permission.RECEIVE_BOOT_COMPLETED",
     "android.permission.QUERY_ALL_PACKAGES",
     "android.permission.SYSTEM_ALERT_WINDOW",
     "android.permission.PACKAGE_USAGE_STATS",
@@ -21,6 +20,9 @@ forbidden = {
     "android.permission.REQUEST_INSTALL_PACKAGES",
 }
 assert not permissions & forbidden, f"Forbidden permissions: {permissions & forbidden}"
+# Auto-start (boot) is an explicit keep-alive requirement. It is allowed ONLY through a private,
+# non-exported BOOT_COMPLETED receiver (the receivers assertion below already forbids exported ones),
+# so no external actor can trigger a background start. Wake locks remain forbidden.
 app = root.find("application")
 assert app is not None
 assert app.get(ANDROID + "allowBackup") == "false", "Cloud backup must be disabled"
@@ -51,6 +53,13 @@ assert dns_activity.get(ANDROID + "exported") == "false", "DNS settings surface 
 assert "android.permission.WRITE_SECURE_SETTINGS" not in permissions, "No ordinary-UID global settings authority"
 receivers = app.findall("receiver")
 assert all(r.get(ANDROID + "exported") == "false" for r in receivers), "No public control receiver"
+if "android.permission.RECEIVE_BOOT_COMPLETED" in permissions:
+    boot_actions = {a.get(ANDROID + "name") for r in receivers for a in r.findall("intent-filter/action")}
+    assert "android.intent.action.BOOT_COMPLETED" in boot_actions, \
+        "Boot permission requires a private BOOT_COMPLETED receiver"
+    assert all(r.get(ANDROID + "exported") == "false" for r in receivers
+               if "android.intent.action.BOOT_COMPLETED" in {a.get(ANDROID + "name") for a in r.findall("intent-filter/action")}), \
+        "Boot receiver must be private"
 xml = ET.parse("app/src/main/res/xml/accessibility_service.xml").getroot()
 assert xml.get(ANDROID + "canPerformGestures") == "false", "Coordinate gestures must remain disabled"
 assert xml.get(ANDROID + "canTakeScreenshot") == "true", "Explicit opt-in window learning capability"

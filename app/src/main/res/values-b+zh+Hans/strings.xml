@@ -150,8 +150,11 @@
   <string name="notification_channel_privileged">"Shizuku 特权引擎常驻与暂停"</string>
   <string name="overlay_exit">"退出广告"</string>
   <string name="overlay_exit_description">"退出广告，返回一次；长按立即暂停净启"</string>
-  <string name="tile_running">"净启 · 点按暂停"</string>
-  <string name="tile_paused">"净启 · 已暂停"</string>
+  <string name="tile_label">"净启"</string>
+  <string name="tile_running">"运行中 · 点按暂停"</string>
+  <string name="tile_paused">"已暂停 · 点按启动"</string>
+  <string name="tile_need_accessibility">"净启"</string>
+  <string name="tile_need_accessibility_hint">"未启用无障碍，点按开启"</string>
   <string name="dns_title">可选 Private DNS</string>
   <string name="dns_intro">默认关闭，仅主用户 Android 9+。通过 Shizuku 修改系统的加密 DNS 主机名，不使用 VPN，也不禁用应用组件。DNS 只能过滤部分域名，不能保证去广告；所选提供商可看到 DNS 查询，错误配置可能导致全设备断网。</string>
   <string name="dns_recovery_warning">写入前将原值保存到独立私有恢复记录，不随规则导出或普通重置删除。卸载、清除应用存储或手动删除记录会丢失备份，系统 DNS 不会自动恢复。Shizuku 断开时请到系统网络设置手动恢复。此功能独立于自动点击总开关，暂停点击不会恢复 DNS。</string>
@@ -241,10 +244,10 @@
   <string name="residency_lock_title">"锁定任务"</string>
   <string name="residency_lock_body">"请手动打开系统最近任务列表，长按净启卡片或点菜单查找“锁定”。并非所有系统都支持，锁定也不保证永久驻留。"</string>
   <string name="residency_tile">"快捷开关唤起"</string>
-  <string name="residency_tile_hint">"系统下拉面板 → 编辑 → 添加“净启”；该磁贴只暂停，不静默启用"</string>
+  <string name="residency_tile_hint">"系统下拉面板 → 编辑 → 添加“净启”；一点切换引擎，未授权时引导开启无障碍"</string>
   <string name="residency_tile_title">"快捷设置"</string>
-  <string name="residency_tile_body">"下拉两次通知栏，在编辑磁贴中添加净启。紧急时一按暂停，不会改变白名单或自动授予权限。"</string>
-  <string name="residency_permission">"通知权限：%1$s。可在系统应用信息中调整。没有唤醒锁、保活音乐、透明全屏窗或自动重启。"</string>
+  <string name="residency_tile_body">"下拉两次通知栏，在编辑磁贴中添加净启。一按即可启动或暂停引擎；未启用无障碍时点按跳转系统设置开启，不静默授予权限。"</string>
+  <string name="residency_permission">"通知权限：%1$s。可在系统应用信息中调整。没有唤醒锁、保活音乐或透明全屏窗；保活由无障碍前台服务与开机自启动承担。"</string>
   <string name="residency_allowed">"已允许"</string>
   <string name="residency_denied">"未允许"</string>
   <string name="residency_title">"保活策略与系统引导"</string>

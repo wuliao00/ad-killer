@@ -37,6 +37,8 @@ public final class RoiTemplate {
         }
     }
     private static final int SIDE=32,MAX_ROIS=32;
+    /** Reference contrast below the match threshold can never yield a similar candidate (see compare). */
+    private static final double NO_MATCH_CONTRAST=10.0;
     private static final double[][] COS=cosines();
     private final byte[] gray;
     private final long hash;
@@ -111,7 +113,16 @@ public final class RoiTemplate {
         return new Result(Status.INCOMPLETE,Collections.emptyList(),failureOf(failure));
     }
     public static Result analyze(Pixels pixels,Roi reference,List<Roi> candidates,Budget budget){
-        try{return capture(pixels,reference,budget).compare(pixels,candidates,budget);}
+        try{
+            RoiTemplate captured=capture(pixels,reference,budget);
+            // A reference whose contrast is below the match threshold (compare's similar rule requires
+            // contrast>=10) can never produce a similar candidate, so the per-candidate capture+compare
+            // loop would only spend budget to produce zero matches. Skip it and return the equivalent
+            // empty COMPLETE result. Candidate validation still runs through compare when not skipped.
+            if(candidates!=null && candidates.size()<=MAX_ROIS && captured.contrast<NO_MATCH_CONTRAST)
+                return new Result(Status.COMPLETE,Collections.emptyList());
+            return captured.compare(pixels,candidates,budget);
+        }
         catch(RuntimeException unavailable){return failed(unavailable);}
     }
     public static final class Extraction {

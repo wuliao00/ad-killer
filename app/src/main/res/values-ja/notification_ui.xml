@@ -8,6 +8,9 @@
     <string name="notification_channel_privileged">"Shizuku 特権エンジンの常駐と一時停止"</string>
     <string name="overlay_exit">"広告を終了"</string>
     <string name="overlay_exit_description">"1回戻って広告を終了。長押しですぐに Jingqi を一時停止"</string>
-    <string name="tile_running">"Jingqi · タップして一時停止"</string>
-    <string name="tile_paused">"Jingqi · 一時停止中"</string>
+    <string name="tile_label">"Jingqi"</string>
+    <string name="tile_running">"実行中 · タップで一時停止"</string>
+    <string name="tile_paused">"一時停止中 · タップで開始"</string>
+    <string name="tile_need_accessibility">"Jingqi"</string>
+    <string name="tile_need_accessibility_hint">"無障碍有効でない、タップで有効化"</string>
 </resources>

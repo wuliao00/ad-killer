@@ -13,10 +13,14 @@ import android.os.HandlerThread;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityServiceInfo;
 import io.github.adkiller.R;
 import io.github.adkiller.data.Config;
 import io.github.adkiller.data.Store;
+
+import java.util.List;
 
 public final class AdAccessibilityService extends AccessibilityService {
     private static volatile AdAccessibilityService instance;
@@ -213,7 +217,35 @@ public final class AdAccessibilityService extends AccessibilityService {
         getSystemService(NotificationManager.class).createNotificationChannel(
                 new NotificationChannel("service", io.github.adkiller.ui.AppLanguage.wrap(this).getString(R.string.notification_channel_ordinary), NotificationManager.IMPORTANCE_LOW));
         handler.post(engine::reset);
+        // Drive the full keep-alive set from the accessibility authority: the foreground keep-alive
+        // service (process kept alive + foreground exemption) and the engine host. Boot auto-start is
+        // armed by BootReceiver from the persisted auto-start switch; battery exemption is requested
+        // through the user-gesture UI/tile path.
+        KeepAliveController.restart(getApplicationContext());
+        EngineHostService.start(getApplicationContext());
         updateNotification();
+    }
+
+    @Override protected void onServiceDisconnected() {
+        alive = false;
+        instance = null;
+        if (store != null) store.refreshStatus();
+        // Stop every keep-alive channel with the accessibility authority.
+        stopService(new Intent(this, KeepAliveService.class));
+    }
+
+    /** True when this app's accessibility service is currently enabled in the system settings. */
+    public static boolean isEnabled(Context context) {
+        List<AccessibilityServiceInfo> enabled = context.getSystemService(AccessibilityManager.class)
+                .getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK);
+        for (AccessibilityServiceInfo info : enabled) {
+            if (info.getResolveInfo() != null
+                    && context.getPackageName().equals(info.getResolveInfo().serviceInfo.packageName)
+                    && AdAccessibilityService.class.getName().equals(info.getResolveInfo().serviceInfo.name)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void updateNotification() {
