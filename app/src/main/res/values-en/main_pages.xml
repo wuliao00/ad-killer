@@ -27,6 +27,8 @@
     <string name="apps_example">"For example, com.example.reader"</string>
     <string name="apps_manual_title">"Add app manually"</string>
     <string name="apps_invalid">"Enter a full package name; wildcards are not allowed"</string>
+    <string name="apps_quick_toggle">"%1$s, quick toggle"</string>
+    <string name="apps_save_failed">"Save failed, try again"</string>
     <string name="rules_title">"Know exactly what your rules do"</string>
     <string name="rules_subtitle">"LOCAL RULES / Rule workspace"</string>
     <string name="rules_builtin">"Conservative built-in rules"</string>

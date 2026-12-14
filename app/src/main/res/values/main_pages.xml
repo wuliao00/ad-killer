@@ -27,6 +27,8 @@
     <string name="apps_example">"例如 com.example.reader"</string>
     <string name="apps_manual_title">"手动添加应用"</string>
     <string name="apps_invalid">"请输入完整包名，不能使用通配符"</string>
+    <string name="apps_quick_toggle">"%1$s，快捷开关"</string>
+    <string name="apps_save_failed">"保存失败，请重试"</string>
     <string name="rules_title">"规则透明，操作才安心"</string>
     <string name="rules_subtitle">"LOCAL RULES  /  规则工作台"</string>
     <string name="rules_builtin">"保守内置规则"</string>

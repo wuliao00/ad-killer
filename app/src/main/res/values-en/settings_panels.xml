@@ -39,6 +39,10 @@
     <string name="residency_battery">"Battery optimization"</string>
     <string name="residency_battery_exempt">"System reports: not optimized"</string>
     <string name="residency_battery_maybe">"System reports: may still be optimized; exemption may increase battery use"</string>
+    <string name="residency_keepalive_request">"Request keep-alive via accessibility"</string>
+    <string name="residency_keepalive_service_off">"Enable the accessibility service first"</string>
+    <string name="residency_keepalive_granted">"Battery exemption requested; keep-alive enabled"</string>
+    <string name="residency_keepalive_denied">"Not exempted; enable manually in system settings"</string>
     <string name="residency_autostart">"Autostart / background operation"</string>
     <string name="residency_autostart_hint">"OEM settings vary. Open App info and configure manually. This app does not receive boot broadcasts."</string>
     <string name="residency_lock">"Lock recent task"</string>

@@ -15,14 +15,15 @@ public final class AdDismissPolicyTest {
             assertFalse(label,Policy.builtInMatches(label));
     }
     @Test public void explicitCloseOnlyAndConsistentChannels() {
-        for(String label:new String[]{"关闭广告","关闭此广告","关闭弹窗广告","Close ad","Dismiss ad"}) {
-            assertTrue(AdClosePolicy.label(label,null));
+        for(String label:new String[]{"关闭广告","关闭此广告","关闭弹窗广告","关闭此","关闭弹窗",
+                "Close ad","Dismiss ad","稍后","稍后再看","Later"}) {
+            assertTrue(label,AdClosePolicy.label(label,null));
             assertTrue(AdClosePolicy.label(null,label));
             assertEquals("builtin.ad_close",rule(null,label,true));
             assertNull(rule(label,null,false));
             assertFalse(Policy.builtInMatches(label)); // no L2/reference/memo geometry expansion
         }
-        for(String label:new String[]{"×","X","关闭","关闭弹窗","取消","全部收下","关闭并领取","关闭广告详情","Close","","ad_close"})
+        for(String label:new String[]{"×","X","关闭","取消","全部收下","关闭并领取","关闭广告详情","Close","Dismiss","","ad_close"})
             assertFalse(label,AdClosePolicy.label(label,null));
         assertFalse(AdClosePolicy.label("关闭广告","领取优惠"));
         assertFalse(AdClosePolicy.label("全部收下","关闭广告"));

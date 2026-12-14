@@ -74,6 +74,7 @@ public final class MainActivity extends LocalizedActivity {
     private boolean appsLoaded;
     private boolean appsComplete;
     private String appFilter = "";
+    private long lastSwitchClick = -1000;
     private boolean shizukuListeners;
     private boolean pendingPrivileged;
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener statusListener = (prefs, key) -> {
@@ -425,10 +426,33 @@ public final class MainActivity extends LocalizedActivity {
             TextView pkg = text(app.pkg, 12, MUTED, false); pkg.setMaxLines(2); names.addView(pkg);
             row.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
             String status = c.whitelist.contains(app.pkg) ? getString(R.string.home_allowlist) : c.enabledApps.contains(app.pkg) ? getString(R.string.status_enabled) : getString(R.string.status_disabled);
-            TextView state = text(status + "  ›", 12, c.enabledApps.contains(app.pkg) && !c.whitelist.contains(app.pkg) ? GREEN : MUTED, true);
+            final TextView state = text(status + "  ›", 12, c.enabledApps.contains(app.pkg) && !c.whitelist.contains(app.pkg) ? GREEN : MUTED, true);
             row.addView(state);
+            final boolean wasEnabled = c.enabledApps.contains(app.pkg);
+            final Switch quick = new Switch(this);
+            quick.setMinHeight(dp(48));
+            quick.setPadding(dp(6), 0, dp(6), 0);
+            quick.setContentDescription(getString(R.string.apps_quick_toggle, app.label));
+            quick.setChecked(wasEnabled);
+            quick.setOnClickListener(v -> { lastSwitchClick = android.os.SystemClock.uptimeMillis(); });
+            quick.setOnCheckedChangeListener((v, checked) -> {
+                Config latest = store.load();
+                latest.bulkScopeConfirmed = false;
+                latest.enabledApps.remove(app.pkg);
+                if (checked) { latest.whitelist.remove(app.pkg); latest.enabledApps.add(app.pkg); }
+                try { store.save(latest); }
+                catch (IllegalArgumentException tooLarge) { v.setChecked(!checked); toast(getString(R.string.apps_save_failed)); return; }
+                String newStatus = latest.whitelist.contains(app.pkg) ? getString(R.string.home_allowlist)
+                        : latest.enabledApps.contains(app.pkg) ? getString(R.string.status_enabled) : getString(R.string.status_disabled);
+                state.setText(newStatus + "  ›");
+                state.setTextColor(latest.enabledApps.contains(app.pkg) && !latest.whitelist.contains(app.pkg) ? GREEN : MUTED);
+            });
+            row.addView(quick, new LinearLayout.LayoutParams(dp(56), dp(48)));
             item.addView(row);
-            item.setOnClickListener(v -> packageDialog(app.pkg, app.label));
+            item.setOnClickListener(v -> {
+                if (android.os.SystemClock.uptimeMillis() - lastSwitchClick < 800) return;
+                packageDialog(app.pkg, app.label);
+            });
             UiMotion.touch(item);
             item.setContentDescription(getString(R.string.apps_description,app.label,status));
             marginAdd(appRows, item, 8);
@@ -741,6 +765,12 @@ public final class MainActivity extends LocalizedActivity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == AdAccessibilityService.REQ_KEEPALIVE) {
+            boolean exempt = getSystemService(android.os.PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
+            toast(exempt ? getString(R.string.residency_keepalive_granted) : getString(R.string.residency_keepalive_denied));
+            store.refreshStatus();
+            return;
+        }
         if (result != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
         if (request == EXPORT) {
@@ -854,6 +884,7 @@ public final class MainActivity extends LocalizedActivity {
         divider(body);
         android.os.PowerManager power=getSystemService(android.os.PowerManager.class);
         action(body,"S",getString(R.string.residency_battery),power.isIgnoringBatteryOptimizations(getPackageName())?getString(R.string.residency_battery_exempt):getString(R.string.residency_battery_maybe),getString(R.string.common_manage),()->openSetting(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)));
+        marginAdd(body,button(getString(R.string.residency_keepalive_request),true,()->AdAccessibilityService.requestKeepAlive(this)),12);
         divider(body);
         action(body,"i",getString(R.string.residency_autostart),getString(R.string.residency_autostart_hint),getString(R.string.common_manage),this::appDetails);
         divider(body);

@@ -39,6 +39,10 @@
     <string name="residency_battery">"バッテリー最適化"</string>
     <string name="residency_battery_exempt">"システムの報告：最適化なし"</string>
     <string name="residency_battery_maybe">"システムの報告：最適化の可能性あり。除外は電池消費を増やす場合があります"</string>
+    <string name="residency_keepalive_request">"ユーザー補助で常駐を申請"</string>
+    <string name="residency_keepalive_service_off">"先にユーザー補助を有効にしてください"</string>
+    <string name="residency_keepalive_granted">"電池除外を申請しました。常駐を有効にしました"</string>
+    <string name="residency_keepalive_denied">"除外されませんでした。システム設定で手動有効化してください"</string>
     <string name="residency_autostart">"自動起動／バックグラウンド実行"</string>
     <string name="residency_autostart_hint">"メーカーで設定が異なるため、アプリ情報で手動設定してください。本アプリは起動完了ブロードキャストを受信しません。"</string>
     <string name="residency_lock">"最近のタスクを固定"</string>

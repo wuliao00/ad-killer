@@ -39,6 +39,10 @@
     <string name="residency_battery">"电池优化"</string>
     <string name="residency_battery_exempt">"系统报告：未优化"</string>
     <string name="residency_battery_maybe">"系统报告：仍可能被优化；豁免会增加耗电风险"</string>
+    <string name="residency_keepalive_request">"通过无障碍申请保活"</string>
+    <string name="residency_keepalive_service_off">"请先开启无障碍服务"</string>
+    <string name="residency_keepalive_granted">"已申请电池豁免，系统保活已开启"</string>
+    <string name="residency_keepalive_denied">"未获得豁免，可在系统设置手动开启"</string>
     <string name="residency_autostart">"允许自启动 / 后台运行"</string>
     <string name="residency_autostart_hint">"厂商入口不统一，打开应用信息后手动设置；本应用不接收开机广播"</string>
     <string name="residency_lock">"锁定最近任务"</string>

@@ -27,6 +27,8 @@
     <string name="apps_example">"例：com.example.reader"</string>
     <string name="apps_manual_title">"アプリを手動追加"</string>
     <string name="apps_invalid">"完全なパッケージ名を入力してください。ワイルドカードは使えません"</string>
+    <string name="apps_quick_toggle">"%1$s、クイックスイッチ"</string>
+    <string name="apps_save_failed">"保存に失敗しました。再試行してください"</string>
     <string name="rules_title">"動作がわかるルールを"</string>
     <string name="rules_subtitle">"LOCAL RULES / ルール管理"</string>
     <string name="rules_builtin">"保守的な内蔵ルール"</string>

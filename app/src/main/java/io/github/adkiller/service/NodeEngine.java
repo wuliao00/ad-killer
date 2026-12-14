@@ -701,6 +701,16 @@ public final class NodeEngine {
                 && io.github.adkiller.core.AdClosePolicy.bounds(bounds.left,bounds.top,bounds.right,bounds.bottom,
                         window.left,window.top,window.right,window.bottom);
         if(safe(bounds,window))return true;
+        // Image-based skip controls carry no text; an explicit "跳过/Skip" description in the bounded
+        // lower-centre band is a legitimate dismiss target, not a coordinate or icon guess. Text skip
+        // controls keep the strict upper-right region above. Bounded area/width/height, no fallback.
+        if(!videoMode && !adClose) {
+            String nodeText=node.getText()==null?"":node.getText().toString().trim();
+            if(nodeText.isEmpty() && node.getContentDescription()!=null
+                    && io.github.adkiller.core.Policy.builtInMatches(node.getContentDescription().toString().trim())
+                    && io.github.adkiller.core.AdClosePolicy.bounds(bounds.left,bounds.top,bounds.right,bounds.bottom,
+                            window.left,window.top,window.right,window.bottom))return true;
+        }
         String label=node.getText()==null?"":node.getText().toString().trim();
         if(label.isEmpty() && node.getContentDescription()!=null)label=node.getContentDescription().toString().trim();
         if(!videoMode || !VideoPolicy.explicitPlayerSkip(pkg,node.getViewIdResourceName(),label)

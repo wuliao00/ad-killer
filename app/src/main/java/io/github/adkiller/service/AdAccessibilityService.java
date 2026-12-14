@@ -1,15 +1,18 @@
 package io.github.adkiller.service;
 
 import android.accessibilityservice.AccessibilityService;
+import android.app.Activity;
 import android.app.KeyguardManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.PowerManager;
+import android.provider.Settings;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import io.github.adkiller.R;
@@ -105,6 +108,31 @@ public final class AdAccessibilityService extends AccessibilityService {
             new Handler(android.os.Looper.getMainLooper()).post(() -> android.widget.Toast.makeText(service,
                     io.github.adkiller.ui.ServiceMessageUi.backResult(service,done), android.widget.Toast.LENGTH_SHORT).show());
         });
+    }
+    /** Request programmatic battery-optimization exemption, driven by the live accessibility service.
+     *  The system confirmation is user-driven; no wake lock, no polling, no coordinate or privilege guessing. */
+    public static final int REQ_KEEPALIVE = 102;
+    public static void requestKeepAlive(Activity activity) {
+        AdAccessibilityService service = instance;
+        if (service == null || !service.alive) {
+            android.widget.Toast.makeText(activity, activity.getString(R.string.residency_keepalive_service_off), android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        PowerManager pm = (PowerManager) service.getSystemService(android.content.Context.POWER_SERVICE);
+        String pkg = service.getPackageName();
+        if (pm.isIgnoringBatteryOptimizations(pkg)) {
+            android.widget.Toast.makeText(activity, activity.getString(R.string.residency_battery_exempt), android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            PendingIntent pending = pm.requestIgnoreBatteryOptimizations(pkg);
+            if (pending != null) {
+                activity.startIntentSenderForResult(pending.getIntentSender(), REQ_KEEPALIVE, null, 0, 0, null);
+                return;
+            }
+        } catch (RuntimeException ignored) { /* Fall through to the system settings page. */ }
+        try { activity.startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }
+        catch (RuntimeException ignored) { /* No battery-optimization entry on this device. */ }
     }
     private Store store;
     private SharedPreferences preferences;

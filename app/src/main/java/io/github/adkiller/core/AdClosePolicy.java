@@ -3,11 +3,16 @@ package io.github.adkiller.core;
 /** Explicit ad dismissal only. X/close/resource-ID guesses and coordinate fallback are not evidence. */
 public final class AdClosePolicy {
     private AdClosePolicy() {}
+    /** Bounded explicit close labels. Image buttons carry no text, so a precise description is the only evidence.
+     *  Bare close verbs ("关闭"/"Close"/"Dismiss") stay rejected: they are not an explicit ad-close label and a
+     *  misleading generic close can smuggle a sensitive action. "×"/"X"/resource IDs are never accepted either. */
     private static boolean explicit(String value) {
         if(value==null || value.length()>32)return false;
         String label=value.trim();
         return "关闭广告".equals(label) || "关闭此广告".equals(label) || "关闭弹窗广告".equals(label)
-                || "Close ad".equalsIgnoreCase(label) || "Dismiss ad".equalsIgnoreCase(label);
+                || "关闭此".equals(label) || "关闭弹窗".equals(label)
+                || "Close ad".equalsIgnoreCase(label) || "Dismiss ad".equalsIgnoreCase(label)
+                || "稍后".equals(label) || "稍后再看".equals(label) || "Later".equalsIgnoreCase(label);
     }
     /** Empty image-button text is fine only with an explicit description. Conflicting channels refuse. */
     public static boolean label(String text,String description) {
