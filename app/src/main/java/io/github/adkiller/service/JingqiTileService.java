@@ -1,5 +1,6 @@
 package io.github.adkiller.service;
 
+import android.content.ComponentName;
 import android.content.Intent;
 import android.provider.Settings;
 import android.service.quicksettings.Tile;
@@ -50,7 +51,7 @@ public final class JingqiTileService extends TileService {
         }
         store.refreshStatus();
         // Ask the system to re-read our state so the tile flips immediately.
-        requestListeningState(this);
+        requestListeningState(this, new ComponentName(this, JingqiTileService.class));
         updateTile();
     }
 
@@ -88,14 +89,11 @@ public final class JingqiTileService extends TileService {
         tile.setState(accessibility ? (running ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE)
                 : Tile.STATE_UNAVAILABLE);
         if (!accessibility) {
-            tile.setLabel(getString(io.github.adkiller.R.string.tile_need_accessibility));
-            tile.setContentText(getString(io.github.adkiller.R.string.tile_need_accessibility_hint));
+            tile.setLabel(getString(io.github.adkiller.R.string.tile_need_accessibility_hint));
         } else if (running) {
-            tile.setLabel(getString(io.github.adkiller.R.string.tile_label));
-            tile.setContentText(getString(io.github.adkiller.R.string.tile_running));
+            tile.setLabel(getString(io.github.adkiller.R.string.tile_running));
         } else {
-            tile.setLabel(getString(io.github.adkiller.R.string.tile_label));
-            tile.setContentText(getString(io.github.adkiller.R.string.tile_paused));
+            tile.setLabel(getString(io.github.adkiller.R.string.tile_paused));
         }
         tile.updateTile();
     }
