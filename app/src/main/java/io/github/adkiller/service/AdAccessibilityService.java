@@ -227,12 +227,13 @@ public final class AdAccessibilityService extends AccessibilityService {
         updateNotification();
     }
 
-    @Override public void onServiceDisconnected() {
+    @Override public boolean onUnbind(Intent intent) {
         alive = false;
         instance = null;
         if (store != null) store.refreshStatus();
-        // Stop every keep-alive channel with the accessibility authority.
+        // Stop every keep-alive channel when the accessibility service is shut down.
         stopService(new Intent(this, KeepAliveService.class));
+        return super.onUnbind(intent);
     }
 
     /** True when this app's accessibility service is currently enabled in the system settings. */
