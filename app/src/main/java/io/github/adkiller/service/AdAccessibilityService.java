@@ -6,7 +6,6 @@ import android.app.KeyguardManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Handler;
@@ -125,12 +124,11 @@ public final class AdAccessibilityService extends AccessibilityService {
             return;
         }
         try {
-            PendingIntent pending = pm.requestIgnoreBatteryOptimizations(pkg);
-            if (pending != null) {
-                activity.startIntentSenderForResult(pending.getIntentSender(), REQ_KEEPALIVE, null, 0, 0, null);
-                return;
-            }
-        } catch (RuntimeException ignored) { /* Fall through to the system settings page. */ }
+            activity.startActivityForResult(
+                    new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:" + pkg)),
+                    REQ_KEEPALIVE);
+            return;
+        } catch (RuntimeException ignored) { /* Fall through to the battery-optimization settings page. */ }
         try { activity.startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }
         catch (RuntimeException ignored) { /* No battery-optimization entry on this device. */ }
     }
