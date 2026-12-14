@@ -52,23 +52,6 @@ public final class RoiComponents {
                 int value=gray[i]&255;
                 labels[i]=(byte)(value<=mean-DELTA?1:value>=mean+DELTA?2:0);
             }
-            // Trim fully-empty side columns so the component scan only covers columns that carry a
-            // foreground cell. Pure bounded-work reduction: no pixel is re-read, no threshold, polarity
-            // or component result changes; the reported sampledWidth reflects the trimmed grid.
-            budget.tick(1);
-            if(width>1){
-                int minCol=width,maxCol=-1;
-                for(int x=0;x<width;x++){
-                    boolean used=false;
-                    for(int y=0;y<height && !used;y++)if(labels[y*width+x]!=0)used=true;
-                    if(used){if(x<minCol)minCol=x;if(x>maxCol)maxCol=x;}
-                }
-                if(maxCol>=minCol && maxCol-minCol+1<width){
-                    int tight=maxCol-minCol+1;byte[] tightLabels=new byte[height*tight];
-                    for(int y=0;y<height;y++)for(int x=0;x<tight;x++)tightLabels[y*tight+x]=labels[y*width+minCol+x];
-                    labels=tightLabels;width=tight;size=height*width;
-                }
-            }
             stage=Stage.COMPONENTS;int components=0,dark=0,light=0,foreground=0,largest=0;
             for(int start=0;start<size;start++){
                 if(start%width==0)budget.tick(width);

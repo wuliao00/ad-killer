@@ -227,7 +227,7 @@ public final class AdAccessibilityService extends AccessibilityService {
         updateNotification();
     }
 
-    @Override protected void onServiceDisconnected() {
+    @Override public void onServiceDisconnected() {
         alive = false;
         instance = null;
         if (store != null) store.refreshStatus();
