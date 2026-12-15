@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manual_title">"Jingqi · manual safety fixture"</string>
+    <string name="manual_notice">"This is not an ad or a complete product. It does not connect to Shizuku, enable Jingqi or save results. Pause Jingqi first, select only io.github.adkiller.fixture, and exclude other apps. The menu itself has no skip target. Test only after deliberately entering a scene below."</string>
+    <string name="manual_single">"P1 · single target: hides after click"</string>
+    <string name="manual_persistent">"P1 · persistent target: no repeated clicks"</string>
+    <string name="manual_chain">"P2 · three-step fixture chain: next appears after hide"</string>
+    <string name="manual_chain_keep">"P2 · first target remains: no successor progression"</string>
+    <string name="manual_editable">"P7 · editable negative case: no retained capture"</string>
+    <string name="manual_secure">"P7 · secure-window negative case: no retained capture"</string>
+    <string name="manual_footer">"Back returns to this menu. Re-entry, rotation or system recreation resets counters; a reset is not evidence that no action happened. Do not manually press skip targets and report them as automatic actions. Target literals and fixture-*-count counters are fixed, not translated. Pause or revocation must prevent further actions. Record failures and untested cases. There are no real rewards, accounts or payments; this cannot establish ad accuracy, reward retention, OEM survival or power acceptance."</string>
+</resources>

@@ -1,0 +1,22 @@
+<resources>
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#176D59</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">#F6F7F9</item>
+        <item name="android:navigationBarColor">#F6F7F9</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowBackground">#F6F7F9</item>
+    </style>
+    <style name="AppThemeDark" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#8FD6BA</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">#111916</item>
+        <item name="android:navigationBarColor">#111916</item>
+        <item name="android:windowBackground">#111916</item>
+    </style>
+    <style name="AppThemeDynamic" parent="AppTheme" />
+    <style name="AppThemeDarkDynamic" parent="AppThemeDark" />
+    <string name="accessibility_description">仅在开启总开关并明确选择的非白名单应用中，根据窗口状态/窗口变化事件，短时查找安全的明确跳过控件。不监听内容变化；同一窗口较晚出现或不可访问的广告可能遗漏。可另行确认实验性视频/B站规则或手动返回一次，不保证奖励和原位置。自动匹配在内存读取文字/ID，不联网或保存页面。Android 14+ 单独确认的窗口定格会先暂停，图片仅内存最多60秒，输入/密码/安全窗口拒绝；仅明确保存的禁用规则持久化，自绘隐私未必可识别。可选本地诊断仅保存包名、事件时间或结构摘要。自动点击可随时暂停。另行确认的 Shizuku Private DNS 工具独立于无障碍和点击总开关，暂停不会恢复 DNS，卸载或清除存储前请先恢复。</string>
+</resources>

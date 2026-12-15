@@ -1,0 +1,29 @@
+<resources>
+    <string name="engine_status_not_started">"未起動"</string>
+    <string name="engine_status_selected">"特権エンジンを選択済み · 未起動"</string>
+    <string name="engine_status_manual_start">"一時停止中 · 特権バックグラウンドサービスを手動で起動してください"</string>
+    <string name="engine_status_connecting">"Shizuku に接続中…"</string>
+    <string name="engine_status_running">"実行中 · Shizuku 特権エンジン"</string>
+    <string name="engine_status_incompatible">"接続失敗 · システム非対応、または他の UI 自動操作ツールが使用中です。ユーザー補助エンジンへ手動で切り替えてください。"</string>
+    <string name="engine_status_back_failed">"戻る操作の要求に失敗 · 一時停止中"</string>
+    <string name="engine_status_timeout">"接続がタイムアウト · 一時停止中。Shizuku を確認するか、ユーザー補助へ切り替えてください。"</string>
+    <string name="engine_status_binder_dead">"Shizuku が切断されました · 一時停止中"</string>
+    <string name="engine_status_permission_lost">"Shizuku の権限が無効になりました · 一時停止中"</string>
+    <string name="engine_status_process_exited">"特権プロセスが終了 · 一時停止中"</string>
+    <string name="engine_status_connection_failed">"特権プロセスへの接続に失敗 · 一時停止中"</string>
+    <string name="engine_status_disconnected">"特権接続が切れました · 一時停止中"</string>
+    <string name="engine_status_primary_user_only">"特権モードは現在メインユーザーのみ対応し、仕事用プロファイルは非対応です · 一時停止中"</string>
+    <string name="engine_status_unavailable">"Shizuku が未許可、または未起動です · 一時停止中"</string>
+    <string name="engine_status_configuration_failed">"特権エンジンの設定に失敗 · 一時停止中"</string>
+    <string name="engine_status_bind_failed">"Shizuku の特権プロセスにバインドできません · 一時停止中"</string>
+    <string name="engine_status_released">"一時停止中 · 特権接続を解放済み"</string>
+    <string name="engine_status_unknown">"認識できない診断状態です。実際のエンジンと権限を確認してください。この表示だけでは実行中か一時停止中かを判断できません。"</string>
+    <string name="history_outcome_confirmed">"対象の消失を確認済み"</string>
+    <string name="history_outcome_unconfirmed">"対象の消失は未確認"</string>
+    <string name="history_outcome_legacy_accepted">"旧記録：要求は受理済み（消失は未検証）"</string>
+    <string name="history_outcome_legacy_rejected">"旧記録：要求は受理されませんでした"</string>
+    <string name="history_outcome_unknown">"不明な検証方式（消失確認済みとは扱いません）"</string>
+    <string name="history_unreadable">"記録を読み取れません。破損、非対応形式、または容量超過が考えられます。データは削除しておらず、空の履歴とは扱いません。"</string>
+    <string name="history_verification_hint">"「確認済み」は元の対象が 2 回の消失確認を通過したという意味で、広告のスキップや報酬獲得を証明しません。旧記録は操作要求のみを示します。日時は現在の表示言語と端末のタイムゾーンで表示し、パッケージ名は変更しません。"</string>
+    <string name="history_entry">"%1$s · %2$s\n%3$s"</string>
+</resources>

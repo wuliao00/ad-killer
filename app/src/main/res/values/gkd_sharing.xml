@@ -1,0 +1,4 @@
+<resources>
+    <string name="rules_sharing_source_mode">" · v8 共享组须全部启用"</string>
+    <string name="rules_sharing_source_hint">"\n共享 v8：次数与冷却单元按来源声明次序逐条绑定，后续重绑定不会反向改写已绑定单元；不是递归合并。仅同组最多32条、相同重置模式，全部成员须显式启用；缺失、冲突或禁用任何成员时整组不执行。仍受单会话一次尝试及全部安全门禁限制，不启用 preKeys、跨组依赖、全局组或动作链。"</string>
+</resources>

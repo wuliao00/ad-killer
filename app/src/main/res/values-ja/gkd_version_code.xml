@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rules_version_code_hint">\n新形式のバージョンコード条件：ルールの matcher 全体がグループを置換します。最小/最大値は境界を含み、除外が優先、空の include はすべて拒否します。0–2147483647 の整数、各リスト最大 100 件のみ。情報不明や操作前の変更時は拒否します。旧 versionCodes/excludeVersionCodes と混在できません。完全な GKD コンテキストやスケジューラではありません。条件原文は翻訳しません。</string>
+</resources>

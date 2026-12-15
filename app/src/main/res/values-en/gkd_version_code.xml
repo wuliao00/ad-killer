@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rules_version_code_hint">\nModern version-code conditions: the whole rule matcher replaces the group. Minimum/maximum are inclusive; exclusion wins; empty include denies all. Only integers 0–2147483647, at most 100 per list. Unknown or changed metadata refuses action. Do not mix with legacy versionCodes/excludeVersionCodes. This is not full GKD context or scheduling. Original conditions are not translated.</string>
+</resources>

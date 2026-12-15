@@ -1,0 +1,4 @@
+<resources>
+    <string name="rules_sharing_source_mode">" · v8 shared group requires all members enabled"</string>
+    <string name="rules_sharing_source_hint">"\nSharing v8: count and cooldown cells bind once in source declaration order. Later rebinding does not rewrite earlier aliases; this is not a recursive merge. Same group only, at most 32 rules with one reset mode; every member must be explicitly enabled. Missing, conflicting or disabled members block the whole group. The one-attempt session cap and all safety gates remain. No preKeys, cross-group dependencies, global groups or action chains."</string>
+</resources>

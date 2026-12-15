@@ -1,0 +1,347 @@
+{
+  "schema": 1,
+  "sourceSha": "ca71c5f0d3daa48f12eb2ef4b86cebd29a6d00b0",
+  "runId": 47843915474,
+  "attempt": 1,
+  "conclusion": "failure",
+  "runUrl": "https://github.com/wuliao00/ad-killer/actions/runs/47843915474",
+  "build": {
+    "checkId": 146714498127,
+    "conclusion": "success"
+  },
+  "matrix": [
+    {
+      "api": 26,
+      "checkId": 146723663986,
+      "conclusion": "success",
+      "suite": {
+        "complete": true,
+        "passed": true,
+        "schema": 1,
+        "screenshotPullPassed": true,
+        "screenshots": 77,
+        "setupFailures": [],
+        "stages": [
+          {
+            "exitCode": 0,
+            "name": "learning-capture",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "cascade",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "memo",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "activity-scope",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "prerequisites",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "advanced",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "private-dns",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "locales",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "default",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "dark",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "dark-dynamic",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "large-font",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "compact-large",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "reduced-motion",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "tablet",
+            "passed": true,
+            "timedOut": false
+          }
+        ]
+      }
+    },
+    {
+      "api": 34,
+      "checkId": 146727949138,
+      "conclusion": "success",
+      "suite": {
+        "complete": true,
+        "passed": true,
+        "schema": 1,
+        "screenshotPullPassed": true,
+        "screenshots": 77,
+        "setupFailures": [],
+        "stages": [
+          {
+            "exitCode": 0,
+            "name": "learning-capture",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "cascade",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "memo",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "activity-scope",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "prerequisites",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "advanced",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "private-dns",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "locales",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "default",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "dark",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "dark-dynamic",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "large-font",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "compact-large",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "reduced-motion",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "tablet",
+            "passed": true,
+            "timedOut": false
+          }
+        ]
+      }
+    },
+    {
+      "api": 35,
+      "checkId": 146726256694,
+      "conclusion": "failure",
+      "suite": {
+        "complete": true,
+        "passed": false,
+        "schema": 1,
+        "screenshotPullPassed": true,
+        "screenshots": 77,
+        "setupFailures": [],
+        "stages": [
+          {
+            "exitCode": 0,
+            "name": "learning-capture",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "cascade",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "memo",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "activity-scope",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "prerequisites",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "advanced",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "private-dns",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "locales",
+            "passed": false,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "default",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "dark",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "dark-dynamic",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "large-font",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "compact-large",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "reduced-motion",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "tablet",
+            "passed": true,
+            "timedOut": false
+          }
+        ]
+      }
+    }
+  ],
+  "releasePublished": false,
+  "unchangedRerunRequested": false,
+  "failure": {
+    "api": 35,
+    "stage": "locales",
+    "kind": "strict RoiComponents TIME refusal",
+    "phase": "THRESHOLD",
+    "wallNs": 150249187,
+    "threadCpuNs": 4254923,
+    "checkpointBasis": "REFUSED_CHECK",
+    "observedElapsedNs": 150124857,
+    "gapSinceAcceptedNs": 61660039,
+    "chargedOps": 8002,
+    "requestedOps": 64,
+    "rootCause": "unknown; relative timings alone cannot identify scheduling, GC, pixel-read blocking or other cause",
+    "budgetChanged": false,
+    "partialResultTreatedAsSuccess": false
+  }
+}

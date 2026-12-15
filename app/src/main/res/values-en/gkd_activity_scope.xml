@@ -1,0 +1,3 @@
+<resources>
+    <string name="rules_activity_prefix_hint">"\nActivity prefix scope (v12): expand a leading dot, then literal startsWith; not exact equality or regex. Rule include/exclude fields independently override the group. Empty arrays clear that field; exclusion wins. Group/rule only, 100/list and 250 characters/prefix. Unknown or out-of-package Activity refuses. Names come from current-window events, not an independent top-task lookup; full-tree and authorization checks still apply. Shared scopes must agree. Stored old rules keep exact/intersection semantics."</string>
+</resources>

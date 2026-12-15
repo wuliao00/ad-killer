@@ -1,0 +1,11 @@
+<resources>
+    <string name="learn_ref_prepare">"候補の参照を保持… · メモリのみ"</string>
+    <string name="learn_ref_notice">"別途確認：選択ROIの32×32グレースケール特徴とハッシュを保持します。グレースケールにも情報が残る場合があります。参照は1件のみ、元画像の撮影から60秒で失効し、この画面を離れても一時保持します。次も自分で撮影し、同じアプリ・寸法・設定・ノード識別の候補のみ比較できます。ファイル保存・追加撮影・操作は行いません。いつでも消去でき、画面オフ・設定変更・サービス中断でも消去します。"</string>
+    <string name="learn_ref_confirm">"参照の保持を確認 · 自動化なし"</string>
+    <string name="learn_ref_cancel">"保持をキャンセル"</string>
+    <string name="learn_ref_compare">"確認済み参照と比較 · 操作なし"</string>
+    <string name="learn_ref_clear">"メモリ内の参照を消去"</string>
+    <string name="learn_ref_kept">"元画像の撮影から60秒まで参照を保持します。次の画像も自分で撮影して比較できます。自動撮影や期限延長は行いません。"</string>
+    <string name="learn_ref_missing">"この静止画に適用できる参照がないか、消去・期限切れになっています。"</string>
+    <string name="learn_ref_report">"フレーム間でノード識別が同じ候補%1$d件を比較し、類似%2$d件。類似性は広告判定や安全なタップの許可ではありません。ルールの保存や操作は行っていません。"</string>
+</resources>

@@ -1,0 +1,3 @@
+<resources>
+    <string name="rules_order_hint">"\nL2 static order: %1$d (lower first; ties keep saved order). This grants no action authority. Local L1 still runs first; priority windows, forced scans and action chains remain unsupported."</string>
+</resources>

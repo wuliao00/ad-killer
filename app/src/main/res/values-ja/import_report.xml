@@ -1,0 +1,39 @@
+<resources>
+    <string name="report_notice">"読み取り専用の互換性概要です。ルール網羅率、現在の実行状態、インポート成功の証明ではありません。集計単位は形式により異なり、除外数にはグローバルグループも含まれるため、単純な合計にはなりません。"</string>
+    <string name="report_unreadable">"項目の欠落、破損、または読み取り上限の超過により概要を表示できません。ルールがゼロという意味ではありません。保存記録は変更していません。元の診断を確認できます。"</string>
+    <string name="report_source">"提供元：%1$s · バージョン %2$d"</string>
+    <string name="report_source_unspecified">"名称なし"</string>
+    <string name="report_format">"形式：%1$s"</string>
+    <string name="report_filter">"アプリの絞り込み：%1$s"</string>
+    <string name="report_counts">"元のアプリ数：%1$d\n元のグループ数：%2$d\n評価したルール：%3$d\n変換したルール：%4$d\n除外した項目：%5$d"</string>
+    <string name="report_reasons">"記録された除外理由"</string>
+    <string name="report_no_reasons">"除外理由の記録はありません。すべてのルールを実行できるという意味ではありません。"</string>
+    <string name="report_count">"%1$s：%2$d"</string>
+    <string name="report_packages">"パッケージ別の変換記録（識別子は原文のまま）"</string>
+    <string name="report_unknown">"不明または新しい形式。許可の根拠にはしません"</string>
+    <string name="report_format_native">"净启のネイティブバックアップ"</string>
+    <string name="report_format_ltt">"李跳跳 JSON（保守的なサブセット）"</string>
+    <string name="report_format_gkd_legacy">"GKD JSON/JSON5（上限付き単一ノードのサブセット）"</string>
+    <string name="report_format_gkd_reference">"GKD JSON/JSON5（上限付きノード・関係セレクターのサブセット）"</string>
+    <string name="report_filter_all">"インストール済みアプリで絞り込まず、静的な互換性評価のみ"</string>
+    <string name="report_filter_launchable">"端末で起動可能なアプリのみ。手動での選択と有効化が必要"</string>
+    <string name="report_reason_global">"グローバルグループを全アプリ対象のクリックに変換しませんでした"</string>
+    <string name="report_reason_package">"無効なパッケージ名、または通常のアプリではありません"</string>
+    <string name="report_reason_not_launchable">"端末で起動可能なアプリの一覧にないため変換しませんでした"</string>
+    <string name="report_reason_fields">"未対応の条件、関連、バージョン名、位置、または操作チェーンを含むためルール全体を除外"</string>
+    <string name="report_reason_scheduling">"未対応の優先・強制スケジュール、または無効な順序指定"</string>
+    <string name="report_reason_action">"ノードの click 以外の操作は実行しません"</string>
+    <string name="report_reason_compound">"複数ノード、anyMatches、またはセレクター欠落を単一ノード照合に縮小できません"</string>
+    <string name="report_reason_capacity">"500 ルールの上限に達しました。黙って切り詰めることはありません"</string>
+    <string name="report_reason_selector">"セレクターまたはコンテキストが実装済みの安全な範囲外です"</string>
+    <string name="report_reason_sharing">"共有グループに無効な参照・キー、リセット条件の相違、未対応条件、または上限超過があり、グループ全体を除外"</string>
+    <string name="report_reason_ltt_hash">"李跳跳のパッケージハッシュが未解決または衝突。パッケージ名は推測しません"</string>
+    <string name="report_reason_ltt_settings">"李跳跳のアプリ動作設定に未対応の項目があります"</string>
+    <string name="report_reason_ltt_popup">"李跳跳のポップアップ操作・条件付き操作には未対応です"</string>
+    <string name="report_reason_ltt_literal">"李跳跳は =完全一致のスキップ文言のみ対応。部分一致、ID、複合照合には広げません"</string>
+    <string name="report_reason_unknown">"不明な診断区分。許可の根拠にはしません。元の診断を確認してください。"</string>
+    <string name="report_raw_action">"元の診断"</string>
+    <string name="report_raw_title">"元のインポート診断（原文）"</string>
+    <string name="report_raw_notice">"提供元のデータと未翻訳の診断を含む元の機械レポートです。読み取り専用であり、実行したり、現在の実行状態やルールの有効化を示したりするものではありません。\n\n"</string>
+    <string name="report_raw_too_large">"元のレポートが表示上限を超えたため、一部だけの表示は行いません。保存記録は変更していません。"</string>
+</resources>

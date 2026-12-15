@@ -1,0 +1,8 @@
+<resources>
+    <string name="advanced_title">"高级订阅动作链 · 实验"</string>
+    <string name="advanced_count">"单独授权 %1$d 个应用 · 默认关闭"</string>
+    <string name="advanced_select">"选择已启用的非白名单应用"</string>
+    <string name="advanced_confirm">"单独授权高级模式？"</string>
+    <string name="advanced_saved">"高级授权已保存，总开关已暂停；请核对规则后手动开启"</string>
+    <string name="advanced_body">"高级模式与默认保守模式分开授权。仅所选、已启用、非白名单应用的完整且全部启用的 preKeys 规则图可继续。10 秒内最多 3 次不同规则动作，每次至少间隔 1500ms；前一动作必须被平台接受，且原目标连续两次消失，才重新读取完整树查询直接后继。不是历史命中或任意新根；失败、未确认、窗口/Activity/版本/配置变化、暂停/锁屏均停止，不重试、不跨窗口续链。普通文字规则/内置识别仍最多一次；不增加坐标、截图或内容事件。可能误触、漏过或损失奖励，确认不保证跳过成功。当前不是完整 GKD 调度：不承诺长时/跨组/任意动作；默认仍按 150/600/1500ms 三次检查，高级续链只在确认后追加一次新查询，最长 10 秒，不轮询。备份/导入清除此授权。确认会暂停总开关，不自动开启；可在应用列表撤销或加入白名单。"</string>
+</resources>

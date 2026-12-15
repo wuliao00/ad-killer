@@ -1,0 +1,4 @@
+<resources>
+    <string name="rules_match_root_true_hint">"\nQuery start matchRoot: true (rule overrides group). Start at the window root; descendants remain queryable. This is not root-only matching. The local safety engine always uses a complete window-root snapshot. No extra action authority or event-source subtree."</string>
+    <string name="rules_match_root_false_hint">"\nQuery start matchRoot: false (rule overrides group). Retain the local complete window-root snapshot as the query start, including descendants. No event-source subtree or extra action authority."</string>
+</resources>

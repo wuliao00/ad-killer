@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manual_title">"Jingqi · 手動安全テスト画面"</string>
+    <string name="manual_notice">"広告でも完成品でもありません。Shizuku 接続、Jingqi の有効化、結果の保存は行いません。まず Jingqi を一時停止し、io.github.adkiller.fixture だけを選択してください。メニューにはスキップ対象がありません。下の場面に明示的に入ってからテストしてください。"</string>
+    <string name="manual_single">"P1 · 単一対象：クリック後に消える"</string>
+    <string name="manual_persistent">"P1 · 対象を維持：連続クリックしない"</string>
+    <string name="manual_chain">"P2 · 3段階テスト：消えた後に次が表示"</string>
+    <string name="manual_chain_keep">"P2 · 最初の対象を維持：次へ進めない"</string>
+    <string name="manual_editable">"P7 · 入力欄の拒否テスト：画像を保持しない"</string>
+    <string name="manual_secure">"P7 · 保護ウィンドウの拒否テスト：画像を保持しない"</string>
+    <string name="manual_footer">"戻る操作でメニューへ戻ります。再入場、回転、システムによる再生成でカウンターはリセットされます。リセットは未実行の証拠ではありません。対象を手動で押した結果を自動操作として報告しないでください。対象文字列と fixture-*-count は固定で翻訳しません。一時停止・権限取消後に新たな操作がないことを確認し、失敗や未測定も記録してください。実際の報酬・アカウント・決済はなく、広告精度、報酬維持、OEM の存続、消費電力の合格を証明しません。"</string>
+</resources>

@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "status": "desktop-candidate-only",
+  "verificationScriptSha256": "b811184b9d6278ee12e63f5e5c01f148b3b27c0725c86bc79c2cc5904acd2560",
+  "manifestSha256": "f525ea17fe818624df727c9fb32c2f313c806843135e0050e349d2b2b0bfec1d",
+  "wheelSha256": "2fc34e26cd0f48514804a94f8832283039c7334076bff60768b1fed9ad068050",
+  "modelSha256": "6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884",
+  "modelBytes": 21234383,
+  "weightLicense": "Apache-2.0",
+  "weightNoticeSha256": "c5fd0e8603d3df743355b546121e6fe0f4ef8ff455c5a85c1681fd3ae520e153",
+  "artifactIntegrityPassed": true,
+  "corruptArtifactRefused": true,
+  "androidIntegrated": false,
+  "adSpecificDatasetVerified": false,
+  "physicalDeviceAccepted": false,
+  "smoke": {
+    "environment": "sandbox Linux CPU, not Android or phone power",
+    "onnxruntime": "1.23.2",
+    "pillow": "12.0.0",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "intraOpThreads": 2,
+    "interOpThreads": 1,
+    "sequential": true,
+    "sessionLoadWallMs": 79.181645,
+    "malformedInputRefused": true,
+    "cases": [
+      {
+        "fixture": "Skip ad",
+        "recognized": "Skip ad",
+        "meanCtcConfidence": 0.9983989681516375,
+        "firstRunWallMs": 20.295177,
+        "measuredRuns": 10,
+        "wallP50Ms": 16.151738,
+        "wallP95Ms": 19.964685,
+        "processCpuP50Ms": 32.171214,
+        "processCpuP95Ms": 39.905938
+      },
+      {
+        "fixture": "跳过广告",
+        "recognized": "跳过广告",
+        "meanCtcConfidence": 0.999601349234581,
+        "firstRunWallMs": 15.860837,
+        "measuredRuns": 10,
+        "wallP50Ms": 15.873633,
+        "wallP95Ms": 17.930694,
+        "processCpuP50Ms": 31.864843,
+        "processCpuP95Ms": 36.782502
+      },
+      {
+        "fixture": "スキップ",
+        "recognized": "スキップ",
+        "meanCtcConfidence": 0.9999026954174042,
+        "firstRunWallMs": 16.14035,
+        "measuredRuns": 10,
+        "wallP50Ms": 16.352639,
+        "wallP95Ms": 21.603674,
+        "processCpuP50Ms": 32.008967,
+        "processCpuP95Ms": 39.61091
+      },
+      {
+        "fixture": "Install",
+        "recognized": "Install",
+        "meanCtcConfidence": 0.999924327645983,
+        "firstRunWallMs": 16.209174,
+        "measuredRuns": 10,
+        "wallP50Ms": 16.428166,
+        "wallP95Ms": 17.320089,
+        "processCpuP50Ms": 32.443603,
+        "processCpuP95Ms": 37.284094
+      },
+      {
+        "fixture": "领取奖励",
+        "recognized": "领取奖励",
+        "meanCtcConfidence": 0.998797595500946,
+        "firstRunWallMs": 16.566598,
+        "measuredRuns": 10,
+        "wallP50Ms": 16.359526,
+        "wallP95Ms": 17.919449,
+        "processCpuP50Ms": 32.360234,
+        "processCpuP95Ms": 37.927946
+      }
+    ],
+    "warning": "Synthetic execution/preprocessing smoke only; no ad-skip, Android latency or power claim"
+  }
+}

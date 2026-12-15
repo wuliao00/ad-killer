@@ -1,0 +1,29 @@
+<resources>
+    <string name="engine_status_not_started">"Not started"</string>
+    <string name="engine_status_selected">"Privileged engine selected · not started"</string>
+    <string name="engine_status_manual_start">"Paused · start the privileged background service manually"</string>
+    <string name="engine_status_connecting">"Connecting to Shizuku…"</string>
+    <string name="engine_status_running">"Running · Shizuku privileged engine"</string>
+    <string name="engine_status_incompatible">"Connection failed · incompatible system or another UI automation tool is active. Switch to accessibility manually."</string>
+    <string name="engine_status_back_failed">"Back request failed · paused"</string>
+    <string name="engine_status_timeout">"Connection timed out · paused. Check Shizuku or switch to accessibility."</string>
+    <string name="engine_status_binder_dead">"Shizuku disconnected · paused"</string>
+    <string name="engine_status_permission_lost">"Shizuku permission no longer valid · paused"</string>
+    <string name="engine_status_process_exited">"Privileged process exited · paused"</string>
+    <string name="engine_status_connection_failed">"Privileged process connection failed · paused"</string>
+    <string name="engine_status_disconnected">"Privileged connection lost · paused"</string>
+    <string name="engine_status_primary_user_only">"Privileged mode currently requires the primary user; work profiles are unsupported · paused"</string>
+    <string name="engine_status_unavailable">"Shizuku not authorized or not running · paused"</string>
+    <string name="engine_status_configuration_failed">"Privileged engine configuration failed · paused"</string>
+    <string name="engine_status_bind_failed">"Could not bind the Shizuku privileged process · paused"</string>
+    <string name="engine_status_released">"Paused · privileged connection released"</string>
+    <string name="engine_status_unknown">"Unrecognized diagnostic status. Check the live engine and permissions; this message does not establish whether the engine is running or paused."</string>
+    <string name="history_outcome_confirmed">"Target disappearance confirmed"</string>
+    <string name="history_outcome_unconfirmed">"Target disappearance not confirmed"</string>
+    <string name="history_outcome_legacy_accepted">"Legacy: request accepted (disappearance not verified)"</string>
+    <string name="history_outcome_legacy_rejected">"Legacy: request not accepted"</string>
+    <string name="history_outcome_unknown">"Unknown verification scheme (not confirmed disappearance)"</string>
+    <string name="history_unreadable">"History could not be read: damaged, unsupported or over capacity. No data was deleted; this is not an empty history."</string>
+    <string name="history_verification_hint">"“Confirmed” only means the original target passed two absence checks, not that an ad was skipped or a reward was earned. Legacy entries reflect action requests only. Dates use the current interface language and device time zone; package names stay unchanged."</string>
+    <string name="history_entry">"%1$s · %2$s\n%3$s"</string>
+</resources>

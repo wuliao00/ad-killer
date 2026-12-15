@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "sourceCommit": "dbb3ee6f958e6eefcdd3ab5c22743880661e96c1",
+  "workflowRun": 48003500314,
+  "attempt": 1,
+  "api": 36,
+  "checkRunId": 147270542351,
+  "conclusion": "failure",
+  "summarySha256": "4539e44cba9ed3566c898335e717ef0bcba2b456f4f76348e2004d7c72920109",
+  "suite": {
+    "complete": true,
+    "passed": false,
+    "schema": 1,
+    "screenshotPullPassed": true,
+    "screenshots": 66,
+    "setupFailures": [],
+    "stages": [
+      {
+        "exitCode": 0,
+        "name": "learning-capture",
+        "passed": false,
+        "timedOut": false
+      },
+      {
+        "exitCode": 0,
+        "name": "cascade",
+        "passed": false,
+        "timedOut": false
+      },
+      {
+        "exitCode": 0,
+        "name": "memo",
+        "passed": false,
+        "timedOut": false
+      },
+      {
+        "exitCode": 0,
+        "name": "activity-scope",
+        "passed": false,
+        "timedOut": false
+      },
+      {
+        "exitCode": 0,
+        "name": "prerequisites",
+        "passed": false,
+        "timedOut": false
+      },
+      {
+        "exitCode": 0,
+        "name": "advanced",
+        "passed": false,
+        "timedOut": false
+      },
+      {
+        "exitCode": 0,
+        "name": "private-dns",
+        "passed": true,
+        "timedOut": false
+      },
+      {
+        "exitCode": 0,
+        "name": "locales",
+        "passed": true,
+        "timedOut": false
+      },
+      {
+        "exitCode": 0,
+        "name": "default",
+        "passed": false,
+        "timedOut": false
+      },
+      {
+        "exitCode": 0,
+        "name": "dark",
+        "passed": true,
+        "timedOut": false
+      },
+      {
+        "exitCode": 0,
+        "name": "dark-dynamic",
+        "passed": true,
+        "timedOut": false
+      },
+      {
+        "exitCode": 0,
+        "name": "large-font",
+        "passed": true,
+        "timedOut": false
+      },
+      {
+        "exitCode": 0,
+        "name": "compact-large",
+        "passed": true,
+        "timedOut": false
+      },
+      {
+        "exitCode": 0,
+        "name": "reduced-motion",
+        "passed": true,
+        "timedOut": false
+      },
+      {
+        "exitCode": 0,
+        "name": "tablet",
+        "passed": true,
+        "timedOut": false
+      }
+    ]
+  },
+  "observations": [
+    "Seven stages failed: fixture foreground/menu not observed; no confirmed launch failure cause yet.",
+    "No learning-capture/native OCR acceptance because this stage stopped before reaching native OCR.",
+    "Only 66 screenshots, not the required 77. Complete stage execution is not success.",
+    "Locale/in-app pages/private-DNS provider checks passed independently, not full Android16 compatibility."
+  ],
+  "limitations": [
+    "x86_64 emulator only, no ARM or physical/OEM/Shizuku/power acceptance.",
+    "No user device screenshots, detailed model/ROM, identifiers or pairing credentials in this record.",
+    "Runtime crash/launch logs were unavailable in this REST check; next revision adds emulator-only diagnostic snapshots after failures without retry or budget change."
+  ]
+}

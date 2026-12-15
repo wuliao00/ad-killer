@@ -1,0 +1,5 @@
+<resources>
+    <string name="learn_components_analyze">"Inspect ROI components · not ad recognition"</string>
+    <string name="learn_components_report">"Sample grid %1$d×%2$d; dark components %3$d, light components %4$d; qualifying foreground cells %5$d, largest %6$d cells. Counts use four-connected regions at least 24 away from mean luminance (minimum 3 cells), not original screen area. Downsampling can miss detail. This cannot identify ads or icons or authorize taps. Nothing saved."</string>
+    <string name="learn_components_incomplete">"Component inspection incomplete: the deadline, component limit or an unreadable image may have stopped it. No partial result; this does not mean no ad. No action taken."</string>
+</resources>

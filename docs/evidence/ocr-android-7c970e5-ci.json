@@ -1,0 +1,475 @@
+{
+  "schema": 1,
+  "sourceCommit": "7c970e56536e604c716184b9372e0f5be3c66817",
+  "workflowRun": 47972625040,
+  "attempt": 1,
+  "conclusion": "success",
+  "url": "https://github.com/wuliao00/ad-killer/actions/runs/47972625040",
+  "runtime": {
+    "version": "onnxruntime-android:1.23.2",
+    "cpuArenaEnabled": true,
+    "memoryPatternEnabled": "upstream default; explicitly disabled only after these runs",
+    "weightSha256": "6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884",
+    "abi": "x86_64 emulator only"
+  },
+  "apis": [
+    {
+      "api": 26,
+      "checkRunId": 147168871159,
+      "conclusion": "success",
+      "summarySha256": "4a2995055ee7bf0ea160f301785071c1450a7d8bca73df2d19de65327d67638b",
+      "suite": {
+        "complete": true,
+        "passed": true,
+        "schema": 1,
+        "screenshotPullPassed": true,
+        "screenshots": 77,
+        "setupFailures": [],
+        "stages": [
+          {
+            "exitCode": 0,
+            "name": "learning-capture",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "cascade",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "memo",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "activity-scope",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "prerequisites",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "advanced",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "private-dns",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "locales",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "default",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "dark",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "dark-dynamic",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "large-font",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "compact-large",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "reduced-motion",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "tablet",
+            "passed": true,
+            "timedOut": false
+          }
+        ]
+      },
+      "nativeOcrOwnFixtureSamples": [
+        {
+          "syntheticCase": 0,
+          "loadNs": 257123570,
+          "inferenceNs": 67791840,
+          "recognitionWallNs": 354173900,
+          "reused": false
+        },
+        {
+          "syntheticCase": 1,
+          "loadNs": 0,
+          "inferenceNs": 49530240,
+          "recognitionWallNs": 57828090,
+          "reused": true
+        },
+        {
+          "syntheticCase": 2,
+          "loadNs": 0,
+          "inferenceNs": 49399870,
+          "recognitionWallNs": 55893450,
+          "reused": true
+        },
+        {
+          "syntheticCase": 3,
+          "loadNs": 0,
+          "inferenceNs": 50039200,
+          "recognitionWallNs": 62398500,
+          "reused": true
+        },
+        {
+          "syntheticCase": 4,
+          "loadNs": 0,
+          "inferenceNs": 52213570,
+          "recognitionWallNs": 58559270,
+          "reused": true
+        }
+      ],
+      "idleReleaseObservation": {
+        "ownFixtures": 5,
+        "idleReleaseObservedMs": 60107,
+        "state": "ABSENT",
+        "basis": "Observation begins after native call/UI teardown, NOT the exact last-lease finish; may be less than 60000ms."
+      },
+      "componentTimeObservations": []
+    },
+    {
+      "api": 34,
+      "checkRunId": 147170026033,
+      "conclusion": "success",
+      "summarySha256": "be26ff44aa92889148cd539fa81f30b45d7a6d174a90a0a170ad480bbb0c86a2",
+      "suite": {
+        "complete": true,
+        "passed": true,
+        "schema": 1,
+        "screenshotPullPassed": true,
+        "screenshots": 77,
+        "setupFailures": [],
+        "stages": [
+          {
+            "exitCode": 0,
+            "name": "learning-capture",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "cascade",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "memo",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "activity-scope",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "prerequisites",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "advanced",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "private-dns",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "locales",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "default",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "dark",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "dark-dynamic",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "large-font",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "compact-large",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "reduced-motion",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "tablet",
+            "passed": true,
+            "timedOut": false
+          }
+        ]
+      },
+      "nativeOcrOwnFixtureSamples": [
+        {
+          "syntheticCase": 0,
+          "loadNs": 195608533,
+          "inferenceNs": 15973710,
+          "recognitionWallNs": 319875463,
+          "reused": false
+        },
+        {
+          "syntheticCase": 1,
+          "loadNs": 0,
+          "inferenceNs": 14819426,
+          "recognitionWallNs": 69078369,
+          "reused": true
+        },
+        {
+          "syntheticCase": 2,
+          "loadNs": 0,
+          "inferenceNs": 14620589,
+          "recognitionWallNs": 76369606,
+          "reused": true
+        },
+        {
+          "syntheticCase": 3,
+          "loadNs": 0,
+          "inferenceNs": 14733087,
+          "recognitionWallNs": 64719662,
+          "reused": true
+        },
+        {
+          "syntheticCase": 4,
+          "loadNs": 0,
+          "inferenceNs": 22752226,
+          "recognitionWallNs": 73388631,
+          "reused": true
+        }
+      ],
+      "idleReleaseObservation": {
+        "ownFixtures": 5,
+        "idleReleaseObservedMs": 59633,
+        "state": "ABSENT",
+        "basis": "Observation begins after native call/UI teardown, NOT the exact last-lease finish; may be less than 60000ms."
+      },
+      "componentTimeObservations": []
+    },
+    {
+      "api": 35,
+      "checkRunId": 147170475726,
+      "conclusion": "success",
+      "summarySha256": "ef7d135960b582e4b0d61d641e6f42379fc1ce17de2993ab77cbbb518184708f",
+      "suite": {
+        "complete": true,
+        "passed": true,
+        "schema": 1,
+        "screenshotPullPassed": true,
+        "screenshots": 77,
+        "setupFailures": [],
+        "stages": [
+          {
+            "exitCode": 0,
+            "name": "learning-capture",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "cascade",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "memo",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "activity-scope",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "prerequisites",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "advanced",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "private-dns",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "locales",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "default",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "dark",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "dark-dynamic",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "large-font",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "compact-large",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "reduced-motion",
+            "passed": true,
+            "timedOut": false
+          },
+          {
+            "exitCode": 0,
+            "name": "tablet",
+            "passed": true,
+            "timedOut": false
+          }
+        ]
+      },
+      "nativeOcrOwnFixtureSamples": [
+        {
+          "syntheticCase": 0,
+          "loadNs": 237096614,
+          "inferenceNs": 27168231,
+          "recognitionWallNs": 308899620,
+          "reused": false
+        },
+        {
+          "syntheticCase": 1,
+          "loadNs": 0,
+          "inferenceNs": 26579433,
+          "recognitionWallNs": 50247959,
+          "reused": true
+        },
+        {
+          "syntheticCase": 2,
+          "loadNs": 0,
+          "inferenceNs": 22992939,
+          "recognitionWallNs": 46817819,
+          "reused": true
+        },
+        {
+          "syntheticCase": 3,
+          "loadNs": 0,
+          "inferenceNs": 21301239,
+          "recognitionWallNs": 37498893,
+          "reused": true
+        },
+        {
+          "syntheticCase": 4,
+          "loadNs": 0,
+          "inferenceNs": 34561878,
+          "recognitionWallNs": 51812180,
+          "reused": true
+        }
+      ],
+      "idleReleaseObservation": {
+        "ownFixtures": 5,
+        "idleReleaseObservedMs": 59649,
+        "state": "ABSENT",
+        "basis": "Observation begins after native call/UI teardown, NOT the exact last-lease finish; may be less than 60000ms."
+      },
+      "componentTimeObservations": []
+    }
+  ],
+  "limitations": [
+    "Own system-font synthetic text only; no real-ad accuracy, actual reward, physical Shizuku/OEM or power acceptance.",
+    "One cold case plus four distinct reused-model cases per API, not independent repetitions or P50/P95 data.",
+    "API34/35 also pass private preview button/text/selection-clear/config checks in the capture stage; API26 does not support that screenshot UI.",
+    "Idle observation starts after UI/fixture completion, not native lease finish. Native/JVM/OS byte erasure and RSS restoration are NOT measured.",
+    "Historical selector/component TIME remains unresolved; failed matrix is not overwritten by independent OCR success.",
+    "Later CPU-arena-disabled implementation must have its own exact-SHA validation."
+  ]
+}

@@ -1,0 +1,21 @@
+<resources>
+    <string name="component_metrics_title">"Manual component metrics"</string>
+    <string name="component_metrics_hint">"Anonymous CPU / wall P50/P95 for the last 128 manual workers, including incomplete results"</string>
+    <string name="component_metrics_notice">"Only explicit manual component inspections in this process; not automatic L3–L6 or ad-recognition performance. The last 128 started workers that returned are held in memory until cleared or the process exits. No images, packages, text, coordinates or absolute times.\n\nTiming covers worker validation through kernel return, excluding worker acquisition and UI delivery. CPU is this thread only; wall time can include scheduling, GC and platform waits. P50/P95 use nearest-rank separately per valid clock. Unknown is not zero. Overall percentiles include incomplete results.\n\nInvalid, busy and revoked-before-start requests are excluded. Work revoked at the end is still counted, without a UI callback. Callback-eligible at worker end does not prove eventual display, ad detection or action success. Metrics never resume paused, expired or cancelled work, change the 150ms deadline or retry.\n\nNot a real-device energy, battery percentage, automatic vision rate or stable-latency acceptance result. Clearing removes existing observations only. It does not change rules, permissions or engines, cancel in-flight work or prevent future observations."</string>
+    <string name="component_metrics_counts">"Retained: %1$d; callback-eligible at worker end: %2$d; not eligible: %3$d."</string>
+    <string name="component_metrics_summary">"%1$s: %2$d observations (valid wall %3$d / CPU %4$d)\nWall P50 / P95: %5$s / %6$s ms\nThread CPU P50 / P95: %7$s / %8$s ms"</string>
+    <string name="component_metrics_all">"All results (including incomplete)"</string>
+    <string name="component_metrics_complete">"Kernel complete (not ad recognition)"</string>
+    <string name="component_metrics_incomplete">"Incomplete / unavailable"</string>
+    <string name="component_metrics_outcomes">"Outcome counts (retained window only)"</string>
+    <string name="component_metrics_outcome_count">"%1$s: %2$d"</string>
+    <string name="component_metrics_unknown">"Unknown"</string>
+    <string name="component_metrics_none">"Complete"</string>
+    <string name="component_metrics_read">"Read or input failure"</string>
+    <string name="component_metrics_operations">"Operation budget exhausted"</string>
+    <string name="component_metrics_time">"Deadline exceeded"</string>
+    <string name="component_metrics_clock">"Clock anomaly"</string>
+    <string name="component_metrics_interrupted">"Thread interrupted"</string>
+    <string name="component_metrics_capacity">"Component / queue capacity limit"</string>
+    <string name="component_metrics_unavailable">"No complete result object"</string>
+</resources>
