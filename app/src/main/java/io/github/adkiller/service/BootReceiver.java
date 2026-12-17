@@ -18,7 +18,8 @@ public final class BootReceiver extends BroadcastReceiver {
         if (Intent.ACTION_BOOT_COMPLETED.equals(action)
                 || Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)
                 || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
-            if (KeepAliveController.autoStartEnabled(context)) {
+            if (KeepAliveController.autoStartEnabled(context)
+                    && AdAccessibilityService.isEnabled(context)) {
                 KeepAliveController.restart(context);
             }
         }
