@@ -222,8 +222,12 @@ public final class AdAccessibilityService extends AccessibilityService {
         // service (process kept alive + foreground exemption) and the engine host. Boot auto-start is
         // armed by BootReceiver from the persisted auto-start switch; battery exemption is requested
         // through the user-gesture UI/tile path.
-        KeepAliveController.restart(getApplicationContext());
-        EngineHostService.start(getApplicationContext());
+        try {
+            KeepAliveController.restart(getApplicationContext());
+            EngineHostService.start(getApplicationContext());
+        } catch (RuntimeException ignored) {
+            // Keep-alive is best effort; never let a background FGS restriction crash the service.
+        }
         updateNotification();
     }
 

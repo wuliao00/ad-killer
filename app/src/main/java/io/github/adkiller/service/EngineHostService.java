@@ -98,7 +98,14 @@ public final class EngineHostService extends Service {
         @Override public void onServiceDisconnected(ComponentName name) { remote = null; fail("特权连接已断开 · 已暂停"); }
     };
 
-    public static void start(Context context) { context.startForegroundService(new Intent(context, EngineHostService.class)); }
+    public static void start(Context context) {
+        try { context.startForegroundService(new Intent(context, EngineHostService.class)); }
+        catch (RuntimeException denied) {
+            // API 35+ can deny a background foreground-service start. Callers such as the
+            // accessibility service must keep running; the user-facing entry points retry
+            // while the app is visible.
+        }
+    }
 
     @Override public void onCreate() {
         super.onCreate();

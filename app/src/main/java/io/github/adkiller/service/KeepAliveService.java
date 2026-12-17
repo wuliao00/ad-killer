@@ -34,7 +34,13 @@ public final class KeepAliveService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        startForeground(NOTIFICATION_ID, keepAliveNotification());
+        try {
+            startForeground(NOTIFICATION_ID, keepAliveNotification());
+        } catch (RuntimeException denied) {
+            // A denied foreground promotion must not crash the accessibility process.
+            stopSelf(startId);
+            return START_NOT_STICKY;
+        }
         return START_STICKY;
     }
 

@@ -8,7 +8,8 @@ from pathlib import Path
 import re
 import shlex
 
-VERSION = re.compile(r'(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)-(?:alpha|beta|rc)\.[1-9][0-9]*')
+PRERELEASE_VERSION = re.compile(r'(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)-(?:alpha|beta|rc)\.[1-9][0-9]*')
+STABLE_VERSION = re.compile(r'(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)')
 
 
 def unique_object(pairs):
@@ -24,9 +25,14 @@ def candidate(root, requested='', ref=''):
     policy = json.loads((root / 'docs/releases/TEST_CANDIDATE.json').read_text(), object_pairs_hook=unique_object)
     assert set(policy) == {'version', 'versionCode', 'channel', 'complete'}, 'Unknown candidate fields'
     version = policy['version']
-    assert isinstance(version, str) and VERSION.fullmatch(version), 'Explicit alpha/beta/rc version required'
+    assert policy['channel'] in ('prerelease', 'stable'), 'Unknown channel'
+    stable = policy['channel'] == 'stable'
+    assert type(policy['complete']) is bool and policy['complete'] is stable, 'complete must be true only for stable and false only for prerelease'
     assert type(policy['versionCode']) is int and 1 <= policy['versionCode'] <= 2100000000, 'Invalid versionCode'
-    assert policy['channel'] == 'prerelease' and policy['complete'] is False, 'Cannot publish a stable/complete build here'
+    if stable:
+        assert isinstance(version, str) and STABLE_VERSION.fullmatch(version), 'Explicit stable version required'
+    else:
+        assert isinstance(version, str) and PRERELEASE_VERSION.fullmatch(version), 'Explicit alpha/beta/rc version required'
     assert not requested or requested == version, 'Requested version differs from candidate'
     assert not ref or ref.startswith('refs/heads/'), 'Only branch builds, not PRs/tags'
     source = (root / 'app/build.gradle.kts').read_text()
@@ -34,10 +40,13 @@ def candidate(root, requested='', ref=''):
     assert re.findall(r'\bversionCode\s*=\s*([0-9]+)', source) == [str(policy['versionCode'])], 'App versionCode mismatch'
     notes = (root / f'docs/releases/{version}.md').read_text()
     assert len(notes.strip()) >= 1000, 'Detailed test notes required'
-    for disclosure in ('## 未完成与风险', '## 安装与签名', '## 测试步骤', '不是正式版', 'Shizuku', 'Private DNS', 'GPL', '60', 'L3–L6'):
+    for disclosure in ('## 未完成与风险', '## 安装与签名', '## 测试步骤', 'Shizuku', 'Private DNS', 'GPL', '60', 'L3–L6'):
         assert disclosure in notes, 'Missing release disclosure: ' + disclosure
-    # This path never edits or treats the stable checklist as satisfied.
-    assert (root / 'docs/releases/STABLE_ACCEPTANCE.md').is_file(), 'Stable gate must remain separate'
+    assert ('正式版' if stable else '不是正式版') in notes, 'Missing release channel disclosure'
+    gate = root / 'docs/releases/STABLE_ACCEPTANCE.md'
+    assert gate.is_file(), 'Stable gate must remain separate'
+    if stable:
+        assert '- [ ]' not in gate.read_text(), 'Stable acceptance gate is not satisfied for a stable candidate'
     return policy
 
 
@@ -78,7 +87,7 @@ def evidence(policy, sha, run, report, cert):
     assert report.get('conclusion') == 'success' and report.get('head_sha') == sha, 'Signed APK device tests must pass at this SHA'
     assert report.get('name') == 'Signed release UI diagnostics API 35', 'Signed variant/API evidence required'
     return {'schema': 'signed-test-release-v1', 'version': policy['version'], 'versionCode': policy['versionCode'],
-            'applicationId': 'io.github.adkiller', 'channel': 'prerelease', 'complete': False,
+            'applicationId': 'io.github.adkiller', 'channel': policy['channel'], 'complete': policy['complete'],
             'sourceCommit': sha, 'workflowRun': int(run), 'signingCertSha256': fingerprint(cert),
             'debugTestApis': [26, 34, 35, 36], 'signedReleaseTestApis': [35],
             'realDeviceShizuku': 'not-validated', 'power': 'not-measured', 'automaticVision': 'not-connected'}
