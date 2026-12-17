@@ -37,6 +37,11 @@ jobs:
           PY
   checks:
     needs: eligibility
+    # android.yml contains publish-test (contents: write) even though it is skipped when called
+    # via workflow_call; GitHub validates permissions of every nested job up front.
+    permissions:
+      contents: write
+      checks: write
     uses: ./.github/workflows/android.yml
   publish:
     needs: [eligibility, checks]
