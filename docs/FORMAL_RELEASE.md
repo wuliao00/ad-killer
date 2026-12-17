@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-现有公开 `0.5.0-beta.1` 是临时 Debug 签名测试版，不是正式版。新增的正式发布工作流**不会**降级为 Debug 签名，也不会自动把 Beta 改名发布成 Stable。项目仍有未完成需求，详见 [验收清单](releases/STABLE_ACCEPTANCE.md)。
+`0.5.0-beta.1` 是历史临时 Debug 签名测试版；`0.6.0-beta.1` 与 `0.7.0-beta.1` 使用正式签名密钥发布（Prerelease）。`0.7.0` 由项目所有者在知悉 `docs/releases/STABLE_ACCEPTANCE.md` 中若干真机验收尚未完成的情况下，明确决定作为正式版发布；该决定与逐项状态记录在 `docs/releases/STABLE_ACCEPTANCE.md`，未完成与风险仍完整列于 `docs/releases/0.7.0.md`。正式发布工作流**不会**降级为 Debug 签名，也不会自动把 Beta 改名发布成 Stable。
 
 ## 由仓库管理员配置 Secrets
 
@@ -18,7 +18,7 @@ GitHub 仓库 Settings → Secrets and variables → Actions（或 `formal-relea
 
 不要将这些值放入聊天、源码、Issue、日志或 PR。请在自己可信的电脑上用 `keytool -list -v -keystore <自己的文件>` 核对指纹。不要生成一把新钥匙冒充既有密钥。妥善离线备份。
 
-本会话 GitHub 授权查询 Secrets 返回 403，无法确认是否已经设置；不应据此认定 Secrets 为空。若需要由 Agent 管理，请修复 GitHub 授权，而不是发送凭据。
+5 个 `ANDROID_*` Actions Secrets 与 `formal-release` Environment 已配置（2026-12-13）。Secrets 只能写、不能读回，唯一可恢复材料是离线备份的 keystore；证书 SHA-256 为 `91040ef1ed610bd6d9c43f5e4a1a2df3b1b7da7c54b175f59648b623e6a1a204`。
 
 `formal-release` Environment 应设置所需人工审核。工作流解码密钥到临时私有文件、以环境变量向 Gradle 传递密码；结束时清除，不上传密钥。缺任何输入、密码错误或签名指纹不符均失败。Gradle 的 Release 打包任务也拒绝缺签名参数的执行；Debug 构建不依赖 Secrets。
 
@@ -64,15 +64,17 @@ GitHub 仓库 Settings → Secrets and variables → Actions（或 `formal-relea
 本地正式构建：在可信环境设置 `ANDROID_KEYSTORE_PATH`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD` 后运行 `./gradlew assembleRelease`。不要将密码写进 shell 历史或命令行参数。
 
 
-## 显式测试候选（不解除稳定版门禁）
+## 显式测试候选与稳定候选元数据
 
-用户要求发版测试后，新增独立的Prerelease路径。`docs/releases/TEST_CANDIDATE.json`声明
-`channel=prerelease`、`complete=false`，只接受与源码完全一致的 `alpha.N/beta.N/rc.N`版本与versionCode，
-要求包含已实现/未完成/风险/安装签名/手动测试步骤的完整说明。无稳定版本、无自动勾选验收清单。
+`docs/releases/TEST_CANDIDATE.json` 声明当前候选。`channel=prerelease` + `complete=false` 只接受
+与源码完全一致的 `alpha.N/beta.N/rc.N` 版本与 versionCode；`channel=stable` + `complete=true`
+只接受与源码完全一致的稳定版本，并要求 `docs/releases/STABLE_ACCEPTANCE.md` 中没有未勾选项。
+两种候选都要求包含未完成/风险/安装签名/手动测试步骤的完整说明。
 
 - 普通push不签名/发布。仅当前分支的**明确包含 `[test-release]` 标记的push提交**，或手动Android
   workflow输入精确`test_release_version`才启动。复用稳定工作流时不触发此路径。不得通过反复改标记掩盖失败。
-- 先完成同SHA编译/JVM/Lint/189安全断言/源码与合并manifest/API26/34/35全矩阵，再进入同一个
+  `test-candidate` 路径仍是 prerelease-only：遇到 stable 候选会直接拒绝，稳定版只走 `Formal signed release`（release.yml）。
+- 先完成同SHA编译/JVM/Lint/安全断言/源码与合并manifest/API26/34/35/36全矩阵，再进入同一个
   `formal-release` Environment（所需审核仍有效）。签名Secrets与前文相同；缺失/不符立即失败，无Debug回退。
 - 使用正式密钥构建非debuggable release APK，严格核对包名、版本号/code、min26/target35、单一预期
   证书和v2签名；绝不生成新密钥。密钥仅该签名step环境可见，退出trap与always清理双重删除临时文件。

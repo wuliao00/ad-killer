@@ -272,6 +272,12 @@ jobs:
           REQUESTED_TEST_VERSION: ${{ inputs.test_release_version }}
         run: |
           set -euo pipefail
+          python3 - <<'PY'
+          import json, pathlib
+          p = json.loads(pathlib.Path('docs/releases/TEST_CANDIDATE.json').read_text())
+          assert p['channel'] == 'prerelease' and p['complete'] is False, \
+              'test-candidate path is prerelease-only; use release.yml for a stable release'
+          PY
           version=$(python3 scripts/test_release_policy.py version)
           echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "version=$version" >> "$GITHUB_OUTPUT"

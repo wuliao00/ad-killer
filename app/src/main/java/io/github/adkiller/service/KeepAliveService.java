@@ -1,10 +1,13 @@
 package io.github.adkiller.service;
 
 import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Intent;
 import android.os.Binder;
 import android.os.IBinder;
+import io.github.adkiller.R;
 import io.github.adkiller.ui.NotificationUi;
 
 /**
@@ -20,6 +23,19 @@ public final class KeepAliveService extends Service {
     private static final int NOTIFICATION_ID = 5;
     private final IBinder binder = new LocalBinder();
 
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        // Boot / package-replaced starts can arrive before the accessibility service has created its
+        // channel. startForeground with an unknown channel is a fatal "Bad notification" on API 35+.
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        if (manager.getNotificationChannel("service") == null) {
+            manager.createNotificationChannel(new NotificationChannel("service",
+                    io.github.adkiller.ui.AppLanguage.wrap(this).getString(R.string.notification_channel_ordinary),
+                    NotificationManager.IMPORTANCE_LOW));
+        }
+    }
+
     public class LocalBinder extends Binder {
         /** Keep the service bound for the lifetime of the accessibility service. */
         public KeepAliveService get() {
@@ -34,7 +50,13 @@ public final class KeepAliveService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        startForeground(NOTIFICATION_ID, keepAliveNotification());
+        try {
+            startForeground(NOTIFICATION_ID, keepAliveNotification());
+        } catch (RuntimeException denied) {
+            // A denied foreground promotion must not crash the accessibility process.
+            stopSelf(startId);
+            return START_NOT_STICKY;
+        }
         return START_STICKY;
     }
 

@@ -33,7 +33,9 @@ def refuses(work):
 
 
 original = json.loads((ROOT / 'docs/releases/TEST_CANDIDATE.json').read_text(), object_pairs_hook=policy.unique_object)
-check(original['channel'] == 'prerelease' and original['complete'] is False)
+stable = original['channel'] == 'stable'
+check(original['channel'] in ('prerelease', 'stable'))
+check(original['complete'] is stable)
 with tempfile.TemporaryDirectory() as directory:
     root = Path(directory)
     (root / 'app').mkdir()
@@ -46,15 +48,24 @@ with tempfile.TemporaryDirectory() as directory:
     notes = (ROOT / f'docs/releases/{original["version"]}.md').read_text()
     (root / 'app/build.gradle.kts').write_text(build)
     (root / f'docs/releases/{original["version"]}.md').write_text(notes)
-    (root / 'docs/releases/STABLE_ACCEPTANCE.md').write_text('- [ ] Must not be bypassed\n')
+    gate = root / 'docs/releases/STABLE_ACCEPTANCE.md'
+    gate_ok = '# Owner override record — no unchecked boxes\n'
+    gate.write_text(gate_ok)
     target = root / 'docs/releases/TEST_CANDIDATE.json'
     target.write_text(json.dumps(original))
     check(policy.candidate(root, original['version'], 'refs/heads/arena/test') == original)
+    gate.write_text('- [ ] Must not be bypassed\n')
+    if stable:
+        refuses(lambda: policy.candidate(root))
+    else:
+        check(policy.candidate(root) == original)
+    gate.write_text(gate_ok)
     for bad in ('1.0.0', 'v0.6.0-beta.1', '0.6.0-dev.1', '0.6.0-beta.0', '00.6.0-beta.1', '0.6.0-beta.1\n', '../x', '${run}'):
         p = dict(original, version=bad)
         target.write_text(json.dumps(p))
         refuses(lambda: policy.candidate(root))
-    for field, value in (('versionCode', True), ('versionCode', 0), ('versionCode', '7'), ('complete', True), ('complete', 0), ('channel', 'stable'), ('extra', 'x')):
+    other_channel = 'prerelease' if stable else 'stable'
+    for field, value in (('versionCode', True), ('versionCode', 0), ('versionCode', '7'), ('complete', not original['complete']), ('complete', 0), ('channel', other_channel), ('extra', 'x')):
         p = dict(original)
         p[field] = value
         target.write_text(json.dumps(p))
@@ -99,7 +110,7 @@ for bad in ('', 'ab' * 31, 'gg' * 32, 'a' * 201):
 sha = '1' * 40
 report = {'name': 'Signed release UI diagnostics API 35', 'conclusion': 'success', 'head_sha': sha}
 proof = policy.evidence(original, sha, '123', report, cert)
-check(proof['sourceCommit'] == sha and proof['channel'] == 'prerelease' and proof['complete'] is False)
+check(proof['sourceCommit'] == sha and proof['channel'] == original['channel'] and proof['complete'] is original['complete'])
 check(proof['debugTestApis'] == [26, 34, 35, 36] and proof['signedReleaseTestApis'] == [35])
 for field, value in (('name', 'Emulator UI diagnostics API 35'), ('conclusion', 'failure'), ('head_sha', '2' * 40)):
     bad = dict(report)
