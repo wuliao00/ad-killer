@@ -17,10 +17,10 @@ public final class PausePolicy {
      * exact Activity + strict same-parent countdown notice + small safe clickable target remain
      * the guard; the undocumented ancestor id is no longer mandatory.
      */
-    public static boolean countdown(String pkg, String activity, String label, Collection<String> siblings, Collection<String> ancestors) {
+    public static boolean countdown(String pkg, String activity, String label, Collection<String> siblings) {
         boolean adNotice = false;
         for (String sibling : siblings) if (adNoticeText(sibling)) { adNotice = true; break; }
-        return activity(pkg, activity) && "取消".equals(label) && siblings.contains("取消") && adNotice;
+        return activity(pkg, activity) && "取消".equals(label) && adNotice;
     }
     /** Bilibili 9.6.0 renders the live countdown inside the notice ("1秒后将展示广告"), older builds split it. */
     private static boolean adNoticeText(String text) {

@@ -141,6 +141,7 @@ public final class AdAccessibilityService extends AccessibilityService {
     private SharedPreferences preferences;
     private volatile Config config;
     private volatile boolean alive;
+    private volatile boolean contentPending;
     private final Config disabled = new Config();
     private NodeEngine engine;
     private final HandlerThread thread = new HandlerThread("jingqi-accessibility-events");
@@ -266,11 +267,15 @@ public final class AdAccessibilityService extends AccessibilityService {
         int type = event.getEventType();
         if (type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
             // Only the explicitly enabled Bilibili pause scenario listens to content changes.
-            // Every event goes through NodeEngine.contentEvent, which applies the contextual
-            // checks and PauseGate's 750ms throttle before the bounded pause matcher runs.
+            // Filter by package before posting and coalesce a burst into one pending call;
+            // NodeEngine.contentEvent still applies the contextual checks and PauseGate's
+            // 750ms throttle before the bounded pause matcher runs.
             if (engine != null && alive && config.master && !config.privileged && config.biliPause) {
                 String pkg = event.getPackageName()==null?null:event.getPackageName().toString();
-                if (pkg != null) handler.post(() -> { if (alive) engine.contentEvent(pkg); });
+                if (io.github.adkiller.core.PausePolicy.PACKAGE.equals(pkg) && !contentPending) {
+                    contentPending = true;
+                    handler.post(() -> { contentPending = false; if (alive) engine.contentEvent(pkg); });
+                }
             }
             return;
         }
