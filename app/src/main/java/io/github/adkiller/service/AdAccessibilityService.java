@@ -59,17 +59,6 @@ public final class AdAccessibilityService extends AccessibilityService {
     }
     private volatile long snapshotDeadline;
     private String lastWindowPackage;
-    /** TEMPORARY diagnostic tap: append one line to the debug app's private files/diag.txt. */
-    public static void diagLine(String s) {
-        AdAccessibilityService service = instance;
-        if (service == null) return;
-        try {
-            java.io.File f = new java.io.File(service.getFilesDir(), "diag.txt");
-            java.io.FileWriter w = new java.io.FileWriter(f, true);
-            w.write(System.currentTimeMillis() + " " + s + "\n");
-            w.close();
-        } catch (Exception ignored) {}
-    }
     public static boolean armSnapshot() {
         AdAccessibilityService service = instance;
         if (service == null || !service.alive || !service.config.master || service.config.privileged || !service.store.consented()) return false;

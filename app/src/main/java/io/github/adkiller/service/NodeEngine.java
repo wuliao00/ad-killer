@@ -192,7 +192,6 @@ public final class NodeEngine {
             if(allowed)handler.postDelayed(expireTask,SessionGate.WINDOW_MS);
         }
         if(prerequisites!=null && (windowId!=activeWindow || type==WindowGate.STATE && !java.util.Objects.equals(activity,currentActivity)))prerequisites.clear();
-        if(type==WindowGate.STATE && PausePolicy.PACKAGE.equals(pkg)) AdAccessibilityService.diagLine("state act="+activity+" cur="+currentActivity);
         if(type==WindowGate.STATE && activity!=null && (activity.startsWith(pkg+".") || PausePolicy.activity(pkg,activity)) && !activity.equals(currentActivity)){
             currentActivity=activity;activitySince=now;
         }
@@ -219,22 +218,17 @@ public final class NodeEngine {
      */
     public void contentEvent(String pkg) {
         Config config=environment.config();
-        if(!config.master || config.privileged || !config.biliPause || !environment.consented() || locked()){
-            AdAccessibilityService.diagLine("ce gate1");return;
-        }
+        if(!config.master || config.privileged || !config.biliPause || !environment.consented() || locked())return;
         if(verifying!=null || pkg==null || !pkg.equals(foreground) || !contextual(config)
-                || !Policy.allowedPackage(pkg,OWN_PACKAGE,config.enabledApps,config.whitelist)){
-            AdAccessibilityService.diagLine("ce gate2 pkg="+pkg+" fg="+foreground+" act="+currentActivity+" ver="+(verifying!=null));return;
-        }
+                || !Policy.allowedPackage(pkg,OWN_PACKAGE,config.enabledApps,config.whitelist))return;
         long now=SystemClock.elapsedRealtime();
-        if(!pauseGate.scan(now)){AdAccessibilityService.diagLine("ce throttled");return;}
+        if(!pauseGate.scan(now))return;
         AccessibilityNodeInfo root=environment.root();
         if(root==null)return;
         try {
-            if(root.getWindowId()!=activeWindow){AdAccessibilityService.diagLine("ce wid "+root.getWindowId()+"!="+activeWindow);return;}
+            if(root.getWindowId()!=activeWindow)return;
             Rect window=new Rect();root.getBoundsInScreen(window);
-            boolean fired=tryPause(root,window,pkg,config);
-            AdAccessibilityService.diagLine("ce tryPause fired="+fired);
+            tryPause(root,window,pkg,config);
         } finally {root.recycle();}
     }
     private void runPass(){
@@ -540,14 +534,7 @@ public final class NodeEngine {
         long now = SystemClock.elapsedRealtime();
         try (BiliPauseMatcher.Candidate found = BiliPauseMatcher.find(root, currentActivity)) {
             pauseGate.observed(found != null, now);
-            if (found == null) return false;
-            boolean may = pauseGate.mayAttempt(found.kind, now);
-            boolean safe = BiliPauseMatcher.safe(found.target, window);
-            if (may || safe) {
-                Rect b = new Rect(); found.target.getBoundsInScreen(b);
-                AdAccessibilityService.diagLine("tryPause found=" + found.kind + " may=" + may + " safe=" + safe + " bounds=" + b);
-            }
-            if (!may || !safe) return false;
+            if (found == null || !pauseGate.mayAttempt(found.kind, now) || !BiliPauseMatcher.safe(found.target, window)) return false;
             AccessibilityNodeInfo current = environment.root();
             if (current == null) return false;
             try {

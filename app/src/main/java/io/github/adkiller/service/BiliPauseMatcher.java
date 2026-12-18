@@ -17,18 +17,14 @@ final class BiliPauseMatcher {
     }
     static Candidate find(AccessibilityNodeInfo root, String activity) {
         Candidate result = query(root, activity, "取消", false);
-        if (result != null) { AdAccessibilityService.diagLine("find cancel candidate"); return result; }
+        if (result != null) return result;
         result = query(root, activity, "关闭暂停页", true);
-        if (result != null) { AdAccessibilityService.diagLine("find close candidate"); return result; }
         // Compose AccessibilityNodeProvider implementations may not implement text search.
         // A failed fast query is not evidence of absence: use a bounded semantic-tree fallback.
-        result = boundedTree(root, activity);
-        AdAccessibilityService.diagLine("find fallback=" + (result == null ? "null" : result.kind));
-        return result;
+        return result != null ? result : boundedTree(root, activity);
     }
     private static Candidate query(AccessibilityNodeInfo root, String activity, String value, boolean close) {
         List<AccessibilityNodeInfo> matches = root.findAccessibilityNodeInfosByText(value);
-        AdAccessibilityService.diagLine("query " + value + " matches=" + (matches == null ? -1 : matches.size()));
         if (matches == null) return null;
         try {
             for (int i = 0; i < Math.min(matches.size(), 24); i++) {
@@ -41,11 +37,6 @@ final class BiliPauseMatcher {
     }
     private static Candidate inspect(AccessibilityNodeInfo node, String activity, boolean close) {
         if (!eligible(node)) return null;
-        if (!close && "取消".equals(label(node))) {
-            AdAccessibilityService.diagLine("cancel node clickable=" + node.isClickable()
-                    + " cls=" + node.getClassName() + " vid=" + node.getViewIdResourceName()
-                    + " sibs=" + siblings(node) + " anc=" + ancestors(node));
-        }
         if (!close && node.isClickable() && PausePolicy.countdown(PausePolicy.PACKAGE, activity,
                 label(node), siblings(node), ancestors(node))) return new Candidate(node, PausePolicy.COUNTDOWN);
         if (close && PausePolicy.close(PausePolicy.PACKAGE, activity,
