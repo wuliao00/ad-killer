@@ -42,3 +42,16 @@ AIsouler 的 B 站规则也作了对照（blob `4fe17bcc2f882e25e1e13647710234ca
 已覆盖的是上述两种**策略与合成用例**，不是全部真实广告样式。没有在 B 站当前版本、所有机型、横竖屏、小窗、直播、番剧、分身或工作资料上完成验证。社区报告的 9.12.0 环境不是本项目已测版本列表。视频下方推广菜单、Canvas/WebView 广告、无明确关闭控件的卡片仍可能漏过。
 
 不以星数、播放量、宣传词、官方品牌声明或多个同源转载代替真机与版本验证。后续应在用户自愿提供、去除隐私信息的结构数据或受控设备上补充明确的版本、场景、成功/失败记录，再扩大适配范围。
+
+
+## 真机观察与适配（2026-12-18，非验收结论）
+
+设备：vivo V2156A / Android 11 / B 站 9.6.0（9060300）。
+
+- 开屏广告：「跳过 1」在右下角，内置规则只处理右上小型控件，未点击（未改）。
+- 暂停倒计时：暂停后出现「3秒后将展示广告 / 取消」并每秒递减。无障碍树能读到可点击的「取消」节点，同父节点兄弟为 ["2秒","后将展示广告","取消"]；`findAccessibilityNodeInfosByText("取消")` 返回 0，靠 boundedTree 语义回退才发现该节点。
+- 发现并修正的集成缺口（分支 feat/bili-pause-live-countdown，未合入 main）：
+  1. `currentActivity` 原先仅在 activity className 以 `pkg + "."` 开头时更新；B 站视频 Activity 为 `com.bilibili.ship.theseus.detail.UnitedBizDetailsActivity`，导致 `PausePolicy.activity(...)` 永假、暂停匹配从未被走通。现额外接受 `PausePolicy.activity(pkg, activity)` 的精确值。
+  2. 暂停倒计时在同一个窗口内较晚出现，窗口事件不会再次触发。仅当 biliPause 开启时订阅 `TYPE_WINDOW_CONTENT_CHANGED`，经 NodeEngine.contentEvent 以 PauseGate 750ms 限流运行同一暂停匹配器。
+  3. 9.6.0 真树里「取消」节点的祖先不含 `tv.danmaku.bili:id/video_container`；已去掉该祖先要求，保留精确 Activity、同父级倒计时语义与全部安全几何/冷却约束；同时接受「N秒后将展示广告」连写形式。
+- 尚未验证：装机后多次暂停后 B 站暂停广告不再展示（疑为频率上限），未能再次看到倒计时，因此「点击取消成功」未在真机确认。不能把本节当作验收通过。
