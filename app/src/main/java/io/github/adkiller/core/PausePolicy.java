@@ -11,10 +11,16 @@ public final class PausePolicy {
     public static final String CLOSE = "bili.pause.close";
     private PausePolicy() {}
     public static boolean activity(String pkg, String activity) { return PACKAGE.equals(pkg) && ACTIVITY.equals(activity); }
+    /**
+     * Bilibili 9.6.0's real accessibility tree does not expose a video_container ancestor for the
+     * countdown node (observed siblings: ["2秒", "后将展示广告", "取消"], cancel clickable). The
+     * exact Activity + strict same-parent countdown notice + small safe clickable target remain
+     * the guard; the undocumented ancestor id is no longer mandatory.
+     */
     public static boolean countdown(String pkg, String activity, String label, Collection<String> siblings, Collection<String> ancestors) {
         boolean adNotice = false;
         for (String sibling : siblings) if (adNoticeText(sibling)) { adNotice = true; break; }
-        return activity(pkg, activity) && "取消".equals(label) && adNotice && ancestors.contains(VIDEO);
+        return activity(pkg, activity) && "取消".equals(label) && siblings.contains("取消") && adNotice;
     }
     /** Bilibili 9.6.0 renders the live countdown inside the notice ("1秒后将展示广告"), older builds split it. */
     private static boolean adNoticeText(String text) {

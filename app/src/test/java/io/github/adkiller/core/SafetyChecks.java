@@ -161,10 +161,10 @@ public final class SafetyChecks {
         check(PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("2秒", "后将展示广告", "取消"), Arrays.asList(PausePolicy.VIDEO)), "pause countdown semantic guard");
         check(PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("1秒后将展示广告", "取消"), Arrays.asList(PausePolicy.VIDEO)), "live countdown notice in one text node");
         check(PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("10秒后将展示广告", "取消"), Arrays.asList(PausePolicy.VIDEO)), "multi-digit live countdown notice");
-        check(!PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("1秒后将展示广告", "取消"), Collections.emptyList()), "live countdown still requires player ancestry");
+        check(PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("1秒后将展示广告", "取消"), Collections.emptyList()), "live countdown still matches when 9.6.0 exposes no video_container ancestor");
         check(!PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("稍后将展示广告", "取消"), Arrays.asList(PausePolicy.VIDEO)), "loose wording rejected");
         check(!PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("取消"), Arrays.asList(PausePolicy.VIDEO)), "ordinary cancel never matches");
-        check(!PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("后将展示广告"), Collections.emptyList()), "must be in player ancestry");
+        check(!PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("后将展示广告"), Collections.emptyList()), "countdown notice without the cancel label is not enough");
         check(!PausePolicy.countdown(pkg, "android.app.Dialog", "取消", Arrays.asList("后将展示广告"), Arrays.asList(PausePolicy.VIDEO)), "wrong activity rejected");
         check(!PausePolicy.countdown("com.other.app", activity, "取消", Arrays.asList("后将展示广告"), Arrays.asList(PausePolicy.VIDEO)), "pause package isolated");
         check(PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("已为您定位至 00:30", "后将展示广告", "取消"), Arrays.asList("other", PausePolicy.VIDEO)), "extra location prompt does not shift ordinal selector");

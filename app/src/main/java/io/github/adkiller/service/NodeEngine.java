@@ -540,7 +540,14 @@ public final class NodeEngine {
         long now = SystemClock.elapsedRealtime();
         try (BiliPauseMatcher.Candidate found = BiliPauseMatcher.find(root, currentActivity)) {
             pauseGate.observed(found != null, now);
-            if (found == null || !pauseGate.mayAttempt(found.kind, now) || !BiliPauseMatcher.safe(found.target, window)) return false;
+            if (found == null) return false;
+            boolean may = pauseGate.mayAttempt(found.kind, now);
+            boolean safe = BiliPauseMatcher.safe(found.target, window);
+            if (may || safe) {
+                Rect b = new Rect(); found.target.getBoundsInScreen(b);
+                AdAccessibilityService.diagLine("tryPause found=" + found.kind + " may=" + may + " safe=" + safe + " bounds=" + b);
+            }
+            if (!may || !safe) return false;
             AccessibilityNodeInfo current = environment.root();
             if (current == null) return false;
             try {
