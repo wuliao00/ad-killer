@@ -12,7 +12,14 @@ public final class PausePolicy {
     private PausePolicy() {}
     public static boolean activity(String pkg, String activity) { return PACKAGE.equals(pkg) && ACTIVITY.equals(activity); }
     public static boolean countdown(String pkg, String activity, String label, Collection<String> siblings, Collection<String> ancestors) {
-        return activity(pkg, activity) && "取消".equals(label) && siblings.contains("后将展示广告") && ancestors.contains(VIDEO);
+        boolean adNotice = false;
+        for (String sibling : siblings) if (adNoticeText(sibling)) { adNotice = true; break; }
+        return activity(pkg, activity) && "取消".equals(label) && adNotice && ancestors.contains(VIDEO);
+    }
+    /** Bilibili 9.6.0 renders the live countdown inside the notice ("1秒后将展示广告"), older builds split it. */
+    private static boolean adNoticeText(String text) {
+        if ("后将展示广告".equals(text)) return true;
+        return text != null && text.matches("[0-9]+秒后将展示广告");
     }
     public static boolean close(String pkg, String activity, String description, boolean nearbyAdControl) {
         return activity(pkg, activity) && "关闭暂停页".equals(description) && nearbyAdControl;

@@ -198,6 +198,7 @@ public final class AdAccessibilityService extends AccessibilityService {
                 android.accessibilityservice.AccessibilityServiceInfo info = getServiceInfo();
                 if (info == null) return;
                 int events = (config.master && !config.privileged ? AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED | AccessibilityEvent.TYPE_WINDOWS_CHANGED : 0)
+                        | (config.master && !config.privileged && config.biliPause ? AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED : 0)
                         | (learning != null && learning.listening() ? AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED | AccessibilityEvent.TYPE_WINDOWS_CHANGED : 0);
                 int flags=android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
                         | android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
@@ -262,9 +263,24 @@ public final class AdAccessibilityService extends AccessibilityService {
     }
 
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {
+        int type = event.getEventType();
+        if (type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
+            // Only the explicitly enabled Bilibili pause scenario listens to text changes; the
+            // callback is otherwise filtered before any tree access. A countdown/close hint below
+            // schedules the bounded pause matcher (no general scan, 750ms PauseGate interval).
+            if (engine != null && alive && config.master && !config.privileged && config.biliPause) {
+                String pkg = event.getPackageName()==null?null:event.getPackageName().toString();
+                String hint = (event.getText()==null?"":event.getText().toString()) + " "
+                        + (event.getContentDescription()==null?"":event.getContentDescription().toString());
+                if (pkg != null && (hint.contains("后将展示广告") || hint.contains("取消")
+                        || hint.contains("关闭暂停页") || hint.contains("不感兴趣"))) {
+                    handler.post(() -> { if (alive) engine.contentEvent(pkg); });
+                }
+            }
+            return;
+        }
         int changes=android.os.Build.VERSION.SDK_INT>=28 ? event.getWindowChanges() : io.github.adkiller.core.WindowGate.RELEVANT_CHANGES;
-        if (engine != null && io.github.adkiller.core.WindowGate.relevant(event.getEventType(),changes)) {
-            int type = event.getEventType();
+        if (engine != null && io.github.adkiller.core.WindowGate.relevant(type,changes)) {
             String pkg = event.getPackageName()==null?null:event.getPackageName().toString();
             int windowId=event.getWindowId();
             String activity = event.getClassName() == null ? null : event.getClassName().toString();

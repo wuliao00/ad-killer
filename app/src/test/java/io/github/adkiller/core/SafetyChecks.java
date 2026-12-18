@@ -159,6 +159,10 @@ public final class SafetyChecks {
     public static void pauseScenes() throws Exception {
         String pkg = PausePolicy.PACKAGE, activity = PausePolicy.ACTIVITY;
         check(PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("2秒", "后将展示广告", "取消"), Arrays.asList(PausePolicy.VIDEO)), "pause countdown semantic guard");
+        check(PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("1秒后将展示广告", "取消"), Arrays.asList(PausePolicy.VIDEO)), "live countdown notice in one text node");
+        check(PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("10秒后将展示广告", "取消"), Arrays.asList(PausePolicy.VIDEO)), "multi-digit live countdown notice");
+        check(!PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("1秒后将展示广告", "取消"), Collections.emptyList()), "live countdown still requires player ancestry");
+        check(!PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("稍后将展示广告", "取消"), Arrays.asList(PausePolicy.VIDEO)), "loose wording rejected");
         check(!PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("取消"), Arrays.asList(PausePolicy.VIDEO)), "ordinary cancel never matches");
         check(!PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("后将展示广告"), Collections.emptyList()), "must be in player ancestry");
         check(!PausePolicy.countdown(pkg, "android.app.Dialog", "取消", Arrays.asList("后将展示广告"), Arrays.asList(PausePolicy.VIDEO)), "wrong activity rejected");

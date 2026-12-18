@@ -211,6 +211,26 @@ public final class NodeEngine {
         handler.postDelayed(scanTask,WindowGate.delay(0));
         environment.windowEvents();
     }
+    /**
+     * A text change in the Bilibili player can reveal the later pause-ad affordance without a new
+     * window. Only the pause matcher runs here (never a general scan): bounded by PauseGate's
+     * 750ms interval and the same attempt/cooldown limits as the window-triggered path.
+     */
+    public void contentEvent(String pkg) {
+        Config config=environment.config();
+        if(!config.master || config.privileged || !config.biliPause || !environment.consented() || locked())return;
+        if(verifying!=null || pkg==null || !pkg.equals(foreground) || !contextual(config)
+                || !Policy.allowedPackage(pkg,OWN_PACKAGE,config.enabledApps,config.whitelist))return;
+        long now=SystemClock.elapsedRealtime();
+        if(!pauseGate.scan(now))return;
+        AccessibilityNodeInfo root=environment.root();
+        if(root==null)return;
+        try {
+            if(root.getWindowId()!=activeWindow)return;
+            Rect window=new Rect();root.getBoundsInScreen(window);
+            tryPause(root,window,pkg,config);
+        } finally {root.recycle();}
+    }
     private void runPass(){
 
         if(!(advanced!=null && advancedWindow(environment.config(),SystemClock.elapsedRealtime())) && SystemClock.elapsedRealtime()-windowStarted>WindowGate.delay(WindowGate.passes()-1)+350)return;

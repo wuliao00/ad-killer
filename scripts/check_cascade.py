@@ -7,9 +7,21 @@ ns = '{http://schemas.android.com/apk/res/android}'
 xml = ET.parse('app/src/main/res/xml/accessibility_service.xml').getroot()
 assert set(xml.get(ns+'accessibilityEventTypes').split('|')) == {'typeWindowStateChanged', 'typeWindowsChanged'}
 assert xml.get(ns+'notificationTimeout') == '150'
+privileged_source = (base / 'privileged/PrivilegedEngineService.java').read_text()
+assert 'TYPE_WINDOW_CONTENT_CHANGED' not in privileged_source
+service_source = (base / 'service/AdAccessibilityService.java').read_text()
+# Ordinary mode listens to text-change events ONLY for the explicitly armed Bilibili pause
+# scenario. The subscription is conditional on biliPause; the callback filters by hint text
+# before any tree read, and NodeEngine.contentEvent reruns only the bounded pause matcher.
+assert service_source.count('TYPE_WINDOW_CONTENT_CHANGED') == 2
+assert 'config.master && !config.privileged && config.biliPause ? AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED' in service_source
+assert 'alive && config.master && !config.privileged && config.biliPause' in service_source
+assert 'hint.contains("后将展示广告")' in service_source and 'engine.contentEvent(pkg)' in service_source
+node_engine = (base / 'service/NodeEngine.java').read_text()
+assert 'public void contentEvent(String pkg)' in node_engine
+assert '!config.biliPause' in node_engine.split('public void contentEvent(String pkg)',1)[1].split('private void runPass(){',1)[0]
 for relative in ['service/AdAccessibilityService.java', 'privileged/PrivilegedEngineService.java']:
     source = (base / relative).read_text()
-    assert 'TYPE_WINDOW_CONTENT_CHANGED' not in source, relative
     assert 'TYPE_WINDOWS_CHANGED' in source and 'FLAG_RETRIEVE_INTERACTIVE_WINDOWS' in source, relative
     assert 'FLAG_INCLUDE_NOT_IMPORTANT_VIEWS' not in source, relative
     assert 'SDK_INT>=28 ? event.getWindowChanges()' in source, relative
@@ -21,7 +33,7 @@ assert 'findAccessibilityNodeInfosByViewId' in engine and 'findAccessibilityNode
 assert 'safeLineage(node,root,pkg)' in engine
 assert 'memos.remember(memo,memoGeneration)' in engine and 'confirmed && memo!=null' in engine
 assert 'nodeRule(node, pkg, latest,tier)' in engine and 'environment.mayClick(pkg, latest)' in engine
-print('PASS: window-only subscriptions, 150ms debounce, bounded node-query cascade, no coordinate/screenshot fallback (source checks only)')
+print('PASS: window subscriptions plus biliPause-only text-hint content events, 150ms debounce, bounded node-query cascade, no coordinate/screenshot fallback (source checks only)')
 
 plan=(base/'core/NodeScanPlan.java').read_text()
 assert 'NodeScanPlan plan=new NodeScanPlan(scoped,startup,config.builtin,scene,videoScan,gate.canAttempt(pkg,lastScan))' in engine
