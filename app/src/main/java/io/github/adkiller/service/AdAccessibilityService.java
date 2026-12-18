@@ -272,6 +272,10 @@ public final class AdAccessibilityService extends AccessibilityService {
                 String pkg = event.getPackageName()==null?null:event.getPackageName().toString();
                 String hint = (event.getText()==null?"":event.getText().toString()) + " "
                         + (event.getContentDescription()==null?"":event.getContentDescription().toString());
+                if ("tv.danmaku.bili".equals(pkg)) {
+                    String d = hint.replace('\n', ' ');
+                    android.util.Log.d("AdKillerDiag", "cc=" + event.getContentChangeTypes() + " hint=" + d.substring(0, Math.min(180, d.length())));
+                }
                 if (pkg != null && (hint.contains("后将展示广告") || hint.contains("取消")
                         || hint.contains("关闭暂停页") || hint.contains("不感兴趣"))) {
                     handler.post(() -> { if (alive) engine.contentEvent(pkg); });
