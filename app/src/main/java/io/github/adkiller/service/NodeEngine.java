@@ -219,21 +219,21 @@ public final class NodeEngine {
     public void contentEvent(String pkg) {
         Config config=environment.config();
         if(!config.master || config.privileged || !config.biliPause || !environment.consented() || locked()){
-            android.util.Log.d("AdKillerDiag","ce gate1");return;
+            AdAccessibilityService.diagLine("ce gate1");return;
         }
         if(verifying!=null || pkg==null || !pkg.equals(foreground) || !contextual(config)
                 || !Policy.allowedPackage(pkg,OWN_PACKAGE,config.enabledApps,config.whitelist)){
-            android.util.Log.d("AdKillerDiag","ce gate2 pkg="+pkg+" fg="+foreground+" act="+currentActivity+" ver="+(verifying!=null));return;
+            AdAccessibilityService.diagLine("ce gate2 pkg="+pkg+" fg="+foreground+" act="+currentActivity+" ver="+(verifying!=null));return;
         }
         long now=SystemClock.elapsedRealtime();
-        if(!pauseGate.scan(now)){android.util.Log.d("AdKillerDiag","ce throttled");return;}
+        if(!pauseGate.scan(now)){AdAccessibilityService.diagLine("ce throttled");return;}
         AccessibilityNodeInfo root=environment.root();
         if(root==null)return;
         try {
-            if(root.getWindowId()!=activeWindow){android.util.Log.d("AdKillerDiag","ce wid "+root.getWindowId()+"!="+activeWindow);return;}
+            if(root.getWindowId()!=activeWindow){AdAccessibilityService.diagLine("ce wid "+root.getWindowId()+"!="+activeWindow);return;}
             Rect window=new Rect();root.getBoundsInScreen(window);
             boolean fired=tryPause(root,window,pkg,config);
-            android.util.Log.d("AdKillerDiag","ce tryPause fired="+fired);
+            AdAccessibilityService.diagLine("ce tryPause fired="+fired);
         } finally {root.recycle();}
     }
     private void runPass(){

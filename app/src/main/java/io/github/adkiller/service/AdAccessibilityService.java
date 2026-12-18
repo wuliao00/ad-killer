@@ -59,6 +59,17 @@ public final class AdAccessibilityService extends AccessibilityService {
     }
     private volatile long snapshotDeadline;
     private String lastWindowPackage;
+    /** TEMPORARY diagnostic tap: append one line to the debug app's private files/diag.txt. */
+    public static void diagLine(String s) {
+        AdAccessibilityService service = instance;
+        if (service == null) return;
+        try {
+            java.io.File f = new java.io.File(service.getFilesDir(), "diag.txt");
+            java.io.FileWriter w = new java.io.FileWriter(f, true);
+            w.write(System.currentTimeMillis() + " " + s + "\n");
+            w.close();
+        } catch (Exception ignored) {}
+    }
     public static boolean armSnapshot() {
         AdAccessibilityService service = instance;
         if (service == null || !service.alive || !service.config.master || service.config.privileged || !service.store.consented()) return false;
@@ -274,7 +285,7 @@ public final class AdAccessibilityService extends AccessibilityService {
                         + (event.getContentDescription()==null?"":event.getContentDescription().toString());
                 if ("tv.danmaku.bili".equals(pkg)) {
                     String d = hint.replace('\n', ' ');
-                    android.util.Log.d("AdKillerDiag", "cc=" + event.getContentChangeTypes() + " hint=" + d.substring(0, Math.min(180, d.length())));
+                    diagLine("cc=" + event.getContentChangeTypes() + " hint=" + d.substring(0, Math.min(180, d.length())));
                 }
                 if (pkg != null && (hint.contains("后将展示广告") || hint.contains("取消")
                         || hint.contains("关闭暂停页") || hint.contains("不感兴趣"))) {
