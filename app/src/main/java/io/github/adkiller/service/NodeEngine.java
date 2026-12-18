@@ -192,7 +192,8 @@ public final class NodeEngine {
             if(allowed)handler.postDelayed(expireTask,SessionGate.WINDOW_MS);
         }
         if(prerequisites!=null && (windowId!=activeWindow || type==WindowGate.STATE && !java.util.Objects.equals(activity,currentActivity)))prerequisites.clear();
-        if(type==WindowGate.STATE && activity!=null && activity.startsWith(pkg+".") && !activity.equals(currentActivity)){
+        if(type==WindowGate.STATE && PausePolicy.PACKAGE.equals(pkg)) AdAccessibilityService.diagLine("state act="+activity+" cur="+currentActivity);
+        if(type==WindowGate.STATE && activity!=null && (activity.startsWith(pkg+".") || PausePolicy.activity(pkg,activity)) && !activity.equals(currentActivity)){
             currentActivity=activity;activitySince=now;
         }
         activityObservation.observe(pkg,activity,windowId,type==WindowGate.STATE);
