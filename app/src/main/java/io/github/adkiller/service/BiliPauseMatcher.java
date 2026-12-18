@@ -43,7 +43,8 @@ final class BiliPauseMatcher {
         if (!eligible(node)) return null;
         if (!close && "取消".equals(label(node))) {
             AdAccessibilityService.diagLine("cancel node clickable=" + node.isClickable()
-                    + " sibs=" + siblings(node) + " video=" + ancestors(node).contains(PausePolicy.VIDEO));
+                    + " cls=" + node.getClassName() + " vid=" + node.getViewIdResourceName()
+                    + " sibs=" + siblings(node) + " anc=" + ancestors(node));
         }
         if (!close && node.isClickable() && PausePolicy.countdown(PausePolicy.PACKAGE, activity,
                 label(node), siblings(node), ancestors(node))) return new Candidate(node, PausePolicy.COUNTDOWN);
