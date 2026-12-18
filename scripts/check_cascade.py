@@ -100,6 +100,10 @@ assert 'countdownSkip && (!latest.builtin' in engine
 assert 'public static boolean countdownSkipBounds(' in (base/'core/Policy.java').read_text()
 assert 'left >= wLeft + width * 0.55 && top >= wTop + height * 0.65' in (base/'core/Policy.java').read_text()
 assert 'countdownSkipBounds' not in (base/'core/AdClosePolicy.java').read_text()
+# Re-entering an already-admitted window/activity must refresh activeWindow (content-event
+# pause scans otherwise compare the root window to a stale windowId after in-app navigation).
+assert 'if(!windowGate.admit(windowId,currentActivity)){' in engine
+assert 'if(contextual(config)){pendingPackage=pkg;activeWindow=windowId;}' in engine
 assert '(!hasText || explicit(text)) && (!hasDescription || explicit(description))' in close
 assert 'top>=wt+h*.55 && bottom<=wt+h*.92' in close
 store=(base/'data/Store.java').read_text()

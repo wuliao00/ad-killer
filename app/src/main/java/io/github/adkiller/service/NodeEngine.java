@@ -199,8 +199,14 @@ public final class NodeEngine {
         if(prerequisites!=null && activityObservation.get(pkg,windowId)==null)prerequisites.clear();
         if(advanced!=null && !advanced.context(pkg,activityObservation.get(pkg,windowId),windowId,config.localRevision,appMetadata,now))advanced.stop();
         windowGate.foreground(pkg,config.localRevision);
-        if(!allowed || (!(startupOpen && gate.canAttempt(pkg,now)) && !contextual(config) && !video(config))
-                || !windowGate.admit(windowId,currentActivity)){rejectedEvents++;return;}
+        if(!allowed || (!(startupOpen && gate.canAttempt(pkg,now)) && !contextual(config) && !video(config))){rejectedEvents++;return;}
+        if(!windowGate.admit(windowId,currentActivity)){
+            // Re-entering an already-admitted window/activity (same windowId) does not reset the
+            // pass budget, but it must become the active window again. Otherwise a content-event
+            // pause scan compares against a stale windowId after normal in-app navigation.
+            if(contextual(config)){pendingPackage=pkg;activeWindow=windowId;}
+            rejectedEvents++;return;
+        }
         // Re-read installed version once per admitted context, including same-package window replacements.
         appMetadata=readVersion(pkg);appVersion=appMetadata.code;
         if(advanced==null && config.advancedApps.contains(pkg))advanced=new io.github.adkiller.core.AdvancedSession(pkg,activityObservation.get(pkg,windowId),windowId,config.localRevision,appMetadata,foregroundSince);
