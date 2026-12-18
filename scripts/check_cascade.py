@@ -88,8 +88,18 @@ assert 'boolean adClose=!videoMode && reference==null && tier==1 && config.built
 assert '\"builtin.ad_close\".equals(nodeRule(node,pkg,config,tier))' in engine
 assert 'adClose && (!latest.builtin || !\"builtin.ad_close\".equals(nodeRule(node,pkg,latest,tier)))' in engine
 assert 'if(tier==1 && !videoMode && !adClose)try{' in engine
-assert 'safeNode(node,pkg,bounds,currentWindow,videoMode,adClose)' in engine
+assert 'safeNode(node,pkg,bounds,currentWindow,videoMode,adClose,countdownSkip)' in engine
 assert 'if(adClose)return io.github.adkiller.core.AdClosePolicy.label(' in engine
+# Bold rule change: only a tier-1 builtin countdown-number skip label may use the small
+# bottom-right band. Bare 跳过/Skip, custom, GKD and reference rules keep upper-right geometry.
+assert 'boolean countdownSkip=!videoMode && reference==null && tier==1 && config.builtin' in engine
+assert '\"builtin.skip\".equals(nodeRule(node,pkg,config,tier))' in engine
+assert 'Policy.countdownSkip(text)' in engine
+assert 'if(countdownSkip && Policy.countdownSkipBounds(' in engine
+assert 'countdownSkip && (!latest.builtin' in engine
+assert 'public static boolean countdownSkipBounds(' in (base/'core/Policy.java').read_text()
+assert 'left >= wLeft + width * 0.55 && top >= wTop + height * 0.65' in (base/'core/Policy.java').read_text()
+assert 'countdownSkipBounds' not in (base/'core/AdClosePolicy.java').read_text()
 assert '(!hasText || explicit(text)) && (!hasDescription || explicit(description))' in close
 assert 'top>=wt+h*.55 && bottom<=wt+h*.92' in close
 store=(base/'data/Store.java').read_text()

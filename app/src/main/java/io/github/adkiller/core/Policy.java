@@ -80,4 +80,30 @@ public final class Policy {
                 && area <= width * height * 0.06
                 && right - left <= width * 0.42 && bottom - top <= height * 0.15;
     }
+
+    /**
+     * Bilibili 9.6.0 puts its countdown skip control ("跳过 4") in the lower-right corner.
+     * A countdown-number skip label is stronger evidence than a bare "跳过", so that narrow
+     * class may use a small bottom-right band. Bare skip labels and every custom/GKD/reference
+     * rule keep the strict upper-right geometry above.
+     */
+    public static boolean countdownSkipBounds(int left, int top, int right, int bottom,
+                                             int wLeft, int wTop, int wRight, int wBottom) {
+        long width = (long) wRight - wLeft;
+        long height = (long) wBottom - wTop;
+        long area = ((long) right - left) * ((long) bottom - top);
+        return width > 0 && height > 0 && width <= 32768 && height <= 32768
+                && right > left && bottom > top
+                && left >= wLeft && top >= wTop && right <= wRight && bottom <= wBottom
+                && left >= wLeft + width * 0.55 && top >= wTop + height * 0.65
+                && area <= width * height * 0.03
+                && right - left <= width * 0.30 && bottom - top <= height * 0.12;
+    }
+
+    /** True only for an explicit skip label that also carries a numeric countdown. */
+    public static boolean countdownSkip(String text) {
+        if (text == null || !builtInMatches(text)) return false;
+        for (int i = 0; i < text.length(); i++) if (text.charAt(i) >= '0' && text.charAt(i) <= '9') return true;
+        return false;
+    }
 }

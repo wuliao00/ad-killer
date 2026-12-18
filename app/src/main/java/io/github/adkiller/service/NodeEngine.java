@@ -577,9 +577,11 @@ public final class NodeEngine {
         // Imported/custom/video/reference rules retain their previous geometry and labels.
         boolean adClose=!videoMode && reference==null && tier==1 && config.builtin
                 && "builtin.ad_close".equals(nodeRule(node,pkg,config,tier));
+        boolean countdownSkip=!videoMode && reference==null && tier==1 && config.builtin
+                && "builtin.skip".equals(nodeRule(node,pkg,config,tier)) && Policy.countdownSkip(text);
         Rect bounds = new Rect();
         node.getBoundsInScreen(bounds);
-        if (!safeNode(node,pkg,bounds,window,videoMode,adClose)) return false;
+        if (!safeNode(node,pkg,bounds,window,videoMode,adClose,countdownSkip)) return false;
         // No ancestor/coordinate fallback: clicking a container can open the ad itself.
         if (!node.isClickable() || !node.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)) return false;
         // A node can become stale while an app changes screens. Refresh and verify the active window.
@@ -594,7 +596,7 @@ public final class NodeEngine {
                     || !pkg.contentEquals(current.getPackageName())) return false;
             current.getBoundsInScreen(currentWindow);
             node.getBoundsInScreen(bounds);
-            if (!safeNode(node,pkg,bounds,currentWindow,videoMode,adClose)) return false;
+            if (!safeNode(node,pkg,bounds,currentWindow,videoMode,adClose,countdownSkip)) return false;
         } finally { current.recycle(); }
         text = node.getText() == null ? "" : node.getText().toString().trim();
         boolean fromNodeText=!text.isEmpty();
@@ -621,6 +623,7 @@ public final class NodeEngine {
                 || !Policy.allowedPackage(pkg, OWN_PACKAGE, latest.enabledApps, latest.whitelist)
                 || (videoMode ? !VideoPolicy.label(text) : reference==null ? nodeRule(node, pkg, latest,tier)==null : !Policy.builtInMatches(text) || latest.localRevision!=config.localRevision)
                 || adClose && (!latest.builtin || !"builtin.ad_close".equals(nodeRule(node,pkg,latest,tier)))
+                || countdownSkip && (!latest.builtin || !"builtin.skip".equals(nodeRule(node,pkg,latest,tier)) || !Policy.countdownSkip(text))
                 || now - lastAction < 1500 || !environment.mayClick(pkg, latest)) return false;
         // Clock-only timing check after authorization/IPC: delay expiry never queues an old node.
         now=SystemClock.elapsedRealtime();
@@ -714,13 +717,15 @@ public final class NodeEngine {
         return null;
     }
 
-    private boolean safeNode(AccessibilityNodeInfo node,String pkg,Rect bounds,Rect window,boolean videoMode,boolean adClose) {
+    private boolean safeNode(AccessibilityNodeInfo node,String pkg,Rect bounds,Rect window,boolean videoMode,boolean adClose,boolean countdownSkip) {
         if(adClose)return io.github.adkiller.core.AdClosePolicy.label(
                 node.getText()==null?null:node.getText().toString(),
                 node.getContentDescription()==null?null:node.getContentDescription().toString())
                 && io.github.adkiller.core.AdClosePolicy.bounds(bounds.left,bounds.top,bounds.right,bounds.bottom,
                         window.left,window.top,window.right,window.bottom);
         if(safe(bounds,window))return true;
+        if(countdownSkip && Policy.countdownSkipBounds(bounds.left,bounds.top,bounds.right,bounds.bottom,
+                window.left,window.top,window.right,window.bottom))return true;
         // Image-based skip controls carry no text; an explicit "跳过/Skip" description in the bounded
         // lower-centre band is a legitimate dismiss target, not a coordinate or icon guess. Text skip
         // controls keep the strict upper-right region above. Bounded area/width/height, no fallback.

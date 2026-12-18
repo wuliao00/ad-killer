@@ -81,6 +81,14 @@ public final class SafetyChecks {
         check(!Policy.safeBounds(820, 80, 980, 160, 0, 0, 0, 0), "empty window");
         check(!Policy.safeBounds(820, 80, 980, 160, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE), "overflow-sized window");
         check(Policy.safeBounds(720, 280, 880, 360, 100, 200, 1000, 1800), "window offset supported");
+        check(Policy.countdownSkip("跳过 4") && Policy.countdownSkip("Skip 12"), "numeric countdown skip labels qualify");
+        check(!Policy.countdownSkip("跳过") && !Policy.countdownSkip("Skip ad") && !Policy.countdownSkip("取消"), "bare labels do not qualify for the corner band");
+        check(Policy.countdownSkipBounds(800, 2200, 1050, 2320, 0, 0, 1080, 2408), "countdown skip allowed in the small bottom-right band");
+        check(!Policy.countdownSkipBounds(100, 2200, 300, 2320, 0, 0, 1080, 2408), "countdown skip not bottom-left");
+        check(!Policy.countdownSkipBounds(800, 1200, 1050, 1400, 0, 0, 1080, 2408), "countdown skip not middle");
+        check(!Policy.countdownSkipBounds(0, 0, 1080, 2408, 0, 0, 1080, 2408), "countdown skip never full screen");
+        check(!Policy.countdownSkipBounds(800, 2200, 1050, 2320, 0, 0, 1080, 2300), "countdown skip must be inside the window");
+        check(!Policy.countdownSkipBounds(820, 80, 980, 160, 0, 0, 1080, 1920), "top-right corner alone is not enough for the new band");
     }
 
     public static void sessions() {
