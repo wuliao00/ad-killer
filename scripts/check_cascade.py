@@ -16,7 +16,7 @@ service_source = (base / 'service/AdAccessibilityService.java').read_text()
 assert service_source.count('TYPE_WINDOW_CONTENT_CHANGED') == 2
 assert 'config.master && !config.privileged && config.biliPause ? AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED' in service_source
 assert 'alive && config.master && !config.privileged && config.biliPause' in service_source
-assert 'hint.contains("后将展示广告")' in service_source and 'engine.contentEvent(pkg)' in service_source
+assert 'engine.contentEvent(pkg)' in service_source
 node_engine = (base / 'service/NodeEngine.java').read_text()
 assert 'public void contentEvent(String pkg)' in node_engine
 assert '!config.biliPause' in node_engine.split('public void contentEvent(String pkg)',1)[1].split('private void runPass(){',1)[0]

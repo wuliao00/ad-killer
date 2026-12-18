@@ -276,21 +276,12 @@ public final class AdAccessibilityService extends AccessibilityService {
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {
         int type = event.getEventType();
         if (type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
-            // Only the explicitly enabled Bilibili pause scenario listens to text changes; the
-            // callback is otherwise filtered before any tree access. A countdown/close hint below
-            // schedules the bounded pause matcher (no general scan, 750ms PauseGate interval).
+            // Only the explicitly enabled Bilibili pause scenario listens to content changes.
+            // Every event goes through NodeEngine.contentEvent, which applies the contextual
+            // checks and PauseGate's 750ms throttle before the bounded pause matcher runs.
             if (engine != null && alive && config.master && !config.privileged && config.biliPause) {
                 String pkg = event.getPackageName()==null?null:event.getPackageName().toString();
-                String hint = (event.getText()==null?"":event.getText().toString()) + " "
-                        + (event.getContentDescription()==null?"":event.getContentDescription().toString());
-                if ("tv.danmaku.bili".equals(pkg)) {
-                    String d = hint.replace('\n', ' ');
-                    diagLine("cc=" + event.getContentChangeTypes() + " hint=" + d.substring(0, Math.min(180, d.length())));
-                }
-                if (pkg != null && (hint.contains("后将展示广告") || hint.contains("取消")
-                        || hint.contains("关闭暂停页") || hint.contains("不感兴趣"))) {
-                    handler.post(() -> { if (alive) engine.contentEvent(pkg); });
-                }
+                if (pkg != null) handler.post(() -> { if (alive) engine.contentEvent(pkg); });
             }
             return;
         }
