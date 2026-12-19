@@ -117,16 +117,16 @@ assert 'if(contextual(config)){pendingPackage=pkg;activeWindow=windowId;}' in en
 assert '(!hasText || explicit(text)) && (!hasDescription || explicit(description))' in close
 assert 'top>=wt+h*.55 && bottom<=wt+h*.92' in close
 store=(base/'data/Store.java').read_text()
-assert 'Boolean.TRUE.equals(prefs.getAll().get(\"consent_v3\"))' in store
-assert 'putBoolean(\"consent_v3\", true)' in store
-assert '\"consent_v3\".equals(key)' in (base/'learning/LearningReference.java').read_text()
+assert 'Boolean.TRUE.equals(prefs.getAll().get(\"consent_v4\"))' in store
+assert 'putBoolean(\"consent_v4\", true)' in store
+assert '\"consent_v4\".equals(key)' in (base/'learning/LearningReference.java').read_text()
 assert 'AdDismissProbe.run(this)' in runner
 probe=Path('app/src/androidTest/java/io/github/adkiller/AdDismissProbe.java').read_text()
 for token in ('scenario<18', 'scene==12', 'scene!=16', 'scene!=8', 'scene==7', 'scene==9 || scene==17', 'confirmed.get()==(hit?1:0)'):
     assert token in probe,token
 for folder in ('values','values-en','values-ja','values-b+zh+Hans'):
     nodes={n.get('name'):n.text for file in Path('app/src/main/res',folder).glob('*.xml') for n in ET.parse(file).getroot() if n.tag=='string'}
-    assert 'v3' in nodes['consent_body'] and 'educational_notice' in nodes
+    assert 'v4' in nodes['consent_body'] and 'educational_notice' in nodes
     for token in ('Shizuku','QUERY_ALL_PACKAGES','Private DNS','OCR'):
         assert token in nodes['privacy_body']
-print('PASS: explicit-ad-close-only geometry, fresh semantic/builtin checks, no hint/import expansion, v3 reconsent and 18 real-tree scenes wired (source checks only)')
+print('PASS: explicit-ad-close-only geometry, fresh semantic/builtin checks, no hint/import expansion, v4 reconsent and 18 real-tree scenes wired (source checks only)')
