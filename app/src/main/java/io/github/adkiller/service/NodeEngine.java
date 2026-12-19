@@ -222,13 +222,25 @@ public final class NodeEngine {
      * window. Only the pause matcher runs here (never a general scan): bounded by PauseGate's
      * 750ms interval and the same attempt/cooldown limits as the window-triggered path.
      */
-    public void contentEvent(String pkg) {
+    public void contentEvent(String pkg) { contentEvent(pkg, null); }
+
+    /**
+     * A text change in the Bilibili player can reveal the later pause-ad affordance without a new
+     * window. Only the pause matcher runs here (never a general scan): bounded by PauseGate's
+     * 750ms interval and the same attempt/cooldown limits as the window-triggered path.
+     * When a complete source-local leaf snapshot says MISS we skip the full scan; HIT and every
+     * unknown shape fall through to the unchanged full matcher (it never authorizes a click).
+     */
+    public void contentEvent(String pkg, android.view.accessibility.AccessibilityEvent snapshot) {
         Config config=environment.config();
         if(!config.master || config.privileged || !config.biliPause || !environment.consented() || locked())return;
         if(verifying!=null || pkg==null || !pkg.equals(foreground) || !contextual(config)
                 || !Policy.allowedPackage(pkg,OWN_PACKAGE,config.enabledApps,config.whitelist))return;
         long now=SystemClock.elapsedRealtime();
         if(!pauseGate.scan(now))return;
+        if(snapshot!=null && activeWindow>=0 && snapshot.getWindowId()==activeWindow && !pauseGate.needsAbsenceObservation()){
+            if(BiliPauseSourceHint.inspect(snapshot,currentActivity)==io.github.adkiller.core.PauseSourceHint.Verdict.MISS)return;
+        }
         AccessibilityNodeInfo root=environment.root();
         if(root==null)return;
         try {

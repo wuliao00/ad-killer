@@ -10,16 +10,26 @@ assert xml.get(ns+'notificationTimeout') == '150'
 privileged_source = (base / 'privileged/PrivilegedEngineService.java').read_text()
 assert 'TYPE_WINDOW_CONTENT_CHANGED' not in privileged_source
 service_source = (base / 'service/AdAccessibilityService.java').read_text()
-# Ordinary mode listens to text-change events ONLY for the explicitly armed Bilibili pause
-# scenario. The subscription is conditional on biliPause; the callback filters by hint text
-# before any tree read, and NodeEngine.contentEvent reruns only the bounded pause matcher.
+# Ordinary mode listens to content changes ONLY for the explicitly armed Bilibili pause
+# scenario. The subscription is conditional on biliPause; a snapshot of the changed event
+# supports a read-only source-local prefilter (HIT/UNKNOWN continue, MISS may skip the full
+# tree scan) before NodeEngine.contentEvent reruns only the bounded pause matcher.
 assert service_source.count('TYPE_WINDOW_CONTENT_CHANGED') == 2
 assert 'config.master && !config.privileged && config.biliPause ? AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED' in service_source
 assert 'alive && config.master && !config.privileged && config.biliPause' in service_source
-assert 'engine.contentEvent(pkg)' in service_source
+assert 'engine.contentEvent(pkg, snapshot)' in service_source
+assert 'AccessibilityEvent.obtain(event)' in service_source and 'snapshot.recycle()' in service_source
 node_engine = (base / 'service/NodeEngine.java').read_text()
 assert 'public void contentEvent(String pkg)' in node_engine
 assert '!config.biliPause' in node_engine.split('public void contentEvent(String pkg)',1)[1].split('private void runPass(){',1)[0]
+assert 'BiliPauseSourceHint.inspect(snapshot,currentActivity)' in node_engine
+assert 'pauseGate.needsAbsenceObservation()' in node_engine
+hint_core = (base / 'core/PauseSourceHint.java').read_text()
+assert 'public static Verdict classify(' in hint_core and 'PausePolicy.countdownNotice' in hint_core
+assert 'performAction' not in hint_core
+hint_service = (base / 'service/BiliPauseSourceHint.java').read_text()
+assert 'getSource()' in hint_service and 'performAction' not in hint_service
+assert 'needsAbsenceObservation' in (base / 'core/PauseGate.java').read_text()
 for relative in ['service/AdAccessibilityService.java', 'privileged/PrivilegedEngineService.java']:
     source = (base / relative).read_text()
     assert 'TYPE_WINDOWS_CHANGED' in source and 'FLAG_RETRIEVE_INTERACTIVE_WINDOWS' in source, relative

@@ -21,4 +21,6 @@ public final class PauseGate {
         else if (now - absentSince >= 1500) latched = null;
     }
     public void leave() { latched = null; absentSince = -1; }
+    /** True while a prior attempt is latched and the original matcher must keep observing absence. */
+    public boolean needsAbsenceObservation() { return latched != null; }
 }

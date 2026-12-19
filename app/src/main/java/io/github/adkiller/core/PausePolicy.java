@@ -19,11 +19,11 @@ public final class PausePolicy {
      */
     public static boolean countdown(String pkg, String activity, String label, Collection<String> siblings) {
         boolean adNotice = false;
-        for (String sibling : siblings) if (adNoticeText(sibling)) { adNotice = true; break; }
+        for (String sibling : siblings) if (countdownNotice(sibling)) { adNotice = true; break; }
         return activity(pkg, activity) && "取消".equals(label) && adNotice;
     }
     /** Bilibili 9.6.0 renders the live countdown inside the notice ("1秒后将展示广告"), older builds split it. */
-    private static boolean adNoticeText(String text) {
+    public static boolean countdownNotice(String text) {
         if ("后将展示广告".equals(text)) return true;
         return text != null && text.matches("[0-9]+秒后将展示广告");
     }

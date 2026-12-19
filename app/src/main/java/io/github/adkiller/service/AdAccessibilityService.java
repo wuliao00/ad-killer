@@ -269,12 +269,18 @@ public final class AdAccessibilityService extends AccessibilityService {
             // Only the explicitly enabled Bilibili pause scenario listens to content changes.
             // Filter by package before posting and coalesce a burst into one pending call;
             // NodeEngine.contentEvent still applies the contextual checks and PauseGate's
-            // 750ms throttle before the bounded pause matcher runs.
+            // 750ms throttle before the bounded pause matcher runs. A copy of the event lets
+            // the handler-side source-hint prefilter read the changed leaf (never a click).
             if (engine != null && alive && config.master && !config.privileged && config.biliPause) {
                 String pkg = event.getPackageName()==null?null:event.getPackageName().toString();
                 if (io.github.adkiller.core.PausePolicy.PACKAGE.equals(pkg) && !contentPending) {
                     contentPending = true;
-                    handler.post(() -> { contentPending = false; if (alive) engine.contentEvent(pkg); });
+                    final AccessibilityEvent snapshot = AccessibilityEvent.obtain(event);
+                    handler.post(() -> {
+                        contentPending = false;
+                        try { if (alive) engine.contentEvent(pkg, snapshot); }
+                        finally { snapshot.recycle(); }
+                    });
                 }
             }
             return;
