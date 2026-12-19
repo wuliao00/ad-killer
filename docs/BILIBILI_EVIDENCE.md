@@ -1,6 +1,6 @@
 # B 站暂停广告：证据、独立实现与未验证事项
 
-调研日期：2026-12-03。主要依据用户反馈与 GitHub 社区的可检查数据，不以品牌宣传作为有效性证明。**本项目尚未在真实 B 站 App 完成功能验证。**
+调研日期：2026-12-03。主要依据用户反馈与 GitHub 社区的可检查数据，不以品牌宣传作为有效性证明。2026-12-18 起在真机 B 站 9.6.0 有限观察，2026-12-19 的 3 次暂停倒计时观察见文末；其它版本/场景与成功率未验证。
 
 ## 交叉核对表
 
@@ -55,3 +55,14 @@ AIsouler 的 B 站规则也作了对照（blob `4fe17bcc2f882e25e1e13647710234ca
   2. 暂停倒计时在同一个窗口内较晚出现，窗口事件不会再次触发。仅当 biliPause 开启时订阅 `TYPE_WINDOW_CONTENT_CHANGED`，经 NodeEngine.contentEvent 以 PauseGate 750ms 限流运行同一暂停匹配器。
   3. 9.6.0 真树里「取消」节点的祖先不含 `tv.danmaku.bili:id/video_container`；已去掉该祖先要求，保留精确 Activity、同父级倒计时语义与全部安全几何/冷却约束；同时接受「N秒后将展示广告」连写形式。
 - 尚未验证：装机后多次暂停后 B 站暂停广告不再展示（疑为频率上限），未能再次看到倒计时，因此「点击取消成功」未在真机确认。不能把本节当作验收通过。
+
+
+## 0.7.1 真机观察（2026-12-19，非验收结论）
+
+设备仍为 vivo V2156A / Android 11 / B 站 9.6.0（9060300）。
+
+- 07:45 与 08:39（de77b11 修复链的临时诊断构建）原始日志：`cancel node clickable=true ... sibs=[3秒, 后将展示广告, 取消]` → `tryPause found=bili.pause.countdown may=true safe=true bounds=Rect(...)` → `ce tryPause fired=true`；截图显示倒计时消失、未出现暂停广告。
+- 10:45（2277d2c CI debug 包，无诊断日志）：e1 显示“3秒后将展示广告 / 取消”，随后 e2/e3 显示倒计时消失且无广告页。
+- 本轮补上：`currentActivity` 重入窗口时刷新 `activeWindow`（此前同 App 内返回再进同一窗口后 content 事件被 stale windowId 拒绝）；content 事件按包预过滤并合并；`PauseGate.needsAbsenceObservation()` 保护 rearm；新增 source-hint 预筛（HIT/UNKNOWN 回原匹配器，完整小叶子 MISS 才可跳全树，不授权点击）。右下数字倒计时跳过仍仅一级 builtin。
+- 07:51 曾出现倒计时但没有命中；08:39、10:45 两次成功，仍有 1 次未命中。以上为人工观察，非率：没有机会分母/同场对照/baseline，`fired=true` 只表示到达发送点击路径，不证明系统 accepted；无 50× 量化。不能把本节当验收通过。
+- 0.7.1 候选将同意版本升到 consent_v4（旧 v3 需重新确认）；Shizuku 模式不订阅内容事件。

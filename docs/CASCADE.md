@@ -6,7 +6,7 @@
 ## 执行路径
 
 - 普通 AccessibilityService 与 Shizuku UiAutomation 共享 NodeEngine。
-- 只接收 STATE_CHANGED / WINDOWS_CHANGED（增删、激活、聚焦、无障碍焦点相关变化），不接收 CONTENT_CHANGED；不监听触摸探索。API26–27 没有 getWindowChanges()，仅按窗口/Activity 去重，不调用 API28 的变化位接口。
+- 只接收 STATE_CHANGED / WINDOWS_CHANGED（例外：显式开启的 biliPause 在普通无障碍模式订阅 B 站视频页的 CONTENT_CHANGED，按 750ms PauseGate 限流）（增删、激活、聚焦、无障碍焦点相关变化），不接收 CONTENT_CHANGED；不监听触摸探索。API26–27 没有 getWindowChanges()，仅按窗口/Activity 去重，不调用 API28 的变化位接口。
 - 150ms 系统通知去抖；元数据按前台包名/配置版本/窗口 ID/Activity 去重。前台包名切换需验证实际活动窗口，后台窗口不能重置一会话一次尝试的上限。
 - 一个前台包名/配置版本最多接纳 16 个上下文，每个上下文在 L0 窗口/版本核验完成后最多在 150/600/1500ms 各执行一次；阻塞后的后续扫描仍须满足最短 350ms，不做紧邻补帧；新上下文替换旧排程；超过最后时点 350ms 的任务不再扫描。不是周期轮询，也不保证时点的实时性。
 - L1 查询提示和规则 ID/文字在系统侧查询（最多 10 次入口查询、16 个返回候选），检查至多 32 层祖先，拒绝可编辑/密码/不可见/跨窗口节点；失败时只缓冲最多 300 个可见非输入节点。
