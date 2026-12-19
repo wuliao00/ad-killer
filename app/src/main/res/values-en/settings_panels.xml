@@ -37,14 +37,14 @@
     <string name="residency_overlay">"Floating exit control (ordinary accessibility)"</string>
     <string name="residency_overlay_hint">"Requires manual exit, the main switch and an enabled app. Long-press to pause; not a way to bypass system background limits."</string>
     <string name="residency_battery">"Battery optimization"</string>
-    <string name="residency_battery_exempt">"System reports: not optimized"</string>
-    <string name="residency_battery_maybe">"System reports: may still be optimized; exemption may increase battery use"</string>
+    <string name="residency_battery_exempt">"System reports: battery optimization ignored"</string>
+    <string name="residency_battery_maybe">"System reports: not ignored and may still be limited; exemption may increase battery use"</string>
     <string name="residency_keepalive_request">"Request keep-alive via accessibility"</string>
     <string name="residency_keepalive_service_off">"Enable the accessibility service first"</string>
     <string name="residency_keepalive_granted">"Battery exemption requested; keep-alive enabled"</string>
     <string name="residency_keepalive_denied">"Not exempted; enable manually in system settings"</string>
     <string name="residency_autostart">"Autostart / background operation"</string>
-    <string name="residency_autostart_hint">"OEM settings vary. Open App info and configure manually. This app does not receive boot broadcasts."</string>
+    <string name="residency_autostart_hint">"OEM settings vary. Open App info and configure manually. After boot or update the app tries to restore keep-alive (accessibility must still be enabled)."</string>
     <string name="residency_lock">"Lock recent task"</string>
     <string name="residency_lock_hint">"Open recent tasks and use the OEM lock menu; Android has no universal permission interface for this"</string>
     <string name="residency_info">"Details"</string>
@@ -58,4 +58,10 @@
     <string name="residency_allowed">"Allowed"</string>
     <string name="residency_denied">"Not allowed"</string>
     <string name="residency_title">"Background operation and system settings"</string>
+
+    <string name="settings_hide_recents">"Hide from recent tasks"</string>
+    <string name="settings_hide_recents_hint">"Jingqi is not shown in recent tasks; the card usually can no longer be locked, and some systems may clear background apps more aggressively"</string>
+    <string name="settings_hide_recents_confirm_title">"Hide from recent tasks?"</string>
+    <string name="settings_hide_recents_confirm_body">"Jingqi will no longer appear in recent tasks. On some devices the card can then no longer be locked for background use; lock it first when available. Hiding does not stop the accessibility service and does not guarantee staying alive. Reopen from the desktop icon or notification."</string>
+    <string name="settings_hide_recents_failed">"Could not change the recent-tasks setting; not saved"</string>
 </resources>

@@ -59,4 +59,12 @@
     <string name="learn_saved">"無効な下書きを保存しました。ルール画面で確認してから手動で有効にしてください"</string>
     <string name="learn_too_large">"設定容量を超えたため保存しませんでした"</string>
     <string name="learn_preview_description">"静止画のプレビューです。タップやドラッグ、または次の候補ボタンで座標を確認できます。元のアプリはタップしません。"</string>
+
+    <string name="home_access_enabled">"ユーザー補助が有効です"</string>
+    <string name="home_battery_unoptimized">"バッテリー最適化：未除外"</string>
+    <string name="home_battery_optimized">"バッテリー最適化：除外済み"</string>
+    <string name="home_battery_action">"バッテリー最適化を無視する"</string>
+    <string name="home_battery_unoptimized_hint">"システムがバックグラウンドのエンジンを制限する場合があります。除外すると消費電力が増え、常駐を保証するものではありません"</string>
+    <string name="home_battery_optimized_hint">"システムの報告では除外済みですが、端末メーカーのポリシーで制限される場合があり、常駐を保証しません"</string>
+    <string name="home_battery_unknown">"バッテリー最適化の状態を読み取れません。システム設定で確認してください"</string>
 </resources>

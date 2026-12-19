@@ -59,4 +59,12 @@
     <string name="learn_saved">"已保存禁用草稿；请在规则页检查后手动启用"</string>
     <string name="learn_too_large">"超出配置容量，未保存"</string>
     <string name="learn_preview_description">"定格截图预览。可点选或拖动查看坐标，也可使用下个候选按钮；不会点击原应用。"</string>
+
+    <string name="home_access_enabled">"无障碍已开启"</string>
+    <string name="home_battery_unoptimized">"电池优化：未优化"</string>
+    <string name="home_battery_optimized">"电池优化：已优化"</string>
+    <string name="home_battery_action">"去忽略电池优化"</string>
+    <string name="home_battery_unoptimized_hint">"系统可能限制后台引擎；豁免会增加耗电，不保证常驻"</string>
+    <string name="home_battery_optimized_hint">"系统报告已豁免；厂商策略仍可能限制，不保证常驻"</string>
+    <string name="home_battery_unknown">"无法读取电池优化状态，可在系统设置中查看"</string>
 </resources>

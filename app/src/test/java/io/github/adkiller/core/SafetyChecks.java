@@ -272,8 +272,18 @@ public final class SafetyChecks {
         check(!round.rules.get(0).gkd.matches(n,"com.test.app",null,-1,501),"imported short match time enforced");
     }
 
+    public static void keepAliveNotice() {
+        check(KeepAliveNotice.battery(null) == KeepAliveNotice.Battery.UNKNOWN, "unknown battery state must not be reported as optimized");
+        check(KeepAliveNotice.battery(false) == KeepAliveNotice.Battery.UNOPTIMIZED, "not ignoring battery optimizations = unoptimized");
+        check(KeepAliveNotice.battery(true) == KeepAliveNotice.Battery.OPTIMIZED, "ignoring battery optimizations = optimized");
+        check(KeepAliveNotice.showRequestAction(KeepAliveNotice.Battery.UNOPTIMIZED), "unoptimized state offers the request action");
+        check(!KeepAliveNotice.showRequestAction(KeepAliveNotice.Battery.OPTIMIZED), "optimized state hides the request action");
+        check(!KeepAliveNotice.showRequestAction(KeepAliveNotice.Battery.UNKNOWN), "unknown state hides the request action");
+        check(KeepAliveNotice.showCard(true) && !KeepAliveNotice.showCard(false), "battery card only with accessibility enabled");
+    }
+
     public static void main(String[] args) throws Exception {
-        labels(); packageScope(); literalRules(); geometry(); sessions(); configuration(); scanBudgets(); pauseScenes(); externalImports(); json5SelectorsAndOutcomes();
+        labels(); packageScope(); literalRules(); geometry(); sessions(); configuration(); scanBudgets(); pauseScenes(); externalImports(); json5SelectorsAndOutcomes(); keepAliveNotice();
         String fixture = System.getenv("GKD_FIXTURE_JSON5");
         if(fixture!=null) {
             String source=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(fixture)), java.nio.charset.StandardCharsets.UTF_8);

@@ -59,4 +59,12 @@
     <string name="learn_saved">"Disabled draft saved; review it in Rules before enabling manually"</string>
     <string name="learn_too_large">"Configuration capacity exceeded; not saved"</string>
     <string name="learn_preview_description">"Frozen screenshot preview. Tap or drag to inspect coordinates, or use Next candidate. This never clicks the source app."</string>
+
+    <string name="home_access_enabled">"Accessibility is on"</string>
+    <string name="home_battery_unoptimized">"Battery optimization: not exempt"</string>
+    <string name="home_battery_optimized">"Battery optimization: exempt"</string>
+    <string name="home_battery_action">"Ignore battery optimization"</string>
+    <string name="home_battery_unoptimized_hint">"The system may limit the background engine; exemption increases battery use and does not guarantee staying alive"</string>
+    <string name="home_battery_optimized_hint">"Reported as exempt; vendor policy may still limit it and staying alive is not guaranteed"</string>
+    <string name="home_battery_unknown">"Cannot read the battery-optimization state; check system settings"</string>
 </resources>

@@ -117,14 +117,9 @@ public final class AdAccessibilityService extends AccessibilityService {
      *  The system confirmation is user-driven; no wake lock, no polling, no coordinate or privilege guessing. */
     public static final int REQ_KEEPALIVE = 102;
     public static void requestKeepAlive(Activity activity) {
-        AdAccessibilityService service = instance;
-        if (service == null || !service.alive) {
-            android.widget.Toast.makeText(activity, activity.getString(R.string.residency_keepalive_service_off), android.widget.Toast.LENGTH_SHORT).show();
-            return;
-        }
-        PowerManager pm = (PowerManager) service.getSystemService(android.content.Context.POWER_SERVICE);
-        String pkg = service.getPackageName();
-        if (pm.isIgnoringBatteryOptimizations(pkg)) {
+        PowerManager pm = activity.getSystemService(PowerManager.class);
+        String pkg = activity.getPackageName();
+        if (pm != null && pm.isIgnoringBatteryOptimizations(pkg)) {
             android.widget.Toast.makeText(activity, activity.getString(R.string.residency_battery_exempt), android.widget.Toast.LENGTH_SHORT).show();
             return;
         }

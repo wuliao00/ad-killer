@@ -96,6 +96,7 @@ public final class MainActivity extends LocalizedActivity {
     @Override public void onCreate(Bundle state) {
         applyAppearance();
         super.onCreate(state);
+        RecentsVisibility.apply(this, RecentsVisibility.enabled(this));
         getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
         getWindow().getDecorView().setSystemUiVisibility(isDark() ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         store = new Store(this);
@@ -112,6 +113,7 @@ public final class MainActivity extends LocalizedActivity {
 
     @Override protected void onResume() {
         super.onResume();
+        RecentsVisibility.apply(this, RecentsVisibility.enabled(this));
         if (store.load().master && store.load().privileged && !EngineHostService.started) {
             store.setMaster(false);
             store.engineStatus("已暂停 · 请手动开启特权后台服务");
@@ -233,6 +235,24 @@ public final class MainActivity extends LocalizedActivity {
             selected.setId(R.id.home_start_selected);marginAdd(hero,selected,12);
         }
         content.addView(hero);
+        if (!config.privileged && accessibilityEnabled()) {
+            io.github.adkiller.core.KeepAliveNotice.Battery battery =
+                    io.github.adkiller.core.KeepAliveNotice.battery(batteryExempt());
+            LinearLayout keep = card(); keep.setId(R.id.home_keepalive_card); keep.setPadding(dp(20), dp(16), dp(20), dp(16));
+            keep.addView(text(getString(R.string.home_access_enabled), 16, GREEN, true));
+            int batteryText = battery == io.github.adkiller.core.KeepAliveNotice.Battery.OPTIMIZED ? R.string.home_battery_optimized
+                    : battery == io.github.adkiller.core.KeepAliveNotice.Battery.UNOPTIMIZED ? R.string.home_battery_unoptimized : R.string.home_battery_unknown;
+            marginAdd(keep, text(getString(batteryText), 18, INK, true), 10);
+            if (io.github.adkiller.core.KeepAliveNotice.showRequestAction(battery)) {
+                TextView request = button(getString(R.string.home_battery_action), false, () -> AdAccessibilityService.requestKeepAlive(this));
+                request.setId(R.id.home_battery_action);
+                marginAdd(keep, request, 12);
+                marginAdd(keep, text(getString(R.string.home_battery_unoptimized_hint), 13, MUTED, false), 8);
+            } else if (battery == io.github.adkiller.core.KeepAliveNotice.Battery.OPTIMIZED) {
+                marginAdd(keep, text(getString(R.string.home_battery_optimized_hint), 13, MUTED, false), 8);
+            }
+            marginAdd(content, keep, 20);
+        }
 
         LinearLayout setup=card();setup.setPadding(dp(20),dp(6),dp(20),dp(6));
         action(setup,"02",getString(R.string.start_apps_title),getString(R.string.start_apps_count,effectiveCount(config)),getString(R.string.common_select),()->{page=1;render();});
@@ -343,6 +363,11 @@ public final class MainActivity extends LocalizedActivity {
             intent.putExtra(":settings:fragment_args_key", new ComponentName(this, AdAccessibilityService.class).flattenToString());
             startActivity(intent);
         } catch (RuntimeException error) { toast(getString(R.string.settings_open_failed)); }
+    }
+
+    private Boolean batteryExempt() {
+        try { return getSystemService(android.os.PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()); }
+        catch (RuntimeException unknown) { return null; }
     }
 
     private boolean accessibilityEnabled() {
@@ -628,6 +653,28 @@ public final class MainActivity extends LocalizedActivity {
         content.addView(permissions);
         section(getString(R.string.settings_preferences), getString(R.string.settings_optional));
         LinearLayout preferences = card();
+        Switch hideRecents = toggleRow(preferences, getString(R.string.settings_hide_recents), getString(R.string.settings_hide_recents_hint),
+                RecentsVisibility.enabled(this), checked -> {
+            if (!checked) {
+                boolean ok = RecentsVisibility.apply(this, false);
+                if (!ok) toast(getString(R.string.settings_hide_recents_failed));
+                else local().edit().putBoolean(RecentsVisibility.KEY, false).apply();
+                render();
+            } else {
+                new AlertDialog.Builder(this).setTitle(R.string.settings_hide_recents_confirm_title)
+                        .setMessage(R.string.settings_hide_recents_confirm_body)
+                        .setNegativeButton(R.string.common_cancel, (d, w) -> render())
+                        .setOnCancelListener(d -> render())
+                        .setPositiveButton(R.string.common_continue, (d, w) -> {
+                            if (RecentsVisibility.apply(this, true)) {
+                                local().edit().putBoolean(RecentsVisibility.KEY, true).apply();
+                            } else toast(getString(R.string.settings_hide_recents_failed));
+                            render();
+                        }).show();
+            }
+        });
+        hideRecents.setId(R.id.settings_hide_recents_switch);
+        divider(preferences);
         action(preferences, "S", getString(R.string.settings_residency), getString(R.string.settings_residency_hint), getString(R.string.nav_settings), this::residencyDialog);
         divider(preferences);
         action(preferences, "i", getString(R.string.settings_appearance), getString(R.string.settings_appearance_hint), getString(R.string.nav_settings), this::appearanceDialog);
@@ -745,7 +792,7 @@ public final class MainActivity extends LocalizedActivity {
         return new AlertDialog.Builder(this).setTitle(getString(R.string.reset_title))
                 .setMessage(getString(R.string.reset_body))
                 .setNegativeButton(getString(R.string.common_cancel), null).setPositiveButton(getString(R.string.reset_confirm), (d, w) -> {
-                    store.setMaster(false); store.reset(); page = 0; render(); toast(getString(R.string.reset_done));
+                    store.setMaster(false); store.reset(); RecentsVisibility.apply(this, false); page = 0; render(); toast(getString(R.string.reset_done));
                 }).show();
     }
 
@@ -1154,12 +1201,12 @@ public final class MainActivity extends LocalizedActivity {
         item.setContentDescription(getString(R.string.action_description,title,subtitle,verb)); parent.addView(item);
     }
     private interface OnToggle { void change(boolean checked); }
-    private void toggleRow(LinearLayout parent, String title, String subtitle, boolean checked, OnToggle action) {
+    private Switch toggleRow(LinearLayout parent, String title, String subtitle, boolean checked, OnToggle action) {
         LinearLayout row = row(); LinearLayout labels = column(); labels.setPadding(0, 0, dp(10), 0);
         labels.addView(text(title, 16, INK, true)); marginAdd(labels, text(subtitle, 13, MUTED, false), 5);
         row.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
         Switch toggle = new Switch(this); toggle.setMinHeight(dp(48)); toggle.setContentDescription(title); toggle.setChecked(checked);
-        toggle.setOnCheckedChangeListener((v, value) -> action.change(value)); row.addView(toggle); parent.addView(row);
+        toggle.setOnCheckedChangeListener((v, value) -> action.change(value)); row.addView(toggle); parent.addView(row); return toggle;
     }
     private EditText input(String hint, String value) {
         EditText input = new EditText(this); input.setTextSize(16); input.setTextColor(INK); input.setHintTextColor(MUTED);

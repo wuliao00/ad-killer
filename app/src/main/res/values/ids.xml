@@ -24,4 +24,7 @@
     <item name="home_state" type="id" />
     <item name="home_next_step" type="id" />
     <item name="home_start_selected" type="id" />
+<item name="home_keepalive_card" type="id" />
+<item name="home_battery_action" type="id" />
+<item name="settings_hide_recents_switch" type="id" />
 </resources>

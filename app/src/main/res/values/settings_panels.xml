@@ -37,14 +37,14 @@
     <string name="residency_overlay">"悬浮退出控制（普通无障碍）"</string>
     <string name="residency_overlay_hint">"需先开启手动退出、总开关和已选应用。长按暂停；不是绕过系统的保活手段"</string>
     <string name="residency_battery">"电池优化"</string>
-    <string name="residency_battery_exempt">"系统报告：未优化"</string>
-    <string name="residency_battery_maybe">"系统报告：仍可能被优化；豁免会增加耗电风险"</string>
+    <string name="residency_battery_exempt">"系统报告：已忽略电池优化"</string>
+    <string name="residency_battery_maybe">"系统报告：未忽略，仍可能被限制；豁免会增加耗电风险"</string>
     <string name="residency_keepalive_request">"通过无障碍申请保活"</string>
     <string name="residency_keepalive_service_off">"请先开启无障碍服务"</string>
     <string name="residency_keepalive_granted">"已申请电池豁免，系统保活已开启"</string>
     <string name="residency_keepalive_denied">"未获得豁免，可在系统设置手动开启"</string>
     <string name="residency_autostart">"允许自启动 / 后台运行"</string>
-    <string name="residency_autostart_hint">"厂商入口不统一，打开应用信息后手动设置；本应用不接收开机广播"</string>
+    <string name="residency_autostart_hint">"厂商入口不统一，打开应用信息后手动设置；开机或更新后会尝试恢复保活服务（需无障碍仍启用）"</string>
     <string name="residency_lock">"锁定最近任务"</string>
     <string name="residency_lock_hint">"打开最近任务，按厂商菜单选择锁定；Android 无通用授权接口"</string>
     <string name="residency_info">"说明"</string>
@@ -58,4 +58,10 @@
     <string name="residency_allowed">"已允许"</string>
     <string name="residency_denied">"未允许"</string>
     <string name="residency_title">"保活策略与系统引导"</string>
+
+    <string name="settings_hide_recents">"从最近任务隐藏"</string>
+    <string name="settings_hide_recents_hint">"最近任务中不显示净启；隐藏后通常不能再锁定卡片，部分系统可能更积极地清理后台"</string>
+    <string name="settings_hide_recents_confirm_title">"从最近任务隐藏？"</string>
+    <string name="settings_hide_recents_confirm_body">"隐藏后，最近任务中不再显示净启卡片。部分设备可能因此无法给卡片锁定后台；建议先锁定再隐藏。隐藏不会停止无障碍服务，也不保证保活。可从桌面图标或通知重新打开。"</string>
+    <string name="settings_hide_recents_failed">"无法修改最近任务设置，未保存"</string>
 </resources>

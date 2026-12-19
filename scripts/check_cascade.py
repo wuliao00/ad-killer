@@ -129,4 +129,18 @@ for folder in ('values','values-en','values-ja','values-b+zh+Hans'):
     assert 'v4' in nodes['consent_body'] and 'educational_notice' in nodes
     for token in ('Shizuku','QUERY_ALL_PACKAGES','Private DNS','OCR'):
         assert token in nodes['privacy_body']
+main_java = (base/'ui/MainActivity.java').read_text()
+recents = (base/'ui/RecentsVisibility.java').read_text()
+assert 'setExcludeFromRecents' in recents and 'getAppTasks()' in recents
+assert 'hideFromRecents' not in (base/'data/Config.java').read_text()
+assert 'RecentsVisibility.apply(this, RecentsVisibility.enabled(this));' in main_java
+assert main_java.count('RecentsVisibility.apply(this, RecentsVisibility.enabled(this));') == 2
+assert 'R.id.settings_hide_recents_switch' in main_java and 'R.id.home_battery_action' in main_java
+assert 'R.id.home_keepalive_card' in main_java
+ka = service_source.split('public static void requestKeepAlive', 1)[1].split('private Store store;', 1)[0]
+assert 'service == null || !service.alive' not in ka and 'activity.startActivityForResult' in ka
+assert 'ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS' in ka
+assert 'consent_v5' not in (base/'data/Store.java').read_text()
+for token in ('home_battery_unoptimized', 'home_battery_optimized', 'home_battery_action', 'settings_hide_recents'):
+    assert token in main_java, token
 print('PASS: explicit-ad-close-only geometry, fresh semantic/builtin checks, no hint/import expansion, v4 reconsent and 18 real-tree scenes wired (source checks only)')
