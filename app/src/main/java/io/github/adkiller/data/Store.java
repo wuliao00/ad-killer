@@ -37,8 +37,8 @@ public final class Store {
     public void refreshStatus() { prefs.edit().putLong("notificationRefresh", System.nanoTime()).apply(); }
     public void setMaster(boolean enabled) { Config c = load(); c.master = enabled; save(c); }
     // v2 consent cannot silently authorize the newly disclosed explicit-ad-close region.
-    public boolean consented() { return Boolean.TRUE.equals(prefs.getAll().get("consent_v3")); }
-    public void consent() { prefs.edit().putBoolean("consent_v3", true).apply(); }
+    public boolean consented() { return Boolean.TRUE.equals(prefs.getAll().get("consent_v4")); }
+    public void consent() { prefs.edit().putBoolean("consent_v4", true).apply(); }
     public int total() { return prefs.getInt("confirmedTotal", 0); }
     public int today() {
         return day().equals(prefs.getString("confirmedDay", "")) ? prefs.getInt("confirmedToday", 0) : 0;

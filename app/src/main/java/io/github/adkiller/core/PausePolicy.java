@@ -11,8 +11,21 @@ public final class PausePolicy {
     public static final String CLOSE = "bili.pause.close";
     private PausePolicy() {}
     public static boolean activity(String pkg, String activity) { return PACKAGE.equals(pkg) && ACTIVITY.equals(activity); }
-    public static boolean countdown(String pkg, String activity, String label, Collection<String> siblings, Collection<String> ancestors) {
-        return activity(pkg, activity) && "取消".equals(label) && siblings.contains("后将展示广告") && ancestors.contains(VIDEO);
+    /**
+     * Bilibili 9.6.0's real accessibility tree does not expose a video_container ancestor for the
+     * countdown node (observed siblings: ["2秒", "后将展示广告", "取消"], cancel clickable). The
+     * exact Activity + strict same-parent countdown notice + small safe clickable target remain
+     * the guard; the undocumented ancestor id is no longer mandatory.
+     */
+    public static boolean countdown(String pkg, String activity, String label, Collection<String> siblings) {
+        boolean adNotice = false;
+        for (String sibling : siblings) if (countdownNotice(sibling)) { adNotice = true; break; }
+        return activity(pkg, activity) && "取消".equals(label) && adNotice;
+    }
+    /** Bilibili 9.6.0 renders the live countdown inside the notice ("1秒后将展示广告"), older builds split it. */
+    public static boolean countdownNotice(String text) {
+        if ("后将展示广告".equals(text)) return true;
+        return text != null && text.matches("[0-9]+秒后将展示广告");
     }
     public static boolean close(String pkg, String activity, String description, boolean nearbyAdControl) {
         return activity(pkg, activity) && "关闭暂停页".equals(description) && nearbyAdControl;

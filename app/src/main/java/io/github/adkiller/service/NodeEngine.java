@@ -192,15 +192,21 @@ public final class NodeEngine {
             if(allowed)handler.postDelayed(expireTask,SessionGate.WINDOW_MS);
         }
         if(prerequisites!=null && (windowId!=activeWindow || type==WindowGate.STATE && !java.util.Objects.equals(activity,currentActivity)))prerequisites.clear();
-        if(type==WindowGate.STATE && activity!=null && activity.startsWith(pkg+".") && !activity.equals(currentActivity)){
+        if(type==WindowGate.STATE && activity!=null && (activity.startsWith(pkg+".") || PausePolicy.activity(pkg,activity)) && !activity.equals(currentActivity)){
             currentActivity=activity;activitySince=now;
         }
         activityObservation.observe(pkg,activity,windowId,type==WindowGate.STATE);
         if(prerequisites!=null && activityObservation.get(pkg,windowId)==null)prerequisites.clear();
         if(advanced!=null && !advanced.context(pkg,activityObservation.get(pkg,windowId),windowId,config.localRevision,appMetadata,now))advanced.stop();
         windowGate.foreground(pkg,config.localRevision);
-        if(!allowed || (!(startupOpen && gate.canAttempt(pkg,now)) && !contextual(config) && !video(config))
-                || !windowGate.admit(windowId,currentActivity)){rejectedEvents++;return;}
+        if(!allowed || (!(startupOpen && gate.canAttempt(pkg,now)) && !contextual(config) && !video(config))){rejectedEvents++;return;}
+        if(!windowGate.admit(windowId,currentActivity)){
+            // Re-entering an already-admitted window/activity (same windowId) does not reset the
+            // pass budget, but it must become the active window again. Otherwise a content-event
+            // pause scan compares against a stale windowId after normal in-app navigation.
+            if(contextual(config)){pendingPackage=pkg;activeWindow=windowId;}
+            rejectedEvents++;return;
+        }
         // Re-read installed version once per admitted context, including same-package window replacements.
         appMetadata=readVersion(pkg);appVersion=appMetadata.code;
         if(advanced==null && config.advancedApps.contains(pkg))advanced=new io.github.adkiller.core.AdvancedSession(pkg,activityObservation.get(pkg,windowId),windowId,config.localRevision,appMetadata,foregroundSince);
@@ -210,6 +216,38 @@ public final class NodeEngine {
         pendingPackage=pkg;activeWindow=windowId;windowStarted=SystemClock.elapsedRealtime();passIndex=0;
         handler.postDelayed(scanTask,WindowGate.delay(0));
         environment.windowEvents();
+    }
+    /**
+     * A text change in the Bilibili player can reveal the later pause-ad affordance without a new
+     * window. Only the pause matcher runs here (never a general scan): bounded by PauseGate's
+     * 750ms interval and the same attempt/cooldown limits as the window-triggered path.
+     */
+    public void contentEvent(String pkg) { contentEvent(pkg, null); }
+
+    /**
+     * A text change in the Bilibili player can reveal the later pause-ad affordance without a new
+     * window. Only the pause matcher runs here (never a general scan): bounded by PauseGate's
+     * 750ms interval and the same attempt/cooldown limits as the window-triggered path.
+     * When a complete source-local leaf snapshot says MISS we skip the full scan; HIT and every
+     * unknown shape fall through to the unchanged full matcher (it never authorizes a click).
+     */
+    public void contentEvent(String pkg, android.view.accessibility.AccessibilityEvent snapshot) {
+        Config config=environment.config();
+        if(!config.master || config.privileged || !config.biliPause || !environment.consented() || locked())return;
+        if(verifying!=null || pkg==null || !pkg.equals(foreground) || !contextual(config)
+                || !Policy.allowedPackage(pkg,OWN_PACKAGE,config.enabledApps,config.whitelist))return;
+        long now=SystemClock.elapsedRealtime();
+        if(!pauseGate.scan(now))return;
+        if(snapshot!=null && activeWindow>=0 && snapshot.getWindowId()==activeWindow && !pauseGate.needsAbsenceObservation()){
+            if(BiliPauseSourceHint.inspect(snapshot,currentActivity)==io.github.adkiller.core.PauseSourceHint.Verdict.MISS)return;
+        }
+        AccessibilityNodeInfo root=environment.root();
+        if(root==null)return;
+        try {
+            if(root.getWindowId()!=activeWindow)return;
+            Rect window=new Rect();root.getBoundsInScreen(window);
+            tryPause(root,window,pkg,config);
+        } finally {root.recycle();}
     }
     private void runPass(){
 
@@ -557,9 +595,11 @@ public final class NodeEngine {
         // Imported/custom/video/reference rules retain their previous geometry and labels.
         boolean adClose=!videoMode && reference==null && tier==1 && config.builtin
                 && "builtin.ad_close".equals(nodeRule(node,pkg,config,tier));
+        boolean countdownSkip=!videoMode && reference==null && tier==1 && config.builtin
+                && "builtin.skip".equals(nodeRule(node,pkg,config,tier)) && Policy.countdownSkip(text);
         Rect bounds = new Rect();
         node.getBoundsInScreen(bounds);
-        if (!safeNode(node,pkg,bounds,window,videoMode,adClose)) return false;
+        if (!safeNode(node,pkg,bounds,window,videoMode,adClose,countdownSkip)) return false;
         // No ancestor/coordinate fallback: clicking a container can open the ad itself.
         if (!node.isClickable() || !node.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)) return false;
         // A node can become stale while an app changes screens. Refresh and verify the active window.
@@ -574,7 +614,7 @@ public final class NodeEngine {
                     || !pkg.contentEquals(current.getPackageName())) return false;
             current.getBoundsInScreen(currentWindow);
             node.getBoundsInScreen(bounds);
-            if (!safeNode(node,pkg,bounds,currentWindow,videoMode,adClose)) return false;
+            if (!safeNode(node,pkg,bounds,currentWindow,videoMode,adClose,countdownSkip)) return false;
         } finally { current.recycle(); }
         text = node.getText() == null ? "" : node.getText().toString().trim();
         boolean fromNodeText=!text.isEmpty();
@@ -601,6 +641,7 @@ public final class NodeEngine {
                 || !Policy.allowedPackage(pkg, OWN_PACKAGE, latest.enabledApps, latest.whitelist)
                 || (videoMode ? !VideoPolicy.label(text) : reference==null ? nodeRule(node, pkg, latest,tier)==null : !Policy.builtInMatches(text) || latest.localRevision!=config.localRevision)
                 || adClose && (!latest.builtin || !"builtin.ad_close".equals(nodeRule(node,pkg,latest,tier)))
+                || countdownSkip && (!latest.builtin || !"builtin.skip".equals(nodeRule(node,pkg,latest,tier)) || !Policy.countdownSkip(text))
                 || now - lastAction < 1500 || !environment.mayClick(pkg, latest)) return false;
         // Clock-only timing check after authorization/IPC: delay expiry never queues an old node.
         now=SystemClock.elapsedRealtime();
@@ -694,13 +735,15 @@ public final class NodeEngine {
         return null;
     }
 
-    private boolean safeNode(AccessibilityNodeInfo node,String pkg,Rect bounds,Rect window,boolean videoMode,boolean adClose) {
+    private boolean safeNode(AccessibilityNodeInfo node,String pkg,Rect bounds,Rect window,boolean videoMode,boolean adClose,boolean countdownSkip) {
         if(adClose)return io.github.adkiller.core.AdClosePolicy.label(
                 node.getText()==null?null:node.getText().toString(),
                 node.getContentDescription()==null?null:node.getContentDescription().toString())
                 && io.github.adkiller.core.AdClosePolicy.bounds(bounds.left,bounds.top,bounds.right,bounds.bottom,
                         window.left,window.top,window.right,window.bottom);
         if(safe(bounds,window))return true;
+        if(countdownSkip && Policy.countdownSkipBounds(bounds.left,bounds.top,bounds.right,bounds.bottom,
+                window.left,window.top,window.right,window.bottom))return true;
         // Image-based skip controls carry no text; an explicit "跳过/Skip" description in the bounded
         // lower-centre band is a legitimate dismiss target, not a coordinate or icon guess. Text skip
         // controls keep the strict upper-right region above. Bounded area/width/height, no fallback.

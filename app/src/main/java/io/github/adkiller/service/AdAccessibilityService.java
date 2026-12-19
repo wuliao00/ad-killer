@@ -141,6 +141,7 @@ public final class AdAccessibilityService extends AccessibilityService {
     private SharedPreferences preferences;
     private volatile Config config;
     private volatile boolean alive;
+    private volatile boolean contentPending;
     private final Config disabled = new Config();
     private NodeEngine engine;
     private final HandlerThread thread = new HandlerThread("jingqi-accessibility-events");
@@ -198,6 +199,7 @@ public final class AdAccessibilityService extends AccessibilityService {
                 android.accessibilityservice.AccessibilityServiceInfo info = getServiceInfo();
                 if (info == null) return;
                 int events = (config.master && !config.privileged ? AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED | AccessibilityEvent.TYPE_WINDOWS_CHANGED : 0)
+                        | (config.master && !config.privileged && config.biliPause ? AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED : 0)
                         | (learning != null && learning.listening() ? AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED | AccessibilityEvent.TYPE_WINDOWS_CHANGED : 0);
                 int flags=android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
                         | android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
@@ -262,9 +264,29 @@ public final class AdAccessibilityService extends AccessibilityService {
     }
 
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {
+        int type = event.getEventType();
+        if (type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
+            // Only the explicitly enabled Bilibili pause scenario listens to content changes.
+            // Filter by package before posting and coalesce a burst into one pending call;
+            // NodeEngine.contentEvent still applies the contextual checks and PauseGate's
+            // 750ms throttle before the bounded pause matcher runs. A copy of the event lets
+            // the handler-side source-hint prefilter read the changed leaf (never a click).
+            if (engine != null && alive && config.master && !config.privileged && config.biliPause) {
+                String pkg = event.getPackageName()==null?null:event.getPackageName().toString();
+                if (io.github.adkiller.core.PausePolicy.PACKAGE.equals(pkg) && !contentPending) {
+                    contentPending = true;
+                    final AccessibilityEvent snapshot = AccessibilityEvent.obtain(event);
+                    handler.post(() -> {
+                        contentPending = false;
+                        try { if (alive) engine.contentEvent(pkg, snapshot); }
+                        finally { snapshot.recycle(); }
+                    });
+                }
+            }
+            return;
+        }
         int changes=android.os.Build.VERSION.SDK_INT>=28 ? event.getWindowChanges() : io.github.adkiller.core.WindowGate.RELEVANT_CHANGES;
-        if (engine != null && io.github.adkiller.core.WindowGate.relevant(event.getEventType(),changes)) {
-            int type = event.getEventType();
+        if (engine != null && io.github.adkiller.core.WindowGate.relevant(type,changes)) {
             String pkg = event.getPackageName()==null?null:event.getPackageName().toString();
             int windowId=event.getWindowId();
             String activity = event.getClassName() == null ? null : event.getClassName().toString();

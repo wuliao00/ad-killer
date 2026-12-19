@@ -38,7 +38,7 @@ final class BiliPauseMatcher {
     private static Candidate inspect(AccessibilityNodeInfo node, String activity, boolean close) {
         if (!eligible(node)) return null;
         if (!close && node.isClickable() && PausePolicy.countdown(PausePolicy.PACKAGE, activity,
-                label(node), siblings(node), ancestors(node))) return new Candidate(node, PausePolicy.COUNTDOWN);
+                label(node), siblings(node))) return new Candidate(node, PausePolicy.COUNTDOWN);
         if (close && PausePolicy.close(PausePolicy.PACKAGE, activity,
                 node.getContentDescription() == null ? "" : node.getContentDescription().toString(), nearbyAdControl(node))) {
             if (node.isClickable()) return new Candidate(node, PausePolicy.CLOSE);
@@ -93,17 +93,6 @@ final class BiliPauseMatcher {
             }
         } finally { parent.recycle(); }
         return labels;
-    }
-    private static List<String> ancestors(AccessibilityNodeInfo node) {
-        List<String> ids = new ArrayList<>(); AccessibilityNodeInfo current = node.getParent();
-        for (int i = 0; current != null && i < 24; i++) {
-            AccessibilityNodeInfo next = null;
-            try { ids.add(current.getViewIdResourceName()); next = current.getParent(); }
-            finally { current.recycle(); }
-            current = next;
-        }
-        if (current != null) current.recycle();
-        return ids;
     }
     private static boolean closeOnly(AccessibilityNodeInfo parent) {
         for (int i = 0; i < parent.getChildCount(); i++) {

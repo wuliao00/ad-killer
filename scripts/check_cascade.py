@@ -7,9 +7,31 @@ ns = '{http://schemas.android.com/apk/res/android}'
 xml = ET.parse('app/src/main/res/xml/accessibility_service.xml').getroot()
 assert set(xml.get(ns+'accessibilityEventTypes').split('|')) == {'typeWindowStateChanged', 'typeWindowsChanged'}
 assert xml.get(ns+'notificationTimeout') == '150'
+privileged_source = (base / 'privileged/PrivilegedEngineService.java').read_text()
+assert 'TYPE_WINDOW_CONTENT_CHANGED' not in privileged_source
+service_source = (base / 'service/AdAccessibilityService.java').read_text()
+# Ordinary mode listens to content changes ONLY for the explicitly armed Bilibili pause
+# scenario. The subscription is conditional on biliPause; a snapshot of the changed event
+# supports a read-only source-local prefilter (HIT/UNKNOWN continue, MISS may skip the full
+# tree scan) before NodeEngine.contentEvent reruns only the bounded pause matcher.
+assert service_source.count('TYPE_WINDOW_CONTENT_CHANGED') == 2
+assert 'config.master && !config.privileged && config.biliPause ? AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED' in service_source
+assert 'alive && config.master && !config.privileged && config.biliPause' in service_source
+assert 'engine.contentEvent(pkg, snapshot)' in service_source
+assert 'AccessibilityEvent.obtain(event)' in service_source and 'snapshot.recycle()' in service_source
+node_engine = (base / 'service/NodeEngine.java').read_text()
+assert 'public void contentEvent(String pkg)' in node_engine
+assert '!config.biliPause' in node_engine.split('public void contentEvent(String pkg)',1)[1].split('private void runPass(){',1)[0]
+assert 'BiliPauseSourceHint.inspect(snapshot,currentActivity)' in node_engine
+assert 'pauseGate.needsAbsenceObservation()' in node_engine
+hint_core = (base / 'core/PauseSourceHint.java').read_text()
+assert 'public static Verdict classify(' in hint_core and 'PausePolicy.countdownNotice' in hint_core
+assert 'performAction' not in hint_core
+hint_service = (base / 'service/BiliPauseSourceHint.java').read_text()
+assert 'getSource()' in hint_service and 'performAction' not in hint_service
+assert 'needsAbsenceObservation' in (base / 'core/PauseGate.java').read_text()
 for relative in ['service/AdAccessibilityService.java', 'privileged/PrivilegedEngineService.java']:
     source = (base / relative).read_text()
-    assert 'TYPE_WINDOW_CONTENT_CHANGED' not in source, relative
     assert 'TYPE_WINDOWS_CHANGED' in source and 'FLAG_RETRIEVE_INTERACTIVE_WINDOWS' in source, relative
     assert 'FLAG_INCLUDE_NOT_IMPORTANT_VIEWS' not in source, relative
     assert 'SDK_INT>=28 ? event.getWindowChanges()' in source, relative
@@ -21,7 +43,7 @@ assert 'findAccessibilityNodeInfosByViewId' in engine and 'findAccessibilityNode
 assert 'safeLineage(node,root,pkg)' in engine
 assert 'memos.remember(memo,memoGeneration)' in engine and 'confirmed && memo!=null' in engine
 assert 'nodeRule(node, pkg, latest,tier)' in engine and 'environment.mayClick(pkg, latest)' in engine
-print('PASS: window-only subscriptions, 150ms debounce, bounded node-query cascade, no coordinate/screenshot fallback (source checks only)')
+print('PASS: window subscriptions plus biliPause-only text-hint content events, 150ms debounce, bounded node-query cascade, no coordinate/screenshot fallback (source checks only)')
 
 plan=(base/'core/NodeScanPlan.java').read_text()
 assert 'NodeScanPlan plan=new NodeScanPlan(scoped,startup,config.builtin,scene,videoScan,gate.canAttempt(pkg,lastScan))' in engine
@@ -76,21 +98,35 @@ assert 'boolean adClose=!videoMode && reference==null && tier==1 && config.built
 assert '\"builtin.ad_close\".equals(nodeRule(node,pkg,config,tier))' in engine
 assert 'adClose && (!latest.builtin || !\"builtin.ad_close\".equals(nodeRule(node,pkg,latest,tier)))' in engine
 assert 'if(tier==1 && !videoMode && !adClose)try{' in engine
-assert 'safeNode(node,pkg,bounds,currentWindow,videoMode,adClose)' in engine
+assert 'safeNode(node,pkg,bounds,currentWindow,videoMode,adClose,countdownSkip)' in engine
 assert 'if(adClose)return io.github.adkiller.core.AdClosePolicy.label(' in engine
+# Bold rule change: only a tier-1 builtin countdown-number skip label may use the small
+# bottom-right band. Bare 跳过/Skip, custom, GKD and reference rules keep upper-right geometry.
+assert 'boolean countdownSkip=!videoMode && reference==null && tier==1 && config.builtin' in engine
+assert '\"builtin.skip\".equals(nodeRule(node,pkg,config,tier))' in engine
+assert 'Policy.countdownSkip(text)' in engine
+assert 'if(countdownSkip && Policy.countdownSkipBounds(' in engine
+assert 'countdownSkip && (!latest.builtin' in engine
+assert 'public static boolean countdownSkipBounds(' in (base/'core/Policy.java').read_text()
+assert 'left >= wLeft + width * 0.55 && top >= wTop + height * 0.65' in (base/'core/Policy.java').read_text()
+assert 'countdownSkipBounds' not in (base/'core/AdClosePolicy.java').read_text()
+# Re-entering an already-admitted window/activity must refresh activeWindow (content-event
+# pause scans otherwise compare the root window to a stale windowId after in-app navigation).
+assert 'if(!windowGate.admit(windowId,currentActivity)){' in engine
+assert 'if(contextual(config)){pendingPackage=pkg;activeWindow=windowId;}' in engine
 assert '(!hasText || explicit(text)) && (!hasDescription || explicit(description))' in close
 assert 'top>=wt+h*.55 && bottom<=wt+h*.92' in close
 store=(base/'data/Store.java').read_text()
-assert 'Boolean.TRUE.equals(prefs.getAll().get(\"consent_v3\"))' in store
-assert 'putBoolean(\"consent_v3\", true)' in store
-assert '\"consent_v3\".equals(key)' in (base/'learning/LearningReference.java').read_text()
+assert 'Boolean.TRUE.equals(prefs.getAll().get(\"consent_v4\"))' in store
+assert 'putBoolean(\"consent_v4\", true)' in store
+assert '\"consent_v4\".equals(key)' in (base/'learning/LearningReference.java').read_text()
 assert 'AdDismissProbe.run(this)' in runner
 probe=Path('app/src/androidTest/java/io/github/adkiller/AdDismissProbe.java').read_text()
 for token in ('scenario<18', 'scene==12', 'scene!=16', 'scene!=8', 'scene==7', 'scene==9 || scene==17', 'confirmed.get()==(hit?1:0)'):
     assert token in probe,token
 for folder in ('values','values-en','values-ja','values-b+zh+Hans'):
     nodes={n.get('name'):n.text for file in Path('app/src/main/res',folder).glob('*.xml') for n in ET.parse(file).getroot() if n.tag=='string'}
-    assert 'v3' in nodes['consent_body'] and 'educational_notice' in nodes
+    assert 'v4' in nodes['consent_body'] and 'educational_notice' in nodes
     for token in ('Shizuku','QUERY_ALL_PACKAGES','Private DNS','OCR'):
         assert token in nodes['privacy_body']
-print('PASS: explicit-ad-close-only geometry, fresh semantic/builtin checks, no hint/import expansion, v3 reconsent and 18 real-tree scenes wired (source checks only)')
+print('PASS: explicit-ad-close-only geometry, fresh semantic/builtin checks, no hint/import expansion, v4 reconsent and 18 real-tree scenes wired (source checks only)')

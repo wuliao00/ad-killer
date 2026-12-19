@@ -81,6 +81,14 @@ public final class SafetyChecks {
         check(!Policy.safeBounds(820, 80, 980, 160, 0, 0, 0, 0), "empty window");
         check(!Policy.safeBounds(820, 80, 980, 160, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE), "overflow-sized window");
         check(Policy.safeBounds(720, 280, 880, 360, 100, 200, 1000, 1800), "window offset supported");
+        check(Policy.countdownSkip("跳过 4") && Policy.countdownSkip("Skip 12"), "numeric countdown skip labels qualify");
+        check(!Policy.countdownSkip("跳过") && !Policy.countdownSkip("Skip ad") && !Policy.countdownSkip("取消"), "bare labels do not qualify for the corner band");
+        check(Policy.countdownSkipBounds(800, 2200, 1050, 2320, 0, 0, 1080, 2408), "countdown skip allowed in the small bottom-right band");
+        check(!Policy.countdownSkipBounds(100, 2200, 300, 2320, 0, 0, 1080, 2408), "countdown skip not bottom-left");
+        check(!Policy.countdownSkipBounds(800, 1200, 1050, 1400, 0, 0, 1080, 2408), "countdown skip not middle");
+        check(!Policy.countdownSkipBounds(0, 0, 1080, 2408, 0, 0, 1080, 2408), "countdown skip never full screen");
+        check(!Policy.countdownSkipBounds(800, 2200, 1050, 2320, 0, 0, 1080, 2300), "countdown skip must be inside the window");
+        check(!Policy.countdownSkipBounds(820, 80, 980, 160, 0, 0, 1080, 1920), "top-right corner alone is not enough for the new band");
     }
 
     public static void sessions() {
@@ -158,12 +166,23 @@ public final class SafetyChecks {
 
     public static void pauseScenes() throws Exception {
         String pkg = PausePolicy.PACKAGE, activity = PausePolicy.ACTIVITY;
-        check(PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("2秒", "后将展示广告", "取消"), Arrays.asList(PausePolicy.VIDEO)), "pause countdown semantic guard");
-        check(!PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("取消"), Arrays.asList(PausePolicy.VIDEO)), "ordinary cancel never matches");
-        check(!PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("后将展示广告"), Collections.emptyList()), "must be in player ancestry");
-        check(!PausePolicy.countdown(pkg, "android.app.Dialog", "取消", Arrays.asList("后将展示广告"), Arrays.asList(PausePolicy.VIDEO)), "wrong activity rejected");
-        check(!PausePolicy.countdown("com.other.app", activity, "取消", Arrays.asList("后将展示广告"), Arrays.asList(PausePolicy.VIDEO)), "pause package isolated");
-        check(PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("已为您定位至 00:30", "后将展示广告", "取消"), Arrays.asList("other", PausePolicy.VIDEO)), "extra location prompt does not shift ordinal selector");
+        check(PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("2秒", "后将展示广告", "取消")), "pause countdown semantic guard");
+        check(PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("1秒后将展示广告", "取消")), "live countdown notice in one text node");
+        check(PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("10秒后将展示广告", "取消")), "multi-digit live countdown notice");
+        check(!PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("稍后将展示广告", "取消")), "loose wording rejected");
+        check(!PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("取消")), "ordinary cancel never matches");
+        check(!PausePolicy.countdown(pkg, activity, "确定", Arrays.asList("后将展示广告", "取消")), "only the literal cancel label is accepted");
+        check(!PausePolicy.countdown(pkg, "android.app.Dialog", "取消", Arrays.asList("后将展示广告", "取消")), "wrong activity rejected");
+        check(!PausePolicy.countdown("com.other.app", activity, "取消", Arrays.asList("后将展示广告", "取消")), "pause package isolated");
+        check(PausePolicy.countdown(pkg, activity, "取消", Arrays.asList("已为您定位至 00:30", "后将展示广告", "取消")), "extra location prompt does not shift ordinal selector");
+        check(PauseSourceHint.classify(pkg, activity, Arrays.asList("3秒", "后将展示广告", "取消"), true) == PauseSourceHint.Verdict.HIT, "source hint recognises countdown group");
+        check(PauseSourceHint.classify(pkg, activity, Arrays.asList("1秒后将展示广告", "取消"), true) == PauseSourceHint.Verdict.HIT, "source hint recognises joined countdown");
+        check(PauseSourceHint.classify(pkg, activity, Arrays.asList("取消"), true) == PauseSourceHint.Verdict.MISS, "complete small group without notice is MISS");
+        check(PauseSourceHint.classify(pkg, activity, Arrays.asList("取消"), false) == PauseSourceHint.Verdict.UNKNOWN, "incomplete snapshot is UNKNOWN");
+        check(PauseSourceHint.classify(pkg, activity, Arrays.asList("请取消", "后将展示广告"), true) == PauseSourceHint.Verdict.MISS, "loose cancel text is not HIT");
+        check(PauseSourceHint.classify(pkg, "android.app.Dialog", Arrays.asList("取消", "后将展示广告"), true) == PauseSourceHint.Verdict.UNKNOWN, "source hint isolated by activity");
+        check(PauseSourceHint.classify("com.other.app", activity, Arrays.asList("取消", "后将展示广告"), true) == PauseSourceHint.Verdict.UNKNOWN, "source hint isolated by package");
+        check(PauseSourceHint.classify(pkg, activity, Arrays.asList("取消", "稍后将展示广告"), true) == PauseSourceHint.Verdict.MISS, "source hint does not loosen notice grammar");
         check(PausePolicy.close(pkg, activity, "关闭暂停页", true), "explicit close with ad control");
         check(!PausePolicy.close(pkg, activity, "关闭", true), "ambiguous close rejected");
         check(!PausePolicy.close(pkg, activity, "关闭暂停页", false), "close requires nearby ad control");
@@ -176,9 +195,11 @@ public final class SafetyChecks {
         check(gate.scan(750), "context interval expires");
         check(gate.mayAttempt(PausePolicy.COUNTDOWN, 0), "first pause action");
         gate.attempt(PausePolicy.COUNTDOWN, 0);
+        check(gate.needsAbsenceObservation(), "a latched attempt must keep the original full matcher observing absence");
         check(!gate.mayAttempt(PausePolicy.COUNTDOWN, 3000), "persistent control never re-clicked");
         check(gate.mayAttempt(PausePolicy.CLOSE, 3000), "different pause stage can be closed after cooldown");
         gate.observed(false, 1000); gate.observed(false, 2500);
+        check(!gate.needsAbsenceObservation(), "stable absence rearmed so the source-hint prefilter can run again");
         check(!gate.mayAttempt(PausePolicy.CLOSE, 2999), "global scene cooldown");
         check(gate.mayAttempt(PausePolicy.CLOSE, 3000), "stable absence rearms");
         for (int i = 1; i < 10; i++) { gate.leave(); gate.attempt(PausePolicy.CLOSE, i * 3000); }

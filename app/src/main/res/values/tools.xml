@@ -30,7 +30,7 @@
     <string name="video_exit_body">"退出不等于完成观看/点击，也不保证领取奖励。只返回一次，不点击领取、不伪造回调、不循环返回或重启应用。原位置由原应用的导航栈决定。\n\n从运行通知“退出广告”操作；普通引擎也可开启悬浮控制。仅已选且非白名单应用、解锁状态、总开关开启时执行。启用后先暂停总开关。"</string>
     <string name="video_confirm_pause">"确认并暂停"</string>
     <string name="video_continuous">"视频广告持续识别"</string>
-    <string name="video_limits">"只对单独确认的应用在窗口变化后做最多三次有界检查，不监听内容事件、不轮询；场景查询间隔至少 750ms，最多尝试 10 次/10 分钟，同一目标不重复点击。同一窗口稍后出现的广告可能漏过。YouTube 另支持明确 skip_ad_button 且有广告进度标记的小型右侧控件。不自动静音、不快进或破解视频流，不点通用叉号/奖励按钮，无明确可访问控件会漏过。无真实视频 App 兼容性或功耗测试结论。"</string>
+    <string name="video_limits">"只对单独确认的应用在窗口变化后做最多三次有界检查，不轮询；B 站暂停场景另对该视频页的内容变化事件触发同一暂停匹配器（至少 750ms 间隔，最多尝试 10 次/10 分钟，同一目标不重复点击）。同一窗口稍后出现的广告可能漏过。YouTube 另支持明确 skip_ad_button 且有广告进度标记的小型右侧控件。不自动静音、不快进或破解视频流，不点通用叉号/奖励按钮，无明确可访问控件会漏过。无真实视频 App 兼容性或功耗测试结论。"</string>
     <string name="video_choose_apps_first">"先在应用页明确选择应用"</string>
     <string name="video_apps_title">"持续视频规则 · 选择应用"</string>
     <string name="video_saved">"已保存并暂停；仅窗口变化后有限检查，请手动开启总开关"</string>
