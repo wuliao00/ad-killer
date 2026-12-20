@@ -143,4 +143,9 @@ assert 'ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS' in ka
 assert 'consent_v5' not in (base/'data/Store.java').read_text()
 for token in ('home_battery_unoptimized', 'home_battery_optimized', 'home_battery_action', 'settings_hide_recents'):
     assert token in main_java, token
+selector_source = Path('selector/src/main/kotlin/io/github/adkiller/selector/SnapshotSelectors.kt').read_text()
+assert 'class SnapshotIndex' in selector_source and '@JvmStatic fun matchRuleCached' in selector_source
+assert '@JvmStatic fun findCached' in selector_source and '@JvmStatic fun findCompleteCached' in selector_source
+assert 'Evaluation(index, maxOperations, timeoutNanos)' in selector_source
+assert 'snapshot.evaluationIndex()' in node_engine and 'SnapshotIndex.of(data)' in (base/'service/GkdTree.java').read_text()
 print('PASS: explicit-ad-close-only geometry, fresh semantic/builtin checks, no hint/import expansion, v4 reconsent and 18 real-tree scenes wired (source checks only)')

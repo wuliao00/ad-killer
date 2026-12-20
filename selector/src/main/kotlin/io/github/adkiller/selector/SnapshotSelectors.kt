@@ -28,14 +28,14 @@ object SnapshotSelectors {
     /** Legacy v1: exhaustion yields no positive matches. Never use this API to prove absence. */
     @JvmStatic fun find(source: String, input: List<Node>, maxOperations: Int, timeoutNanos: Long): IntArray {
         val selector = program(source)
-        return try { Evaluation(input, maxOperations, timeoutNanos).all(selector) }
+        return try { Evaluation(SnapshotIndex(input), maxOperations, timeoutNanos).all(selector) }
         catch (exhausted: Limit) { intArrayOf() }
     }
 
     /** Ordered evaluation must distinguish an incomplete earlier rule from a complete miss. */
     @JvmStatic fun findComplete(source: String, input: List<Node>, maxOperations: Int, timeoutNanos: Long): IntArray {
         val selector = program(source)
-        return Evaluation(input, maxOperations, timeoutNanos).all(selector)
+        return Evaluation(SnapshotIndex(input), maxOperations, timeoutNanos).all(selector)
     }
 
     /** v2: shared tree/budget and first-query-target semantics. A missing exclusion must be PROVEN;
@@ -44,15 +44,24 @@ object SnapshotSelectors {
                              excludeAllMatches: List<String>, input: List<Node>, maxOperations: Int, timeoutNanos: Long): Int =
         matchRuleWithClock(matches, anyMatches, excludeMatches, excludeAllMatches, input, maxOperations, timeoutNanos, System::nanoTime)
 
+    @JvmStatic fun matchRuleCached(matches: List<String>, anyMatches: List<String>, excludeMatches: List<String>,
+                                   excludeAllMatches: List<String>, index: SnapshotIndex, maxOperations: Int, timeoutNanos: Long): Int =
+        matchRuleWithIndex(matches, anyMatches, excludeMatches, excludeAllMatches, index, maxOperations, timeoutNanos, System::nanoTime)
+
     /** Deterministic clock seam for JVM tests only; the Android entry point always uses System.nanoTime. */
     internal fun matchRuleWithClock(matches: List<String>, anyMatches: List<String>, excludeMatches: List<String>,
                                    excludeAllMatches: List<String>, input: List<Node>, maxOperations: Int,
+                                   timeoutNanos: Long, now: () -> Long): Int =
+        matchRuleWithIndex(matches, anyMatches, excludeMatches, excludeAllMatches, SnapshotIndex(input), maxOperations, timeoutNanos, now)
+
+    internal fun matchRuleWithIndex(matches: List<String>, anyMatches: List<String>, excludeMatches: List<String>,
+                                   excludeAllMatches: List<String>, index: SnapshotIndex, maxOperations: Int,
                                    timeoutNanos: Long, now: () -> Long): Int {
         val lists = listOf(matches, anyMatches, excludeMatches, excludeAllMatches)
         require(matches.isNotEmpty() || anyMatches.isNotEmpty()) { "No positive selector" }
         require(lists.sumOf { it.size } <= 16 && lists.sumOf { list -> list.sumOf { it.length } } <= 16384)
         require(lists.all { list -> list.all { it.length in 1..4096 } })
-        val evaluation = Evaluation(input, maxOperations, timeoutNanos, now)
+        val evaluation = Evaluation(index, maxOperations, timeoutNanos, now)
         var target: Ref? = null
         if (anyMatches.isNotEmpty()) {
             for (source in anyMatches) {
@@ -72,17 +81,27 @@ object SnapshotSelectors {
         return target?.index ?: -1
     }
 
-    private class Evaluation(input: List<Node>, private val maxOperations: Int, private val timeoutNanos: Long,
-                             private val now: () -> Long = System::nanoTime) {
-        private val started = now()
-        private var operations = 0
-        private val nodes = input.toList()
-        private val children = Array(nodes.size) { mutableListOf<Int>() }
-        private val depths = IntArray(nodes.size)
-        private val indices = IntArray(nodes.size)
-        private val refs = Array(nodes.size) { Ref(it) }
+    @JvmStatic fun findCached(source: String, index: SnapshotIndex, maxOperations: Int, timeoutNanos: Long): IntArray {
+        val selector = program(source)
+        return try { Evaluation(index, maxOperations, timeoutNanos).all(selector) }
+        catch (exhausted: Limit) { intArrayOf() }
+    }
+
+    @JvmStatic fun findCompleteCached(source: String, index: SnapshotIndex, maxOperations: Int, timeoutNanos: Long): IntArray {
+        val selector = program(source)
+        return Evaluation(index, maxOperations, timeoutNanos).all(selector)
+    }
+
+    /** Validated immutable snapshot index: build it once per GkdTree and reuse across rules. */
+    class SnapshotIndex internal constructor(input: List<Node>) {
+        internal val nodes = input.toList()
+        internal val children: Array<List<Int>>
+        internal val depths = IntArray(nodes.size)
+        internal val indices = IntArray(nodes.size)
+        internal val refs = Array(nodes.size) { Ref(it) }
         init {
-            require(nodes.size in 1..300 && maxOperations in 1..50000 && timeoutNanos in 1..50000000)
+            require(nodes.size in 1..300) { "Snapshot size out of range" }
+            val childLists = Array(nodes.size) { mutableListOf<Int>() }
             var chars = 0
             val seen = java.util.IdentityHashMap<Node, Boolean>()
             nodes.forEachIndexed { index, node ->
@@ -102,11 +121,27 @@ object SnapshotSelectors {
                 if (index > 0) {
                     depths[index] = depths[node.parent] + 1
                     require(depths[index] <= 32)
-                    indices[index] = children[node.parent].size
-                    children[node.parent].add(index)
+                    indices[index] = childLists[node.parent].size
+                    childLists[node.parent].add(index)
                 }
             }
+            children = Array(nodes.size) { childLists[it].toList() }
         }
+        companion object {
+            @JvmStatic fun of(input: List<Node>): SnapshotIndex = SnapshotIndex(input)
+        }
+    }
+
+    private class Evaluation(private val index: SnapshotIndex, private val maxOperations: Int, private val timeoutNanos: Long,
+                             private val now: () -> Long = System::nanoTime) {
+        private val started = now()
+        private var operations = 0
+        private val nodes = index.nodes
+        private val children = index.children
+        private val depths = index.depths
+        private val indices = index.indices
+        private val refs = index.refs
+        init { require(maxOperations in 1..50000 && timeoutNanos in 1..50000000) }
         private fun tick() {
             // Preserve the original operation-first short circuit and exactly one existing clock
             // read on the time branch. Diagnostics never sample again or recharge the budget.
@@ -157,7 +192,7 @@ object SnapshotSelectors {
             tick(); return targets.toIntArray()
         }
     }
-    private class Ref(val index: Int)
+    internal class Ref(val index: Int)
     enum class LimitReason { OPERATIONS, TIME }
     /** Anonymous values from the original refusal checkpoint; no nodes, program or clock retained. */
     class Limit internal constructor(val reason: LimitReason, val operations: Int, val elapsedNanos: Long) :

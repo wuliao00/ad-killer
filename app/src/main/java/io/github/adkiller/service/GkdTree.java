@@ -65,5 +65,11 @@ final class GkdTree implements AutoCloseable {
     private static String text(CharSequence value){
         if(value==null)return null;if(value.length()>1024)throw new IllegalArgumentException("Reference text budget");return value.toString();
     }
+    private SnapshotSelectors.SnapshotIndex evaluationIndex;
+    SnapshotSelectors.SnapshotIndex evaluationIndex(){
+        if(evaluationIndex==null)evaluationIndex=SnapshotSelectors.SnapshotIndex.of(data);
+        return evaluationIndex;
+    }
     @Override public void close(){for(AccessibilityNodeInfo node:nodes)node.recycle();nodes.clear();data.clear();legacy.clear();}
+    // The shared index only memoizes immutable snapshot validation; it never authorizes a click.
 }
