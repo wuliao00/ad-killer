@@ -61,7 +61,7 @@ public final class RuleImport {
     }
     private static boolean layerKeys(JSONObject o, boolean app,boolean extended) {
         Iterator<String> it=o.keys();
-        Set<String> names=new HashSet<>(Arrays.asList("key","name","desc","enable","fastQuery","quickFind","snapshotUrls","exampleUrls","activityIds","excludeActivityIds","versionCodes","excludeVersionCodes","matchTime","actionMaximum","actionCd","resetMatch","forcedTime","priorityTime","order"));
+        Set<String> names=new HashSet<>(Arrays.asList("key","name","desc","enable","fastQuery","quickFind","snapshotUrls","exampleUrls","excludeSnapshotUrls","activityIds","excludeActivityIds","versionCodes","excludeVersionCodes","matchTime","actionMaximum","actionCd","resetMatch","forcedTime","priorityTime","order"));
         if(extended){Collections.addAll(names,"matchDelay","actionDelay");if(!app)Collections.addAll(names,"actionCdKey","actionMaximumKey","matchRoot","versionName","versionNames","excludeVersionNames","versionCode");}
         names.add(app?"groups":"rules");if(app)names.add("id");
         while(it.hasNext())if(!names.contains(it.next()))return false;return true;
@@ -207,7 +207,7 @@ public final class RuleImport {
         return new GkdSpec(new JSONObject().put("engine","gkd-reference-v12").put("base",wire).put("activity",scope.json()));
     }
     private static boolean ruleKeys(JSONObject rule,boolean extended){
-        Set<String> allowed=new HashSet<>(Arrays.asList("key","name","desc","enable","matches","action","activityIds","excludeActivityIds","versionCodes","excludeVersionCodes","matchTime","actionMaximum","actionCd","resetMatch","forcedTime","priorityTime","order","fastQuery","quickFind","snapshotUrls","exampleUrls"));
+        Set<String> allowed=new HashSet<>(Arrays.asList("key","name","desc","enable","matches","action","activityIds","excludeActivityIds","versionCodes","excludeVersionCodes","matchTime","actionMaximum","actionCd","resetMatch","forcedTime","priorityTime","order","fastQuery","quickFind","snapshotUrls","exampleUrls","excludeSnapshotUrls"));
         if(extended)Collections.addAll(allowed,"anyMatches","excludeMatches","excludeAllMatches","matchDelay","actionDelay","actionCdKey","actionMaximumKey","matchRoot","versionName","versionNames","excludeVersionNames","versionCode","preKeys");
         Iterator<String> names=rule.keys();while(names.hasNext())if(!allowed.contains(names.next()))return false;return true;
     }

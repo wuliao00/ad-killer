@@ -134,7 +134,8 @@ public final class RoiTemplate {
         try{return new Extraction(capture(pixels,roi,budget),Failure.NONE);}
         catch(RuntimeException unavailable){return new Extraction(null,failed(unavailable).failure);}
     }
-    public static RoiTemplate capture(Pixels pixels,Roi roi,Budget budget){
+    public static RoiTemplate capture(Pixels pixels,Roi roi,Budget budget){ return capture(pixels,roi,budget,true); }
+    private static RoiTemplate capture(Pixels pixels,Roi roi,Budget budget,boolean withHash){
         if(pixels==null || roi==null || budget==null || pixels.width()<1 || pixels.height()<1
                 || pixels.width()>8192 || pixels.height()>8192 || (long)pixels.width()*pixels.height()>8000000 || !roi.valid(pixels))
             throw new IllegalArgumentException("Invalid image ROI");
@@ -151,8 +152,10 @@ public final class RoiTemplate {
             if(x>0)edges+=Math.abs(value-(gray[y*SIDE+x-1]&255));
             if(y>0)edges+=Math.abs(value-(gray[(y-1)*SIDE+x]&255));
         }
+        double contrast=Math.sqrt(Math.max(0,squares/gray.length-Math.pow(sum/gray.length,2))),edge=edges/(2*SIDE*(SIDE-1));
+        if(!withHash)return new RoiTemplate(gray,0L,contrast,edge,roi.right-roi.left,roi.bottom-roi.top);
         long hash=hash(gray,budget);budget.tick(1);
-        return new RoiTemplate(gray,hash,Math.sqrt(Math.max(0,squares/gray.length-Math.pow(sum/gray.length,2))),edges/(2*SIDE*(SIDE-1)),roi.right-roi.left,roi.bottom-roi.top);
+        return new RoiTemplate(gray,hash,contrast,edge,roi.right-roi.left,roi.bottom-roi.top);
     }
     /** Invalid/read-failed/exhausted comparisons return NO partial hits, especially for exclusions. */
     public Result compare(Pixels pixels,List<Roi> candidates,Budget budget){
@@ -165,7 +168,17 @@ public final class RoiTemplate {
             if(pixels==null || pixels.width()<1 || pixels.height()<1 || pixels.width()>8192 || pixels.height()>8192
                     || (long)pixels.width()*pixels.height()>8000000)throw new IllegalArgumentException("Invalid comparison image");
             for(int i=0;i<rois.size();i++){
-                RoiTemplate other=capture(pixels,rois.get(i),budget);double mean=0,edgeError=0;
+                // Cheap gate first: a candidate whose contrast/edge/aspect alone already fails the
+                // match rule can never be similar. Sampling is still done exactly as before; only
+                // the DCT hash and the dense mean/edge loop are skipped for such a candidate.
+                RoiTemplate other=capture(pixels,rois.get(i),budget,false);double mean=0,edgeError=0;
+                double aspect=Math.abs((double)width/height/((double)other.width/other.height)-1);
+                if(!(contrast>=10 && other.contrast>=10 && edge>=3 && other.edge>=3 && aspect<=0.08)){
+                    scores.add(new Score(i,-1,0,0,false));
+                    continue;
+                }
+                other=new RoiTemplate(other.gray,hash(other.gray,budget),other.contrast,other.edge,other.width,other.height);
+                budget.tick(1);
                 for(int y=0;y<SIDE;y++)for(int x=0;x<SIDE;x++){
                     budget.tick(1);int n=y*SIDE+x,a=gray[n]&255,b=other.gray[n]&255;mean+=Math.abs(a-b);
                     if(x>0)edgeError+=Math.abs((a-(gray[n-1]&255))-(b-(other.gray[n-1]&255)));
@@ -173,10 +186,8 @@ public final class RoiTemplate {
                 }
                 mean/=gray.length;edgeError/=2*SIDE*(SIDE-1);
                 int distance=Long.bitCount(hash^other.hash);
-                double aspect=Math.abs((double)width/height/((double)other.width/other.height)-1);
                 // Uniform/low-detail regions and substantial aspect changes never count as a match.
-                boolean similar=contrast>=10 && other.contrast>=10 && edge>=3 && other.edge>=3
-                        && aspect<=0.08 && distance<=6 && mean<=12 && edgeError<=16;
+                boolean similar=distance<=6 && mean<=12 && edgeError<=16;
                 scores.add(new Score(i,distance,mean,edgeError,similar));
             }
             budget.tick(1);return new Result(Status.COMPLETE,scores);
