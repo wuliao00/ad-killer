@@ -8,7 +8,7 @@
 
 [0.7.1 发布说明](docs/releases/0.7.1.md) · 2026-12-19：B 站暂停倒计时适配、source-hint 预筛与右下数字倒计时跳过。B 站暂停场景的 3 次真机观察（vivo V2156A / Android 11 / B 站 9.6.0）见 [B 站证据](docs/BILIBILI_EVIDENCE.md)；没有成功率基线或 50× 量化。
 
-**0.7.2 候选（未发布）**：设置页新增「从最近任务隐藏」开关（默认关，动态 AppTask.setExcludeFromRecents，只作用于 MainActivity 任务，不影响无障碍服务）；首页在无障碍开启时显示「无障碍已开启」与「电池优化：未优化 / 已优化」，未优化时提供「去忽略电池优化」入口。以上未在真机验证。
+**0.7.2 候选（未发布）**：设置页新增「从最近任务隐藏」开关（默认关，动态 AppTask.setExcludeFromRecents，只作用于 MainActivity 任务，不影响无障碍服务）；首页在无障碍开启时显示「无障碍已开启」与「电池优化：未优化 / 已优化」，未优化时提供「去忽略电池优化」入口。另含 GKD 快照 SnapshotIndex 跨规则复用、RoiTemplate contrast/edge/aspect 预筛（跳过不可能候选的 DCT 与密集比较）、GKD excludeSnapshotUrls 元数据接收。以上未在真机验证，未测倍率。
 
 ## 0.6.0-beta.1 测试候选（未完成全部需求）
 
