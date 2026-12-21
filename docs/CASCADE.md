@@ -444,3 +444,12 @@ This is deliberately **not** full GKD: global groups, cross-group scopeKeys, arb
 dependencies/actions, long-running scheduling and visual/coordinate execution are not implemented.
 The package-qualified Activity is a window-event observation, not an authoritative top-task API.
 Tree and selector deadlines remain refusal budgets; they are not made larger or treated as success.
+
+### 0.8 opt-in full-semantics gate (not full GKD)
+
+- `Config.fullSemantics` defaults to false and is reset by every import. Only the user can enable it on the main page. Turning it on also turns off `master`.
+- With the flag off, every non-click action is refused and counted under the existing "非控件 click 动作不执行" reason. Click rules are unchanged.
+- With the flag on, the actions `clickNode`, `clickCenter`, `longClick`, `longClickNode`, `longClickCenter`, `back`, and `none` import only as reference rules, with a validator and a disabled default. `swipe` is never accepted. Click keeps node-then-center fallback only in this mode.
+- Centre gestures call `AdAccessibilityService.tapCenter`, which dispatches only when `fullSemantics && master` and the bounds are non-empty. `canPerformGestures="true"` is declared for this path. `check_manifest.py` and `check_full_semantics.py` enforce the gate.
+- Still not implemented: global groups, cross-group `scopeKeys`, priority `Time`/`forcedTime`/`ActionMaximum` (non-zero values are still refused), and app-level `order`. Those rules stay in the skipped report.
+- Device behaviour of gesture dispatch has **not** been tested on physical devices. No power measurements have been taken.

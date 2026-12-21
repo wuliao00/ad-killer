@@ -1427,3 +1427,9 @@ BulkStartProbe在原locales四语言请求下，读取实际launcher目录核对
 - 规则上限统一为 `Config.MAX_RULES = 2000`（导入、学习保存、手动新增、合并预览与报告）。字节预算仍为 262144 UTF-16 代码单元，超出时整体拒绝，不会静默截断。
 - 参考描述子（`LearningVisual.remember/compare/analyze`）改用 `RoiPixelBuffer` 批量读取，共享预算改为 2000000（上限），每次原生传输计入预算。`ReferenceBatchReadBenchmarkTest` 在 JVM 上比较旧逐行适配器与批量读取的**原生读取次数与传输像素数**，并断言结果一致。这是 JVM 工作量统计，不是设备延迟或功耗数据。
 - 最坏情况（1080 宽、32 个全宽候选）仍在预算内完成，见 `fullWidthCandidatesStayWithinSharedBudgetOnTypicalPhone`。
+
+## 0.8 full-semantics gate and performance evidence scope
+
+- Verified in CI: JVM unit tests (`GkdActionTest`, `ReferenceImportTest`, `RoiPixelBufferTest`, `ReferenceBatchReadBenchmarkTest`), structural `check_*.py` scripts, and emulator UI smoke on API 26/34/35/36 for run 50722594502 (API 35 emulator step was rerun once after a first-run failure; the rerun passed).
+- Not verified: physical-device behaviour, real power/battery consumption, real-device visual latency, and any measured 10x claim. `ReferenceBatchReadBenchmarkTest` counts JVM native reads and transferred pixels only. Structural work reduction is not a measured power or visual gain.
+- Full GKD compatibility is **not** claimed. The stable subset is the scope described in CASCADE.md.
