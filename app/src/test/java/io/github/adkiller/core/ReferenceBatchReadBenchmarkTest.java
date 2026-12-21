@@ -10,6 +10,8 @@ import static org.junit.Assert.*;
  * Counts are native source-read calls and transferred pixels, NOT device latency or battery use.
  */
 public final class ReferenceBatchReadBenchmarkTest {
+    /** Large enough that every reference/candidate ROI lies inside the frame (RoiTemplate rejects others). */
+    private static final int FRAME_W=1080,FRAME_H=2800;
     /** Frame plus native-read counters; each read() models one Bitmap.getPixels call. */
     private static final class Frame implements RoiPixelBuffer.Source {
         final int width,height;final int[] data;int calls,transferred;
@@ -50,22 +52,22 @@ public final class ReferenceBatchReadBenchmarkTest {
         }
     }
     @Test public void batchReaderMatchesLegacyResultsAndReducesNativeCalls(){
-        int[][] shapes={{150,60},{300,40},{120,20},{600,700},{1080,1200}};
+        int[][] shapes={{150,60},{300,40},{120,20},{600,700},{1000,1200}};
         StringBuilder report=new StringBuilder("scenario frame roi legacyCalls batchCalls legacyPixels batchPixels\n");
         for(int[] shape:shapes){
             int w=shape[0],h=shape[1];
-            Frame frame=new Frame(1080,2000,424242L+w*31+h);
-            RoiTemplate.Roi reference=new RoiTemplate.Roi(100,300,100+w,300+h);
+            Frame frame=new Frame(FRAME_W,FRAME_H,424242L+w*31+h);
+            RoiTemplate.Roi reference=new RoiTemplate.Roi(10,300,10+w,300+h);
             // Place near-copies of the reference so the candidate path does real comparison work.
-            RoiTemplate.Roi second=new RoiTemplate.Roi(500,900,500+w,900+h);
-            RoiTemplate.Roi decoy=new RoiTemplate.Roi(700,1500,700+w,1500+h);
-            copy(frame,frame,reference,500,900);
+            RoiTemplate.Roi second=new RoiTemplate.Roi(20,900,20+w,900+h);
+            RoiTemplate.Roi decoy=new RoiTemplate.Roi(40,1500,40+w,1500+h);
+            copy(frame,frame,reference,20,900);
             List<RoiTemplate.Roi> candidates=Arrays.asList(second,decoy);
 
-            Frame legacyFrame=new Frame(1080,2000,0L);System.arraycopy(frame.data,0,legacyFrame.data,0,frame.data.length);
+            Frame legacyFrame=new Frame(FRAME_W,FRAME_H,0L);System.arraycopy(frame.data,0,legacyFrame.data,0,frame.data.length);
             RoiTemplate.Result legacy=RoiTemplate.analyze(new LegacyRowPixels(legacyFrame),reference,candidates,budget());
 
-            Frame batchFrame=new Frame(1080,2000,0L);System.arraycopy(frame.data,0,batchFrame.data,0,frame.data.length);
+            Frame batchFrame=new Frame(FRAME_W,FRAME_H,0L);System.arraycopy(frame.data,0,batchFrame.data,0,frame.data.length);
             RoiPixelBuffer buffer=new RoiPixelBuffer(batchFrame.width,batchFrame.height,batchFrame,()->true,budget());
             RoiTemplate.Result batch=RoiTemplate.analyze(buffer,reference,candidates,buffer.budget);
 
@@ -74,7 +76,7 @@ public final class ReferenceBatchReadBenchmarkTest {
             assertTrue(batchFrame.calls<=legacyFrame.calls);
             boolean bulk=h<=RoiPixelBuffer.MAX_BULK_ROWS && (long)w*h<=RoiPixelBuffer.MAX_BULK_PIXELS;
             if(bulk && h>=32)assertTrue("small ROI should use one bulk read",batchFrame.calls<legacyFrame.calls);
-            report.append(String.format(Locale.ROOT,"reference %dx%d %dx%d %d %d %d %d%n",1080,2000,w,h,
+            report.append(String.format(Locale.ROOT,"reference %dx%d %dx%d %d %d %d %d%n",FRAME_W,FRAME_H,w,h,
                     legacyFrame.calls,batchFrame.calls,legacyFrame.transferred,batchFrame.transferred));
         }
         System.out.print(report);
