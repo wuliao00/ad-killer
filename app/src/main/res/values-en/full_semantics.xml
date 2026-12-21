@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="full_semantics_title">"Full GKD semantics (explicit opt-in)"</string>
+    <string name="full_semantics_body">"When enabled, imported GKD rules may run non-click actions: node or centre click, long press (node or centre), and back. Centre clicks and long presses send a touch at the centre of the matched control through an accessibility gesture, so this app will declare the gesture capability. Swipe is not supported. All existing gates still apply: 10-second foreground window, one attempt per session, allowlist, and the safe control area. Off by default; changing this also turns the master switch off, so you must enable it again."</string>
+    <string name="full_semantics_state_on">"Enabled"</string>
+    <string name="full_semantics_state_off">"Off by default"</string>
+    <string name="full_semantics_turn_on">"Enable"</string>
+    <string name="full_semantics_turn_off">"Disable"</string>
+    <string name="full_semantics_saved_on">"Full semantics enabled; master switch is off"</string>
+    <string name="full_semantics_saved_off">"Full semantics disabled"</string>
+</resources>

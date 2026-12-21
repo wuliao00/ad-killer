@@ -93,6 +93,7 @@ jobs:
           python3 scripts/check_reference_runtime.py
           python3 scripts/check_private_dns.py
           python3 scripts/check_localization.py
+          python3 scripts/check_full_semantics.py
           manifest=$(find app/build/intermediates/merged_manifests/debug -name AndroidManifest.xml -print -quit)
           test -n "$manifest"
           python3 scripts/check_manifest.py "$manifest"

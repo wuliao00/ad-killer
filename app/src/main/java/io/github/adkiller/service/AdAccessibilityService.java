@@ -190,6 +190,15 @@ public final class AdAccessibilityService extends AccessibilityService {
                     } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException missing) { return io.github.adkiller.core.AppVersion.UNKNOWN; }
                 }
                 public boolean back() { return performGlobalAction(GLOBAL_ACTION_BACK); }
+                // Centre tap/long-press: opt-in only (Config.fullSemantics), never coordinates from outside the matched node.
+                public boolean tapCenter(android.graphics.Rect bounds, boolean longPress) {
+                    if (bounds == null || bounds.isEmpty() || config == null || !config.fullSemantics || !config.master) return false;
+                    android.graphics.Path path = new android.graphics.Path();
+                    path.moveTo(bounds.centerX(), bounds.centerY());
+                    android.accessibilityservice.GestureDescription.Builder gesture = new android.accessibilityservice.GestureDescription.Builder();
+                    gesture.addStroke(new android.accessibilityservice.GestureDescription.StrokeDescription(path, 0, longPress ? 500 : 100));
+                    return dispatchGesture(gesture.build(), null, null);
+                }
             public void windowEvents() {
                 android.accessibilityservice.AccessibilityServiceInfo info = getServiceInfo();
                 if (info == null) return;

@@ -547,6 +547,9 @@ public final class MainActivity extends LocalizedActivity {
         LinearLayout advanced=card();
         action(advanced,"S",getString(R.string.advanced_title),getString(R.string.advanced_count,c.advancedApps.size()),getString(R.string.common_select),this::advancedDialog);
         marginAdd(content,advanced,14);
+        LinearLayout fullSemantics=card();
+        action(fullSemantics,"S",getString(R.string.full_semantics_title),getString(c.fullSemantics?R.string.full_semantics_state_on:R.string.full_semantics_state_off),getString(R.string.common_select),this::fullSemanticsDialog);
+        marginAdd(content,fullSemantics,14);
         LinearLayout tools = row();
         tools.addView(button(getString(R.string.rules_new), true, () -> ruleEditor(null)), weighted(0, 1));
         LinearLayout.LayoutParams gap = weighted(0, 1); gap.leftMargin = dp(10);
@@ -846,7 +849,7 @@ public final class MainActivity extends LocalizedActivity {
                         if (bytes.size() + count > io.github.adkiller.core.Json5.MAX_BYTES) throw new IllegalArgumentException("文件超过 4 MiB（净启备份受本地容量限制） 限制");
                         bytes.write(buffer, 0, count);
                     }
-                    RuleImport.Report imported = RuleImport.parseForApps(new String(bytes.toByteArray(), StandardCharsets.UTF_8), installed, installed, io.github.adkiller.selector.SnapshotSelectors::validate);
+                    RuleImport.Report imported = RuleImport.parseForApps(new String(bytes.toByteArray(), StandardCharsets.UTF_8), installed, installed, io.github.adkiller.selector.SnapshotSelectors::validate, store.load().fullSemantics);
                     postUi(() -> { if (imported.nativeConfig != null) confirmImport(imported.nativeConfig); else confirmExternalImport(imported); });
                 } catch (Exception error) {
                     // Do not echo arbitrary parser/file-provider messages (may contain file contents).
@@ -966,6 +969,16 @@ public final class MainActivity extends LocalizedActivity {
                     Config latest=store.load();latest.advancedApps.clear();
                     for(int i=0;i<packages.length;i++)if(choices[i] && io.github.adkiller.core.Policy.allowedPackage(packages[i],getPackageName(),latest.enabledApps,latest.whitelist))latest.advancedApps.add(packages[i]);
                     latest.master=false;store.save(latest);render();toast(getString(R.string.advanced_saved));
+                }).show();
+    }
+    /** Explicit opt-in for non-click actions and centre gestures. Toggling always drops the master switch. */
+    private AlertDialog fullSemanticsDialog() {
+        Config c=store.load();
+        return new AlertDialog.Builder(this).setTitle(getString(R.string.full_semantics_title)).setMessage(getString(R.string.full_semantics_body))
+                .setNegativeButton(getString(R.string.common_cancel),null)
+                .setPositiveButton(getString(c.fullSemantics?R.string.full_semantics_turn_off:R.string.full_semantics_turn_on),(d,w)->{
+                    Config latest=store.load();latest.fullSemantics=!latest.fullSemantics;latest.master=false;
+                    store.save(latest);render();toast(getString(latest.fullSemantics?R.string.full_semantics_saved_on:R.string.full_semantics_saved_off));
                 }).show();
     }
     private AlertDialog videoDialog() {

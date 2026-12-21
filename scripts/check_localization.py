@@ -153,7 +153,7 @@ producer=Path('app/src/main/java/io/github/adkiller/core/RuleImport.java').read_
 known_report=set()
 for literals in re.findall(r'^        [A-Z_]+\((.*?)\)',report,re.M|re.S):
     known_report.update(json.loads(value) for value in re.findall(r'"[^"\n]*"',literals))
-assert len(known_report)==15  # 14 categories, plus the historical sharing diagnostic alias.
+assert len(known_report)==17  # 14 categories, the historical sharing alias, and 2 new action diagnostics (full-semantics opt-in).
 # All currently emitted skip diagnostics, including both arms of the package filter, need labels.
 emitted=set()
 for call in re.findall(r'(?:r|report)\.skip\((.*?)\);',producer):

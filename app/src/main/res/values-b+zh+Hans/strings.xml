@@ -677,4 +677,12 @@
     <string name="settings_hide_recents_confirm_title">"从最近任务隐藏？"</string>
     <string name="settings_hide_recents_confirm_body">"隐藏后，最近任务中不再显示净启卡片。部分设备可能因此无法给卡片锁定后台；建议先锁定再隐藏。隐藏不会停止无障碍服务，也不保证保活。可从桌面图标或通知重新打开。"</string>
     <string name="settings_hide_recents_failed">"无法修改最近任务设置，未保存"</string>
+  <string name="full_semantics_title">"完整语义模式（需明确开启）"</string>
+  <string name="full_semantics_body">"开启后，导入的 GKD 规则可执行非点击动作：节点/中心点击、长按（节点或中心）与返回。中心点击与长按会通过无障碍手势在已匹配控件的中心发送触摸，因此本应用将声明“可执行手势”能力。滑动动作暂不支持。仍须满足前台 10 秒、单次尝试、白名单与控件安全区域等门禁。默认关闭；切换会同时关闭总开关，需要重新手动开启。"</string>
+  <string name="full_semantics_state_on">"已开启"</string>
+  <string name="full_semantics_state_off">"默认关闭"</string>
+  <string name="full_semantics_turn_on">"开启"</string>
+  <string name="full_semantics_turn_off">"关闭"</string>
+  <string name="full_semantics_saved_on">"已开启完整语义模式；总开关已关闭"</string>
+  <string name="full_semantics_saved_off">"已关闭完整语义模式"</string>
 </resources>

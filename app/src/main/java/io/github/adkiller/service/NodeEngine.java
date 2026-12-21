@@ -60,6 +60,8 @@ public final class NodeEngine {
         default void performance(long cpu,long wall,int tier,int nodes,int queries,long events,long rejected,boolean memoHit){}
         default void referenceRefused(ReferenceFailure failure){}
         default boolean back() { return false; }
+        /** Centre tap/long-press; only reachable after the explicit full-semantics opt-in. */
+        default boolean tapCenter(Rect bounds, boolean longPress) { return false; }
         default long versionCode(String pkg) { return -1; }
         default AppVersion installedVersion(String pkg) { return new AppVersion(versionCode(pkg),null); }
     }
@@ -379,7 +381,7 @@ public final class NodeEngine {
     private boolean tryReferences(String pkg,Config config){
         List<Rule> references=new ArrayList<>();
         RuleIndex ix=index(config,pkg);boolean ordered=ix.orderedSubscriptions;
-        for(Rule rule:ix.subscriptionRules)if(rule.gkd.reference || ordered)references.add(rule);
+        for(Rule rule:ix.subscriptionRules)if((rule.gkd.reference || ordered) && (config.fullSemantics || "click".equals(rule.gkd.action)))references.add(rule);
         if(references.isEmpty())return false;
         if(timingRevision!=config.localRevision){timingStates.clear();sharedTiming=new io.github.adkiller.core.GkdSharing.Runtime(config.rules);prerequisites=new io.github.adkiller.core.GkdPrerequisites.Runtime(config.rules);timingRevision=config.localRevision;}
         // Do not pay for an additional complete Binder snapshot when every timed rule is waiting/expired.
@@ -442,6 +444,7 @@ public final class NodeEngine {
                           @Override public void attempted(long now){if(timing!=null)timing.attempted(now);}
                           @Override public void accepted(){if(prerequisites!=null)prerequisites.accepted(rule);}
                           @Override public boolean advanced(long now){return advancedCandidate(rule,now);}
+                          @Override public String action(){return rule.gkd.action;}
                           @Override public boolean beginAdvanced(long now){return advanced!=null && advanced.attempted(rule,now);}
                         };
                         if(tryNode(node,pkg,window,config,false,2,check))return true;
@@ -500,6 +503,8 @@ public final class NodeEngine {
         default void accepted(){}
         default boolean advanced(long now){return false;}
         default boolean beginAdvanced(long now){return false;}
+        /** GKD action of the matched rule; click is the historical behaviour. */
+        default String action(){return "click";}
     }
 
     private boolean tryFast(AccessibilityNodeInfo root,Rect window,String pkg,Config c){
@@ -585,6 +590,8 @@ public final class NodeEngine {
         return tryNode(node,pkg,window,config,videoMode,tier,reference,null);
     }
     private boolean tryNode(AccessibilityNodeInfo node, String pkg, Rect window, Config config, boolean videoMode,int tier,NodeCheck reference,RuleMemo hint) {
+        String action = reference == null ? "click" : reference.action();
+        if (!config.fullSemantics && !"click".equals(action)) return false;
         if (!node.isVisibleToUser() || !node.isEnabled() || node.isPassword() || node.isEditable()
                 || node.isCheckable() || node.isScrollable() || node.getPackageName() == null
                 || !pkg.contentEquals(node.getPackageName())) return false;
@@ -602,11 +609,12 @@ public final class NodeEngine {
         node.getBoundsInScreen(bounds);
         if (!safeNode(node,pkg,bounds,window,videoMode,adClose,countdownSkip)) return false;
         // No ancestor/coordinate fallback: clicking a container can open the ad itself.
-        if (!node.isClickable() || !node.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)) return false;
+        if (!actionable(action, node, config.fullSemantics)) return false;
         // A node can become stale while an app changes screens. Refresh and verify the active window.
-        if (!node.refresh() || !node.isVisibleToUser() || !node.isEnabled() || !node.isClickable()
+        if (!node.refresh() || !node.isVisibleToUser() || !node.isEnabled()
                 || node.isPassword() || node.isEditable() || node.isCheckable() || node.isScrollable()
                 || node.getPackageName() == null || !pkg.contentEquals(node.getPackageName())) return false;
+        if (!actionable(action, node, config.fullSemantics)) return false;
         AccessibilityNodeInfo current = environment.root();
         if (current == null) return false;
         Rect currentWindow = new Rect();
@@ -643,6 +651,7 @@ public final class NodeEngine {
                 || (videoMode ? !VideoPolicy.label(text) : reference==null ? nodeRule(node, pkg, latest,tier)==null : !Policy.builtInMatches(text) || latest.localRevision!=config.localRevision)
                 || adClose && (!latest.builtin || !"builtin.ad_close".equals(nodeRule(node,pkg,latest,tier)))
                 || countdownSkip && (!latest.builtin || !"builtin.skip".equals(nodeRule(node,pkg,latest,tier)) || !Policy.countdownSkip(text))
+                || !"click".equals(action) && !latest.fullSemantics
                 || now - lastAction < 1500 || !environment.mayClick(pkg, latest)) return false;
         // Clock-only timing check after authorization/IPC: delay expiry never queues an old node.
         now=SystemClock.elapsedRealtime();
@@ -656,7 +665,7 @@ public final class NodeEngine {
         else gate.recordAttempt(now); // Even a failed action consumes the session budget.
         passAttempted=true;
         if(reference!=null)reference.attempted(now);
-        boolean success = node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        boolean success = perform(action, node, bounds, latest.fullSemantics);
         if(success)acceptedReference(reference);
         beginVerification(node, pkg, latest, success);verifyingMemo=success?memo:null;
         if(dispatch!=null){
@@ -666,6 +675,35 @@ public final class NodeEngine {
         return true;
     }
 
+    /** Node-level preconditions per action. Centre fallbacks exist only in the opt-in mode. */
+    private static boolean actionable(String action, AccessibilityNodeInfo node, boolean full) {
+        switch (action) {
+            case "click": return full || node.isClickable() && node.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK);
+            case "clickNode": return node.isClickable() && node.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK);
+            case "longClickNode": return node.isLongClickable() && node.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK);
+            case "longClick": case "clickCenter": case "longClickCenter": case "back": case "none": return true;
+            default: return false; // swipe and unknown actions are never executed
+        }
+    }
+    private boolean perform(String action, AccessibilityNodeInfo node, Rect bounds, boolean full) {
+        switch (action) {
+            case "click":
+                if (!full) return node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                if (node.isClickable() && node.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
+                        && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true;
+                return environment.tapCenter(bounds, false);
+            case "clickNode": return node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            case "clickCenter": return environment.tapCenter(bounds, false);
+            case "longClickNode": return node.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK);
+            case "longClick":
+                if (node.isLongClickable() && node.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)) return true;
+                return environment.tapCenter(bounds, true);
+            case "longClickCenter": return environment.tapCenter(bounds, true);
+            case "back": return environment.back();
+            case "none": return true;
+            default: return false;
+        }
+    }
     private void beginVerification(AccessibilityNodeInfo node,String pkg,Config config,boolean accepted) {
         if(!accepted){environment.onAttempt(pkg,false);return;}
         cancelVerification(); verifying=AccessibilityNodeInfo.obtain(node);verifyingPackage=pkg;verifyingRevision=config.localRevision;

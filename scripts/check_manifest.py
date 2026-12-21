@@ -61,7 +61,8 @@ if "android.permission.RECEIVE_BOOT_COMPLETED" in permissions:
                if "android.intent.action.BOOT_COMPLETED" in {a.get(ANDROID + "name") for a in r.findall("intent-filter/action")}), \
         "Boot receiver must be private"
 xml = ET.parse("app/src/main/res/xml/accessibility_service.xml").getroot()
-assert xml.get(ANDROID + "canPerformGestures") == "false", "Coordinate gestures must remain disabled"
+# Declared capability only: centre gestures are dispatched solely behind Config.fullSemantics (check_full_semantics.py).
+assert xml.get(ANDROID + "canPerformGestures") == "true", "Gesture capability must be declared for the opt-in centre gestures"
 assert xml.get(ANDROID + "canTakeScreenshot") == "true", "Explicit opt-in window learning capability"
 assert "flagRequestTouchExplorationMode" not in xml.get(ANDROID + "accessibilityFlags", "")
 for resource in Path("app/src/main/res").rglob("*.xml"):

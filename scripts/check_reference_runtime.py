@@ -25,7 +25,7 @@ assert 'throw Limit(LimitReason.OPERATIONS, operations, -1)' in bridge
 assert 'throw Limit(LimitReason.TIME, operations, elapsed)' in bridge
 assert 'input, maxOperations, timeoutNanos, System::nanoTime)' in bridge
 assert 'reference.ready(now)' in engine and engine.index('!reference.ready(now)') > engine.index('// Revalidate latest configuration immediately before any side effect.')
-assert engine.index('reference.attempted(now)') < engine.index('boolean success = node.performAction')
+assert engine.index('reference.attempted(now)') < engine.index('boolean success = perform(')
 assert 'timingStates.clear()' in engine
 timing = (base / 'core/GkdTiming.java').read_text()
 spec = (base / 'core/GkdSpec.java').read_text()
@@ -237,7 +237,7 @@ assert engine.count('!prerequisiteEligible(rule)')==3
 assert 'return prerequisiteEligible(rule) && (timing==null || timing.ready' in engine
 assert 'prerequisites=new io.github.adkiller.core.GkdPrerequisites.Runtime(config.rules)' in engine
 assert 'if(success)acceptedReference(reference)' in engine
-assert engine.index('boolean success = node.performAction') < engine.index('if(success)acceptedReference(reference)')
+assert engine.index('boolean success = perform(') < engine.index('if(success)acceptedReference(reference)')
 assert 'if(accepted)acceptedReference(null)' in engine
 assert 'activityObservation.get(pkg,windowId)==null)prerequisites.clear()' in engine
 assert 'gate.recordAttempt(now); // Even a failed action consumes the session budget.' in engine

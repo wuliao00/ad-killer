@@ -21,6 +21,8 @@ public final class RuleImport {
         }
         public String format;
         public Config nativeConfig;
+        /** Explicit user opt-in; without it only click actions are imported. */
+        public boolean fullSemantics;
         void skip(String reason) { skipped++; reasons.put(reason, reasons.containsKey(reason) ? reasons.get(reason)+1 : 1); if (issues.size() < 25) issues.add(reason); }
     }
     private static final Set<String> LABELS = new HashSet<>(Arrays.asList("跳过", "跳过广告", "Skip", "Skip ad", "Skip Ad"));
@@ -33,8 +35,12 @@ public final class RuleImport {
     }
     /** Reference compilation is optional; SDK-free callers retain exact legacy compatibility. */
     public static Report parseForApps(String input,Collection<String> installed,Collection<String> packageFilter,java.util.function.Consumer<String> referenceValidator) throws JSONException {
+        return parseForApps(input,installed,packageFilter,referenceValidator,false);
+    }
+    public static Report parseForApps(String input,Collection<String> installed,Collection<String> packageFilter,java.util.function.Consumer<String> referenceValidator,boolean fullSemantics) throws JSONException {
         Object parsed=Json5.parse(input);
         Report r = new Report();
+        r.fullSemantics=fullSemantics;
         try {
             byte[] digest=java.security.MessageDigest.getInstance("SHA-256").digest(input.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             StringBuilder hex=new StringBuilder();for(byte b:digest)hex.append(String.format(java.util.Locale.ROOT,"%02x",b&255));r.decodedUtf8Sha256=hex.toString();
@@ -97,6 +103,9 @@ public final class RuleImport {
         // A normal GKD app has only id/name/groups; v4 resolves its group/rule execution parameters.
         boolean inherited=timed && layers.length==3 && !hasTiming(layers[0]);
         JSONObject data=specData(timed,inherited,layers).put("engine",timed?(inherited?"gkd-reference-v4":"gkd-reference-v3"):"gkd-reference-v2");
+        // Non-click actions only exist in compound/reference schemas; click keeps the historical wire format.
+        Object rawAction=rule.opt("action");
+        if(rawAction!=null && !"click".equals(rawAction))data.put("action",rawAction);
         if(timed){
             JSONArray constraints=new JSONArray();
             for(JSONObject layer:layers){
@@ -242,14 +251,19 @@ public final class RuleImport {
                     if(referenceValidator!=null && !supportedScheduling(app,group,rule)){
                         r.skip("含未实现的优先/强制调度或无效排序，整条跳过");continue;
                     }
-                    if(!"click".equals(rule.optString("action","click"))){r.skip("非控件 click 动作不执行");continue;}
+                    Object rawAction=rule.opt("action");
+                    String action=rawAction==null?"click":rawAction instanceof String?(String)rawAction:"";
+                    if(!"click".equals(action) && !(r.fullSemantics && GkdSpec.ACTIONS.contains(action))){
+                        r.skip(r.fullSemantics?"未知动作，整条跳过":"非控件 click 动作不执行");continue;
+                    }
+                    if(!"click".equals(action) && referenceValidator==null){r.skip("非 click 动作需要引用引擎，整条跳过");continue;}
                     JSONArray matches=array(rule.opt("matches"));
                     boolean combined=referenceValidator!=null && (hasTiming(app,group,rule) || group.has("order") || rule.has("order") || group.has("matchRoot") || rule.has("matchRoot") || hasVersionName(group,rule) || hasVersionCode(group,rule) || hasActivity(app,group,rule)) || matches.length()!=1 || rule.has("anyMatches") || rule.has("excludeMatches") || rule.has("excludeAllMatches");
                     if(referenceValidator==null && combined || !combined && !(matches.get(0) instanceof String)){
                         r.skip("多节点 matches / anyMatches / 缺失选择器不降级");continue;
                     }
                     try{
-                        GkdSpec compiled=combined?compound(rule,referenceValidator,app,group,rule):spec(matches.getString(0),referenceValidator,app,group,rule);
+                        GkdSpec compiled=combined||!"click".equals(action)?compound(rule,referenceValidator,app,group,rule):spec(matches.getString(0),referenceValidator,app,group,rule);
                         if(referenceValidator!=null)compiled=activityScoped(versionCoded(versionNamed(queryScoped(ordered(compiled,group,rule),group,rule),group,rule),app,group,rule),app,group,rule);
                         if(r.rules.size()>=Config.MAX_RULES){r.skip("达到 2000 条容量，未静默截断");continue;}
                         r.rules.add(new Rule("import-"+r.rules.size(),pkg,"GKD 条件","",false,true,compiled));

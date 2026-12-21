@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="full_semantics_title">"完全なGKDセマンティクス（明示的な opt-in）"</string>
+    <string name="full_semantics_body">"有効にすると、取り込んだ GKD ルールは非クリック動作（ノード/中央のクリック、長押し、戻る）を実行できます。中央のクリックと長押しは、一致したコントロールの中央にアクセシビリティジェスチャーでタッチを送るため、このアプリはジェスチャー機能を宣言します。スワイプは未対応です。既存のゲートはすべて適用されます（前面10秒、セッションごとに1回、許可リスト、安全な領域）。初期状態はオフです。切り替えるとメインスイッチもオフになるため、再度手動で有効にする必要があります。"</string>
+    <string name="full_semantics_state_on">"有効"</string>
+    <string name="full_semantics_state_off">"初期状態はオフ"</string>
+    <string name="full_semantics_turn_on">"有効にする"</string>
+    <string name="full_semantics_turn_off">"無効にする"</string>
+    <string name="full_semantics_saved_on">"完全なセマンティクスを有効にしました。メインスイッチはオフです"</string>
+    <string name="full_semantics_saved_off">"完全なセマンティクスを無効にしました"</string>
+</resources>

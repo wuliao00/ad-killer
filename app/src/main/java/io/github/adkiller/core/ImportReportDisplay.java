@@ -15,7 +15,7 @@ public final class ImportReportDisplay {
         NOT_LAUNCHABLE("不在本机可启动应用列表，未转换"),
         FIELDS("含未实现的条件/关联/版本名称/位置或动作链，整条跳过"),
         SCHEDULING("含未实现的优先/强制调度或无效排序，整条跳过"),
-        ACTION("非控件 click 动作不执行"),
+        ACTION("非控件 click 动作不执行","非 click 动作需要引用引擎，整条跳过","未知动作，整条跳过"),
         COMPOUND("多节点 matches / anyMatches / 缺失选择器不降级"),
         CAPACITY("达到 2000 条容量，未静默截断"),
         SELECTOR("选择器或上下文超出已实现安全子集"),

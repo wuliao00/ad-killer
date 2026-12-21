@@ -25,13 +25,15 @@ public final class Config {
     public final Set<String> advancedApps = new HashSet<>();
     public boolean builtin = true;
     public boolean logging = false;
+    /** Explicit user opt-in for non-click GKD actions and centre gestures. Never set by external files. */
+    public boolean fullSemantics = false;
     public final Set<String> enabledApps = new HashSet<>();
     public final Set<String> whitelist = new HashSet<>();
     public final List<Rule> rules = new ArrayList<>();
 
     public JSONObject toJson() throws JSONException {
         JSONObject json = new JSONObject().put("version", rules.stream().anyMatch(r -> r.gkd != null) ? 2 : 1).put("master", master)
-                .put("manualExit", manualExit).put("biliPause", biliPause).put("privileged", privileged).put("builtin", builtin).put("logging", logging).put("bulkScopeConfirmed", bulkScopeConfirmed);
+                .put("manualExit", manualExit).put("biliPause", biliPause).put("privileged", privileged).put("builtin", builtin).put("logging", logging).put("fullSemantics", fullSemantics).put("bulkScopeConfirmed", bulkScopeConfirmed);
         json.put("videoApps", new JSONArray(videoApps.stream().sorted().toArray()));
         json.put("advancedApps", new JSONArray(advancedApps.stream().sorted().toArray()));
         json.put("enabledApps", new JSONArray(enabledApps.stream().sorted().toArray()));
@@ -55,6 +57,7 @@ public final class Config {
         result.bulkScopeConfirmed = json.has("bulkScopeConfirmed") && bool(json,"bulkScopeConfirmed");
         result.builtin = bool(json, "builtin");
         result.logging = json.has("logging") && bool(json, "logging");
+        result.fullSemantics = json.has("fullSemantics") && bool(json, "fullSemantics");
         if (json.has("videoApps")) readPackages(json.getJSONArray("videoApps"), result.videoApps);
         if (json.has("advancedApps")) readPackages(json.getJSONArray("advancedApps"), result.advancedApps);
         readPackages(json.getJSONArray("enabledApps"), result.enabledApps);
@@ -84,6 +87,7 @@ public final class Config {
         config.videoApps.clear();
         config.advancedApps.clear();
         config.logging = false;
+        config.fullSemantics = false;
         return config;
     }
 
