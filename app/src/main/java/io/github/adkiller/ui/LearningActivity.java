@@ -129,7 +129,7 @@ public final class LearningActivity extends LocalizedActivity {
     private void saveDraft() {
         if(!valid() || selected==null){discard();finish();return;}
         Store store=new Store(this);Config c=store.load();
-        if(c.rules.size()>=500){Toast.makeText(this,getString(R.string.learn_capacity),Toast.LENGTH_SHORT).show();return;}
+        if(c.rules.size()>=Config.MAX_RULES){Toast.makeText(this,getString(R.string.learn_capacity),Toast.LENGTH_SHORT).show();return;}
         Rule draft=result.frame.draft(selected,"learn-"+UUID.randomUUID());
         for(Rule r:c.rules)if(r.gkd==null && r.packageName.equals(draft.packageName) && r.label.equals(draft.label)
                 && r.viewId.equals(draft.viewId) && r.textOnly==draft.textOnly){Toast.makeText(this,getString(R.string.learn_duplicate),Toast.LENGTH_SHORT).show();return;}

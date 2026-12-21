@@ -21,7 +21,7 @@ final class ImportReportProbe {
         RuleImport.Report fixture=RuleImport.parse("{name:'原始来源',version:42,apps:[{id:'com.example.video',groups:[{rules:[\"[text='跳过广告']\"]}]}]}",Collections.emptyList());
         String[] diagnostics={"全局组不转换为全应用点击","无效或非普通应用包名","不在本机可启动应用列表，未转换",
             "含未实现的条件/关联/版本名称/位置或动作链，整条跳过","含未实现的优先/强制调度或无效排序，整条跳过","非控件 click 动作不执行",
-            "多节点 matches / anyMatches / 缺失选择器不降级","达到 500 条容量，未静默截断","选择器或上下文超出已实现安全子集",
+            "多节点 matches / anyMatches / 缺失选择器不降级","达到 2000 条容量，未静默截断","选择器或上下文超出已实现安全子集",
             "共享组含悬空/重复/多跳/重置差异/未实现条件或超预算，整组跳过","李跳跳包名哈希未解析或碰撞：不猜测包名",
             "李跳跳存在未支持的应用行为设置","李跳跳弹窗/条件动作尚不支持","李跳跳仅接收 =精确跳过文字，不扩大包含/ID/组合匹配"};
         for(int i=0;i<diagnostics.length;i++){fixture.reasons.put(diagnostics[i],i+1);fixture.skipped+=i+1;}

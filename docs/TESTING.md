@@ -151,7 +151,7 @@ python3 scripts/check_manifest.py app/build/intermediates/merged_manifests/debug
 - [ ] 导出文件只包含配置，不含历史；导出的 `master` / `logging` 均为 `false`，但不改变正在使用的本地配置。
 - [ ] 合法文件预览数量正确；取消预览后原配置不变；确认替换后暂停并关闭记录。
 - [ ] 语法错误、缺字段、错误布尔/字符串类型、重复规则 ID、错误包名、错误资源 ID、敏感文字均被拒绝。
-- [ ] 超过 256 KiB、24 层嵌套、500 条规则、1000 个应用的文件被拒绝，原配置不变。
+- [ ] 超过 256 KiB、24 层嵌套、2000 条规则、1000 个应用的文件被拒绝，原配置不变。
 - [ ] 云盘/文件提供器失败或权限撤销时给出错误，不把文件内容写入错误日志或 Toast。
 - [ ] 记录默认为空；开启后只保存包名、时间和点击请求结果，最多 100 条。
 - [ ] 关闭记录不增加新条目，已有记录可清除；清除操作同时清零统计。
@@ -1421,3 +1421,9 @@ BulkStartProbe在原locales四语言请求下，读取实际launcher目录核对
 一致，并核对master暂停、内置开启、白名单不变、导入禁用／高级／视频／BACK／Shizuku
 不新增、DNS不变。测试不点击需要真正启动服务的确认按钮，不伪造特权或自动动作通过；
 选择并启动最终沿用enableMaster原检查。原四API／15阶段／77图和严格TIME门禁不变。
+
+## 0.8 开发中（2026-12-20）
+
+- 规则上限统一为 `Config.MAX_RULES = 2000`（导入、学习保存、手动新增、合并预览与报告）。字节预算仍为 262144 UTF-16 代码单元，超出时整体拒绝，不会静默截断。
+- 参考描述子（`LearningVisual.remember/compare/analyze`）改用 `RoiPixelBuffer` 批量读取，共享预算改为 2000000（上限），每次原生传输计入预算。`ReferenceBatchReadBenchmarkTest` 在 JVM 上比较旧逐行适配器与批量读取的**原生读取次数与传输像素数**，并断言结果一致。这是 JVM 工作量统计，不是设备延迟或功耗数据。
+- 最坏情况（1080 宽、32 个全宽候选）仍在预算内完成，见 `fullWidthCandidatesStayWithinSharedBudgetOnTypicalPhone`。

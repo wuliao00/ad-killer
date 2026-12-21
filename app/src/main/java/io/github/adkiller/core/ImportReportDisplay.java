@@ -17,7 +17,7 @@ public final class ImportReportDisplay {
         SCHEDULING("含未实现的优先/强制调度或无效排序，整条跳过"),
         ACTION("非控件 click 动作不执行"),
         COMPOUND("多节点 matches / anyMatches / 缺失选择器不降级"),
-        CAPACITY("达到 500 条容量，未静默截断"),
+        CAPACITY("达到 2000 条容量，未静默截断"),
         SELECTOR("选择器或上下文超出已实现安全子集"),
         SHARING("共享组含悬空/重复/多跳/重置差异/未实现条件或超预算，整组跳过",
                 "共享组含悬空/重复/非法 key/重置差异/未实现条件或超预算，整组跳过"),
@@ -67,10 +67,10 @@ public final class ImportReportDisplay {
             Object version=data.get("sourceVersion");
             if(!(version instanceof Long || version instanceof Integer))throw new IllegalArgumentException("Report version");
             int apps=count(data,"apps",Integer.MAX_VALUE),groups=count(data,"groups",Integer.MAX_VALUE),
-                    considered=count(data,"considered",Integer.MAX_VALUE),converted=count(data,"converted",500),
+                    considered=count(data,"considered",Integer.MAX_VALUE),converted=count(data,"converted",io.github.adkiller.data.Config.MAX_RULES),
                     skipped=count(data,"skipped",Integer.MAX_VALUE);
             JSONObject rawReasons=data.getJSONObject("reasons"),rawPackages=data.getJSONObject("packages");
-            if(rawReasons.length()>64 || rawPackages.length()>500)throw new IllegalArgumentException("Report capacity");
+            if(rawReasons.length()>64 || rawPackages.length()>io.github.adkiller.data.Config.MAX_RULES)throw new IllegalArgumentException("Report capacity");
             Map<Reason,Integer> reasons=new EnumMap<>(Reason.class);Map<String,Integer> packages=new TreeMap<>();
             long total=0;
             for(Iterator<String> it=rawReasons.keys();it.hasNext();){
@@ -84,7 +84,7 @@ public final class ImportReportDisplay {
             long packageTotal=0;
             for(Iterator<String> it=rawPackages.keys();it.hasNext();){
                 String pkg=it.next();if(!Rule.validPackage(pkg))throw new IllegalArgumentException("Report package");
-                int count=count(rawPackages,pkg,500);packages.put(pkg,count);packageTotal+=count;
+                int count=count(rawPackages,pkg,io.github.adkiller.data.Config.MAX_RULES);packages.put(pkg,count);packageTotal+=count;
             }
             // Historical Li Tiao Tiao reports omit the package inventory; do not fabricate it.
             if(packageTotal>converted)throw new IllegalArgumentException("Report package total");

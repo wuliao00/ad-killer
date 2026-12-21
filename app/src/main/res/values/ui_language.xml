@@ -54,7 +54,7 @@
     <string name="learn_next">"下个候选 · 无需触摸图片"</string>
     <string name="learn_save">"保存禁用草稿并清除图片"</string>
     <string name="learn_close">"清除并关闭"</string>
-    <string name="learn_capacity">"已达 500 条规则，未保存"</string>
+    <string name="learn_capacity">"已达 2000 条规则，未保存"</string>
     <string name="learn_duplicate">"已有相同规则，未重复添加"</string>
     <string name="learn_saved">"已保存禁用草稿；请在规则页检查后手动启用"</string>
     <string name="learn_too_large">"超出配置容量，未保存"</string>

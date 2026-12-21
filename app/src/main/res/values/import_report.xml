@@ -24,7 +24,7 @@
     <string name="report_reason_scheduling">"含未实现的优先或强制调度，或无效排序"</string>
     <string name="report_reason_action">"不执行控件 click 以外的动作"</string>
     <string name="report_reason_compound">"多节点、anyMatches 或缺失选择器不能降级为单节点匹配"</string>
-    <string name="report_reason_capacity">"达到 500 条容量，未静默截断"</string>
+    <string name="report_reason_capacity">"达到 2000 条容量，未静默截断"</string>
     <string name="report_reason_selector">"选择器或上下文超出已实现的安全子集"</string>
     <string name="report_reason_sharing">"共享组存在无效引用、key、重置差异、未实现条件或超预算，整组跳过"</string>
     <string name="report_reason_ltt_hash">"李跳跳包名哈希未解析或碰撞，不猜测包名"</string>

@@ -38,7 +38,7 @@
     <string name="import_report_limits">"\n\nOnly append disabled rules and pause. App selections and allowlist are unchanged. Not the full GKD DSL: supports type-checked bounded relations/functions and RE2/J regex, multiple matches/anyMatches and exclusion groups, preserving target order. Rules with unsupported conditions such as unknown attributes, global groups or action chains are rejected whole. Exact Activity/version contexts and short startup time are retained. Runtime also requires explicit skip text and a small upper-right control. Parsing success does not mean every rule can execute."</string>
     <string name="import_report_title">"Rule compatibility report"</string>
     <string name="import_append">"Append and pause"</string>
-    <string name="import_total_limit">"Total exceeds 500 rules; configuration unchanged"</string>
+    <string name="import_total_limit">"Total exceeds 2000 rules; configuration unchanged"</string>
     <string name="import_no_rules">"No compatible rules; configuration unchanged"</string>
     <string name="import_appended">"Disabled rules appended and operation paused. Review before enabling individually."</string>
     <string name="import_append_capacity">"Appended configuration is invalid or exceeds local capacity; original configuration unchanged"</string>

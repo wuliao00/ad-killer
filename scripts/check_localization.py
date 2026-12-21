@@ -33,7 +33,7 @@ for items in resources:
     for key in ('consent_body','safety_body','privacy_body'):
         assert len(items[key])>200,key
     for key,tokens in {'consent_body':('10','32','60','100','150/600/1500'),
-                       'safety_body':('10','750'), 'privacy_body':('INTERNET','VPN','60','100','4 MiB','500','Private DNS','Shizuku')}.items():
+                       'safety_body':('10','750'), 'privacy_body':('INTERNET','VPN','60','100','4 MiB','2000','Private DNS','Shizuku')}.items():
         for token in tokens:assert token in items[key],(key,token)
 main=(base/'MainActivity.java').read_text()
 assert 'store.consent(); next.run();' in main
@@ -161,7 +161,7 @@ for call in re.findall(r'(?:r|report)\.skip\((.*?)\);',producer):
 legacy_report={'共享组含悬空/重复/多跳/重置差异/未实现条件或超预算，整组跳过'}
 assert emitted==known_report-legacy_report,('Report reason inventory changed',emitted^(known_report-legacy_report))
 assert 'Json5.parseBounded(source,MAX_CHARS,6,4096)' in report
-assert 'rawReasons.length()>64 || rawPackages.length()>500' in report
+assert 'rawReasons.length()>64 || rawPackages.length()>io.github.adkiller.data.Config.MAX_RULES' in report
 assert 'total!=skipped' in report and 'merged>Integer.MAX_VALUE' in report
 assert 'Collections.unmodifiableMap' in report and 'Character.FORMAT' in report
 assert 'Reason.UNKNOWN' in report and 'State.UNREADABLE' in report

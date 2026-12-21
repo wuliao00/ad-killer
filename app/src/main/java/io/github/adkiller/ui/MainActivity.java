@@ -629,7 +629,7 @@ public final class MainActivity extends LocalizedActivity {
                         pkg.getText().toString().trim(), label.getText().toString().trim(), id.getText().toString().trim(), original == null || original.enabled, original != null && original.textOnly);
                 Config c = store.load();
                 if (original != null) c.rules.removeIf(r -> r.id.equals(original.id));
-                if (c.rules.size() >= 500) { toast(getString(R.string.rule_capacity)); return; }
+                if (c.rules.size() >= Config.MAX_RULES) { toast(getString(R.string.rule_capacity)); return; }
                 c.rules.add(result); store.save(c); dialog.dismiss(); render();
             } catch (Rule.ValidationException invalid) {
                 switch(invalid.field){
@@ -1004,7 +1004,7 @@ public final class MainActivity extends LocalizedActivity {
                 .setNeutralButton(getString(R.string.report_raw_action),null)
                 .setPositiveButton(getString(R.string.import_append),(d,w)->{
                     Config latest=store.load();
-                    if(latest.rules.size()+report.rules.size()>500){toast(getString(R.string.import_total_limit));return;}
+                    if(latest.rules.size()+report.rules.size()>Config.MAX_RULES){toast(getString(R.string.import_total_limit));return;}
                     if(report.rules.isEmpty()){toast(getString(R.string.import_no_rules));return;}
                     for(Rule rule:report.rules) latest.rules.add(new Rule(UUID.randomUUID().toString(),rule.packageName,rule.label,rule.viewId,false,rule.textOnly,rule.gkd));
                     latest.master=false;latest.advancedApps.clear();

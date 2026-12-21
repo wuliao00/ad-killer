@@ -24,7 +24,7 @@
     <string name="report_reason_scheduling">"Unsupported priority/forced scheduling or invalid ordering"</string>
     <string name="report_reason_action">"Actions other than node click are not executed"</string>
     <string name="report_reason_compound">"Multiple-node, anyMatches or missing selectors cannot be downgraded to single-node matching"</string>
-    <string name="report_reason_capacity">"500-rule capacity reached; not silently truncated"</string>
+    <string name="report_reason_capacity">"2000-rule capacity reached; not silently truncated"</string>
     <string name="report_reason_selector">"Selector or context exceeds the implemented safe subset"</string>
     <string name="report_reason_sharing">"Shared group has invalid links or keys, differing resets, unsupported conditions or exceeded budgets; whole group skipped"</string>
     <string name="report_reason_ltt_hash">"Li Tiao Tiao package hash unresolved or colliding; package names are not guessed"</string>

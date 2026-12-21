@@ -54,7 +54,7 @@
     <string name="learn_next">"次の候補 · 画像のタップは不要"</string>
     <string name="learn_save">"無効な下書きを保存して画像を消去"</string>
     <string name="learn_close">"消去して閉じる"</string>
-    <string name="learn_capacity">"ルール上限の500件に達したため保存しませんでした"</string>
+    <string name="learn_capacity">"ルール上限の2000件に達したため保存しませんでした"</string>
     <string name="learn_duplicate">"同じルールがあるため追加しませんでした"</string>
     <string name="learn_saved">"無効な下書きを保存しました。ルール画面で確認してから手動で有効にしてください"</string>
     <string name="learn_too_large">"設定容量を超えたため保存しませんでした"</string>

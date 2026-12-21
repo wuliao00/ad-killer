@@ -16,8 +16,8 @@ assert 'new Result(Status.INCOMPLETE,Collections.emptyList(),' in core
 assert 'contrast>=10' in core and 'aspect<=0.08' in core
 assert 'new ThreadPoolExecutor(0,2,60,TimeUnit.SECONDS' in worker
 assert 'new SynchronousQueue<>()' in worker and 'AbortPolicy' in worker
-assert 'bitmap.getPixels(row,0,row.length,left,y,row.length,1)' in worker and 'current.getAsBoolean()' in worker
-assert 'new int[roi.right-roi.left]' in worker and 'pixels.prepare(roi)' in core
+assert 'bitmap.getPixels(destination,0,width,left,top,width,height)' in worker and 'RoiPixelBuffer(' in worker and 'current.getAsBoolean()' in worker and 'REFERENCE_OPERATIONS=2000000' in worker
+assert 'pixels.prepare(roi)' in core and 'new int[rowWidth*rows]' in Path('app/src/main/java/io/github/adkiller/core/RoiPixelBuffer.java').read_text()
 assert 'frame.targets.contains(selected)' in worker and 'frame.targets.size()>32' in worker
 assert 'token!=visualGeneration || !valid()' in preview
 assert 'visualTask.cancel(true)' in preview and 'cancelVisual();main.removeCallbacksAndMessages(null)' in preview
@@ -138,7 +138,7 @@ assert 'ensureCurrent();cachedTop=top' in reader and 'else if(changedRow)ensureC
 assert 'roi=null;buffer=null' in reader and 'catch(RuntimeException unavailable){fail();throw unavailable;}' in reader
 component_worker=worker.split('public static Future<?> components(',1)[1].split('public static Future<?> remember(',1)[0]
 assert component_worker.index('new RoiTemplate.Budget(1000000,150000000L)') < component_worker.index('new io.github.adkiller.core.RoiPixelBuffer(')
-assert 'bitmap.getPixels(destination,0,width,left,top,width,height)' in component_worker
+assert 'bitmap.getPixels(destination,0,width,left,top,width,height)' in worker and 'RoiPixelBuffer(' in worker and 'current.getAsBoolean()' in worker and 'REFERENCE_OPERATIONS=2000000' in worker
 assert 'RoiComponents.analyze(buffer,roi(frame,selected),budget)' in component_worker
 assert '},current,budget)' in component_worker
 for key in ('learning_components_reads','learning_components_buffer'):

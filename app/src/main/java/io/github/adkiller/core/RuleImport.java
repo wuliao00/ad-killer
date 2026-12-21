@@ -251,7 +251,7 @@ public final class RuleImport {
                     try{
                         GkdSpec compiled=combined?compound(rule,referenceValidator,app,group,rule):spec(matches.getString(0),referenceValidator,app,group,rule);
                         if(referenceValidator!=null)compiled=activityScoped(versionCoded(versionNamed(queryScoped(ordered(compiled,group,rule),group,rule),group,rule),app,group,rule),app,group,rule);
-                        if(r.rules.size()>=500){r.skip("达到 500 条容量，未静默截断");continue;}
+                        if(r.rules.size()>=Config.MAX_RULES){r.skip("达到 2000 条容量，未静默截断");continue;}
                         r.rules.add(new Rule("import-"+r.rules.size(),pkg,"GKD 条件","",false,true,compiled));
                         r.packageRules.put(pkg,r.packageRules.containsKey(pkg)?r.packageRules.get(pkg)+1:1);
                     }catch(IllegalArgumentException bad){r.skip("选择器或上下文超出已实现安全子集");}
@@ -289,7 +289,7 @@ public final class RuleImport {
         report.considered+=rules.length();
         try{
             if(hasTiming(app) || !layerKeys(app,true,true) || !layerKeys(group,false,true)
-                    || rules.length()<1 || rules.length()>32 || report.rules.size()+rules.length()>500)
+                    || rules.length()<1 || rules.length()>32 || report.rules.size()+rules.length()>Config.MAX_RULES)
                 throw new IllegalArgumentException("共享组不在预算内");
             boolean linked=hasSharing(group,rules),dependent=hasPrerequisites(rules);
             JSONArray members=new JSONArray(),prerequisiteMembers=new JSONArray();List<JSONObject> definitions=new ArrayList<>();
@@ -384,7 +384,7 @@ public final class RuleImport {
         }
     }
     private static void add(Report r,String pkg,String label,boolean textOnly) {
-        if(r.rules.size()>=500) throw new IllegalArgumentException("最多转换 500 条");
+        if(r.rules.size()>=Config.MAX_RULES) throw new IllegalArgumentException("最多转换 "+Config.MAX_RULES+" 条");
         for(Rule old:r.rules) if(old.packageName.equals(pkg)&&old.label.equals(label)&&old.textOnly==textOnly) return;
         r.rules.add(new Rule("import-"+r.rules.size(),pkg,label,"",false,textOnly));
     }

@@ -140,7 +140,7 @@ public final class UiSmokeInstrumentation extends LearningCaptureInstrumentation
             // A full-size local catalog must render only a bounded rule page, not thousands of Views.
             runOnMainSync(() -> {
                 io.github.adkiller.data.Config many=new io.github.adkiller.data.Config();
-                for(int i=0;i<500;i++) many.rules.add(new io.github.adkiller.core.Rule("stress-"+i,"com.example.video","跳过广告","",false));
+                for(int i=0;i<io.github.adkiller.data.Config.MAX_RULES;i++) many.rules.add(new io.github.adkiller.core.Rule("stress-"+i,"com.example.video","跳过广告","",false));
                 new io.github.adkiller.data.Store(shown).save(many);
                 shown.findViewById(R.id.nav_rules).performClick();
                 check(((ViewGroup)shown.findViewById(R.id.main_content)).getChildCount()<45,"Unbounded rule catalog rendering");

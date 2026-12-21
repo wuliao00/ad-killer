@@ -38,7 +38,7 @@
     <string name="import_report_limits">"\n\n無効なルールの追加と一時停止のみで、対象アプリ・許可リストは変更しません。GKD DSL 全体には非対応です。型検証済みの制限付き関係・関数と RE2/J 正規表現、複数の matches/anyMatches と除外グループに対応し、対象順序を維持します。未知の属性・全体グループ・アクション連鎖などの未対応条件があるルールは全体を拒否します。厳密な Activity・バージョン制約と短い起動時の時間制限を維持します。実行時は明確なスキップ文字列と右上の小さいコントロールも必要です。解析成功は全ルールの実行可能性を意味しません。"</string>
     <string name="import_report_title">"ルール互換性報告"</string>
     <string name="import_append">"追加して一時停止"</string>
-    <string name="import_total_limit">"合計500ルールを超えます。設定は変更していません"</string>
+    <string name="import_total_limit">"合計2000ルールを超えます。設定は変更していません"</string>
     <string name="import_no_rules">"互換性のあるルールがありません。設定は変更していません"</string>
     <string name="import_appended">"無効なルールを追加して一時停止しました。確認後、1件ずつ有効にしてください。"</string>
     <string name="import_append_capacity">"追加後の設定が無効か容量超過です。元の設定は変更していません"</string>

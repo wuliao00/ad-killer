@@ -145,7 +145,7 @@ public final class SafetyChecks {
         rejects(() -> Config.fromJson("{\"version\":1"), "truncated input");
         rejects(() -> Config.fromJson(json.replace("\"whitelist\":[\"" + PKG + "\"]", "\"whitelist\":[\"" + PKG + "\",\"" + PKG + "\"]")), "duplicate packages");
         Config many = new Config();
-        for (int i = 0; i < 501; i++) many.rules.add(new Rule("rule" + i, PKG, "跳过", "", true));
+        for (int i = 0; i <= Config.MAX_RULES; i++) many.rules.add(new Rule("rule" + i, PKG, "跳过", "", true));
         rejects(() -> Config.fromJson(many.toJson().toString()), "rule count cap");
         Config tooManyApps = new Config();
         for (int i = 0; i < 1001; i++) tooManyApps.enabledApps.add("com.example.app" + i);

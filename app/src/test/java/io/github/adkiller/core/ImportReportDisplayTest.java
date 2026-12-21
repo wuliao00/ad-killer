@@ -31,7 +31,7 @@ public final class ImportReportDisplayTest {
     @Test public void exactReasonInventoryRejectsTranslatedPrefixesSuffixesAndUnknownText()throws Exception{
         String[] diagnostics={"全局组不转换为全应用点击","无效或非普通应用包名","不在本机可启动应用列表，未转换",
             "含未实现的条件/关联/版本名称/位置或动作链，整条跳过","含未实现的优先/强制调度或无效排序，整条跳过","非控件 click 动作不执行",
-            "多节点 matches / anyMatches / 缺失选择器不降级","达到 500 条容量，未静默截断","选择器或上下文超出已实现安全子集",
+            "多节点 matches / anyMatches / 缺失选择器不降级","达到 2000 条容量，未静默截断","选择器或上下文超出已实现安全子集",
             "共享组含悬空/重复/多跳/重置差异/未实现条件或超预算，整组跳过","李跳跳包名哈希未解析或碰撞：不猜测包名",
             "李跳跳存在未支持的应用行为设置","李跳跳弹窗/条件动作尚不支持","李跳跳仅接收 =精确跳过文字，不扩大包含/ID/组合匹配"};
         assertEquals(ImportReportDisplay.Reason.SHARING,ImportReportDisplay.reason("共享组含悬空/重复/非法 key/重置差异/未实现条件或超预算，整组跳过"));
@@ -76,14 +76,14 @@ public final class ImportReportDisplayTest {
         }
         for(String field:new String[]{"apps","groups","considered","converted","skipped"})
             for(Object n:new Object[]{-1,"1",true,1.5,2147483648L})invalid(data().put(field,n).toString());
-        invalid(data().put("converted",501).toString());invalid(data().put("sourceVersion","652").toString());
+        invalid(data().put("converted",io.github.adkiller.data.Config.MAX_RULES+1).toString());invalid(data().put("sourceVersion","652").toString());
         invalid(data().put("format",false).toString());invalid(data().put("sourceName",new JSONArray()).toString());
         invalid(data().put("skipped",100).toString());
         for(String hash:new String[]{"x".repeat(64),"a".repeat(65),"A".repeat(64)})invalid(data().put("decodedUtf8Sha256",hash).toString());
     }
     @Test public void packageKeysAndCountsStayBoundedAndSnapshotsAreImmutable()throws Exception{
         for(String pkg:new String[]{"com.*","android","com.example\n"})invalid(data().put("packages",new JSONObject().put(pkg,1)).toString());
-        for(Object count:new Object[]{-1,501,true,"1",1.5})invalid(data().put("packages",new JSONObject().put("com.example.video",count)).toString());
+        for(Object count:new Object[]{-1,io.github.adkiller.data.Config.MAX_RULES+1,true,"1",1.5})invalid(data().put("packages",new JSONObject().put("com.example.video",count)).toString());
         invalid(data().put("packages",new JSONObject().put("com.example.video",2)).toString());
         JSONObject source=data();String before=source.toString();ImportReportDisplay.Result result=ImportReportDisplay.read(before);
         try{result.packages.clear();fail();}catch(UnsupportedOperationException expected){}
@@ -97,7 +97,7 @@ public final class ImportReportDisplayTest {
         invalid(data().put("reasons",new JSONObject().put("x".repeat(201),2)).toString());
         JSONObject reasons=new JSONObject();for(int i=0;i<65;i++)reasons.put("unknown-"+i,1);
         invalid(data().put("reasons",reasons).put("skipped",65).toString());
-        JSONObject packages=new JSONObject();for(int i=0;i<501;i++)packages.put("com.example.p"+i,1);
+        JSONObject packages=new JSONObject();for(int i=0;i<=io.github.adkiller.data.Config.MAX_RULES;i++)packages.put("com.example.p"+i,1);
         invalid(data().put("packages",packages).toString());
         invalid(data().put("future",Json5.parse("[".repeat(7)+"0"+"]".repeat(7))).toString());
     }

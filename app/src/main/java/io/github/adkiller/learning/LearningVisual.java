@@ -19,6 +19,8 @@ public final class LearningVisual {
             // budget or recognition result is changed. Daemon threads still idle-release after 60s.
             try{android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY);}catch(RuntimeException priorityUnsupported){ /* Keep the default priority. */ }
             return thread;},new ThreadPoolExecutor.AbortPolicy());
+    /** Reference paths also pay for each native transfer; 2M is the Budget maximum (150ms wall cap still applies). */
+    private static final int REFERENCE_OPERATIONS=2000000;
     private LearningVisual(){}
     /** Null means both private workers are occupied; never queue a screenshot or fall back to the UI thread. */
     public static Future<?> analyze(Bitmap bitmap,LearningFrame frame,LearningFrame.Target selected,
@@ -28,11 +30,12 @@ public final class LearningVisual {
         try{return WORKERS.submit(()->{
             RoiTemplate.Result result;
             try{
-                RoiTemplate.Pixels pixels=pixels(bitmap,current);
                 if(!current.getAsBoolean())return;
                 if(bitmap.isRecycled() || bitmap.getWidth()!=frame.width || bitmap.getHeight()!=frame.height)
                     throw new IllegalStateException("Private image no longer readable");
-                RoiTemplate.Budget budget=new RoiTemplate.Budget(1000000,150000000L);
+                // One budget is shared with the batch reader, which charges every native transfer.
+                RoiTemplate.Budget budget=new RoiTemplate.Budget(REFERENCE_OPERATIONS,150000000L);
+                RoiTemplate.Pixels pixels=pixels(bitmap,current,budget);
                 List<RoiTemplate.Roi> candidates=new ArrayList<>();
                 for(LearningFrame.Target target:frame.targets)candidates.add(roi(frame,target));
                 result=RoiTemplate.analyze(pixels,roi(frame,selected),candidates,budget);
@@ -120,7 +123,8 @@ public final class LearningVisual {
             try{
                 if(!current.getAsBoolean())return;
                 validate(bitmap,frame);
-                extraction=RoiTemplate.extract(pixels(bitmap,current),roi(frame,selected),new RoiTemplate.Budget(1000000,150000000L));
+                RoiTemplate.Budget budget=new RoiTemplate.Budget(REFERENCE_OPERATIONS,150000000L);
+                extraction=RoiTemplate.extract(pixels(bitmap,current,budget),roi(frame,selected),budget);
             }catch(RuntimeException|OutOfMemoryError unavailable){ /* No partial reference. */ }
             if(current.getAsBoolean() && !Thread.currentThread().isInterrupted())completed.accept(extraction);
         });}catch(RejectedExecutionException busy){return null;}
@@ -135,7 +139,8 @@ public final class LearningVisual {
                 if(!current.getAsBoolean())return;
                 validate(bitmap,frame);List<RoiTemplate.Roi> candidates=new ArrayList<>();
                 for(LearningFrame.Target target:reference.candidates(frame))candidates.add(roi(frame,target));
-                report=reference.template.compare(pixels(bitmap,current),candidates,new RoiTemplate.Budget(1000000,150000000L));
+                RoiTemplate.Budget budget=new RoiTemplate.Budget(REFERENCE_OPERATIONS,150000000L);
+                report=reference.template.compare(pixels(bitmap,current,budget),candidates,budget);
             }catch(RuntimeException|OutOfMemoryError unavailable){ /* Incomplete, not a negative match. */ }
             if(current.getAsBoolean() && !Thread.currentThread().isInterrupted())completed.accept(report);
         });}catch(RejectedExecutionException busy){return null;}
@@ -144,25 +149,13 @@ public final class LearningVisual {
         if(bitmap.isRecycled() || bitmap.getWidth()!=frame.width || bitmap.getHeight()!=frame.height)
             throw new IllegalStateException("Private image no longer readable");
     }
-    private static RoiTemplate.Pixels pixels(Bitmap bitmap,BooleanSupplier current){
-        return new RoiTemplate.Pixels(){
-                    private int[] row;
-                    private int left,lastY=-1;
-                    public int width(){return bitmap.getWidth();}
-                    public int height(){return bitmap.getHeight();}
-                    public void prepare(RoiTemplate.Roi roi){
-                        left=roi.left;row=new int[roi.right-roi.left];lastY=-1;
-                    }
-                    public int argb(int x,int y){
-                        if(y!=lastY){
-                            if(!current.getAsBoolean() || bitmap.isRecycled())throw new IllegalStateException("Expired private image");
-                            // Only one validated ROI row, not a second full-frame copy. At most 8192 ints.
-                            bitmap.getPixels(row,0,row.length,left,y,row.length,1);lastY=y;
-                            if(!current.getAsBoolean())throw new IllegalStateException("Expired private image");
-                        }
-                        return row[x-left];
-                    }
-                };
+    /** Batch reader: one bounded native transfer per sampled ROI block, charged to the shared budget. */
+    private static RoiTemplate.Pixels pixels(Bitmap bitmap,BooleanSupplier current,RoiTemplate.Budget budget){
+        return new io.github.adkiller.core.RoiPixelBuffer(bitmap.getWidth(),bitmap.getHeight(),
+                (destination,left,top,width,height)->{
+                    if(bitmap.isRecycled())throw new IllegalStateException("Expired private image");
+                    bitmap.getPixels(destination,0,width,left,top,width,height);
+                },current,budget);
     }
     private static RoiTemplate.Roi roi(LearningFrame frame,LearningFrame.Target target){
         return new RoiTemplate.Roi(target.left-frame.left,target.top-frame.top,target.right-frame.left,target.bottom-frame.top);

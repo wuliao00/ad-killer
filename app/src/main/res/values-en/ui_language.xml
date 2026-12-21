@@ -54,7 +54,7 @@
     <string name="learn_next">"Next candidate · no image touch needed"</string>
     <string name="learn_save">"Save disabled draft and clear image"</string>
     <string name="learn_close">"Clear and close"</string>
-    <string name="learn_capacity">"500-rule limit reached; not saved"</string>
+    <string name="learn_capacity">"2000-rule limit reached; not saved"</string>
     <string name="learn_duplicate">"Identical rule exists; not added again"</string>
     <string name="learn_saved">"Disabled draft saved; review it in Rules before enabling manually"</string>
     <string name="learn_too_large">"Configuration capacity exceeded; not saved"</string>

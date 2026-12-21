@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Set;
 
 public final class Config {
+    /** Single cap for imported, learned and saved rules. Private config bytes stay capped separately (262144 UTF-16 units). */
+    public static final int MAX_RULES = 2000;
     public static final int MAX_JSON_CHARS = 256 * 1024;
     /** Private in-memory revision, never accepted from or written to rule files. */
     public long localRevision;
@@ -58,7 +60,7 @@ public final class Config {
         readPackages(json.getJSONArray("enabledApps"), result.enabledApps);
         readPackages(json.getJSONArray("whitelist"), result.whitelist);
         JSONArray rules = json.getJSONArray("rules");
-        if (rules.length() > 500) throw new IllegalArgumentException("最多导入 500 条规则");
+        if (rules.length() > MAX_RULES) throw new IllegalArgumentException("最多导入 "+MAX_RULES+" 条规则");
         Set<String> ids = new HashSet<>();
         for (int i = 0; i < rules.length(); i++) {
             JSONObject item = rules.getJSONObject(i);

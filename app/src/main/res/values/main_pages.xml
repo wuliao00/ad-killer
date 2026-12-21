@@ -75,7 +75,7 @@
     <string name="rule_new_title">"新建本地规则"</string>
     <string name="rule_edit_title">"编辑规则"</string>
     <string name="rule_delete_confirm">"删除这条规则？"</string>
-    <string name="rule_capacity">"最多 500 条规则"</string>
+    <string name="rule_capacity">"最多 2000 条规则"</string>
     <string name="settings_title">"掌控权限，也掌控边界"</string>
     <string name="settings_subtitle">"PREFERENCES  /  设置与隐私"</string>
     <string name="settings_accessibility">"无障碍服务"</string>

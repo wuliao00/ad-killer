@@ -75,7 +75,7 @@
     <string name="rule_new_title">"ローカルルールを作成"</string>
     <string name="rule_edit_title">"ルールを編集"</string>
     <string name="rule_delete_confirm">"このルールを削除しますか？"</string>
-    <string name="rule_capacity">"最大500ルールです"</string>
+    <string name="rule_capacity">"最大2000ルールです"</string>
     <string name="settings_title">"権限も動作範囲も自分で管理"</string>
     <string name="settings_subtitle">"PREFERENCES / 設定とプライバシー"</string>
     <string name="settings_accessibility">"ユーザー補助サービス"</string>
